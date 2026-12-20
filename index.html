@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Turbo Foot – foot en fauteuil roulant en ligne</title>
+<title>Disballed – foot en fauteuil roulant en ligne</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;background:#05070f;font-family:system-ui,Segoe UI,Arial,sans-serif;color:#fff}
@@ -44,7 +45,7 @@
 </head>
 <body>
 <div id="menu"><div class="box">
-  <h1>TURBO FOOT</h1>
+  <h1><img src="logo.svg" alt="Disballed" style="width:100%;max-width:440px;display:block;margin:0 auto"></h1>
   <p class="sub">Foot en fauteuil roulant · mécaniques Rocket League</p>
   <label>Ton pseudo</label>
   <input id="name" maxlength="14" placeholder="Pseudo">
@@ -60,10 +61,16 @@
       <option value="1">1 vs 1</option><option value="2" selected>2 vs 2</option><option value="3">3 vs 3</option>
     </select></div>
   </div>
-  <label>Ton boost</label><select id="boostSel">
+  <div class="row">
+    <div><label>Map</label><select id="map">
+      <option value="night">Stade de nuit</option><option value="sunset">Coucher de soleil</option>
+      <option value="neon">Néon City</option><option value="snow">Station de ski</option><option value="desert">Canyon</option>
+    </select></div>
+    <div><select id="boostSel">
     <option value="fire">Feu</option><option value="plasma">Plasma</option><option value="toxic">Toxique</option>
     <option value="galaxy">Galaxie</option><option value="rainbow">Arc-en-ciel</option><option value="gold">Or</option>
-  </select>
+  </select></div>
+  </div>
   <button class="b0" id="btnMM">Recherche de partie</button>
   <div class="row"><button class="b1" id="btnHost">Partie privée (code)</button><button class="b3" id="btnBots">Contre des bots</button></div>
   <label>Rejoindre avec un code</label>
@@ -689,7 +696,7 @@ function setupHostPeer(p) {
         const team = assignTeam(), x = (Math.random() - 0.5) * 30, z = team ? 110 : -110;
         remotes.set(conn.peer, { id: conn.peer, name: cleanName(d.name), bs: boostKey(d.bs), team, p: new V3(x, HY, z), q: new Q(), v: new V3(), boosting: false, last: performance.now() });
         conns.set(conn.peer, conn); fillBots();
-        conn.send({ t: 'welcome', id: conn.peer, team, x, z, mode: modeKey, size: teamSize });
+        conn.send({ t: 'welcome', id: conn.peer, team, x, z, mode: modeKey, size: teamSize, map: mapKey });
       } else if (d.t === 'st' && fin(d.d) && d.d.length === 11) {
         const r = remotes.get(conn.peer); if (!r || r.bot) return;
         const a = d.d;
@@ -735,7 +742,7 @@ function tryJoin(probe, targetId) {
 }
 function becomeClient(p, conn, d) {
   peer = p; hostConn = conn; myId = d.id; myTeam = d.team; mode = 'client';
-  applyMode(d.mode, d.size);
+  applyMode(d.mode, d.size); applyTheme(d.map);
   local.team = myTeam; placeCar(local, d.x, d.z);
   enterGame();
   setInterval(() => {
@@ -773,7 +780,7 @@ async function findMatch() {
   status('Recherche d\'une partie ' + MODE.name + ' ' + teamSize + 'v' + teamSize + '…');
   const probe = await newProbe(); if (!probe) { status('Serveur de connexion injoignable, réessaie.'); return; }
   for (let n = 1; n <= 12; n++) {
-    const id = `${PREFIX}mm-${modeKey}-${teamSize}-${n}`;
+    const id = `${PREFIX}mm-${modeKey}-${teamSize}-${mapKey}-${n}`;
     status('Recherche… (salon ' + n + ')');
     const r = await tryJoin(probe, id);
     if (r === 'joined') return;
@@ -798,23 +805,34 @@ function othersFromSnap() {
   snapOthers = lastSnap.c.filter(c => c[0] !== myId).map(c => ({ id: c[0], name: c[1], team: c[2], p: new V3(c[3], c[4], c[5]), q: new Q(c[6], c[7], c[8], c[9]), v: new V3(c[10], c[11], c[12]), boosting: !!c[13], bs: boostKey(c[14]) }));
 }
 
+/* ===== Maps (même terrain, ambiances différentes) ===== */
+const THEMES = {
+  night: { name: 'Stade de nuit', sky: [0x020512, 0x29174a, 0x40205a], sun: [0xfff4e0, 1.2, 60, 180], hemi: 0.65, grass: ['#2f8f3e', '#277f35', '#ffffff'], fog: 0x0a0f26, stars: true, exp: 0.9 },
+  sunset: { name: 'Coucher de soleil', sky: [0x1b2a5a, 0xff8a3d, 0xffb36b], sun: [0xffb070, 1.3, 160, 55], hemi: 0.7, grass: ['#4f8f3a', '#457f33', '#fff4e0'], fog: 0x6a4a5a, stars: false, exp: 0.9 },
+  neon: { name: 'Néon City', sky: [0x05000f, 0x3a0a5a, 0x00e5ff], sun: [0x9a7dff, 0.6, 60, 180], hemi: 0.45, grass: ['#151a33', '#10142a', '#00e5ff'], fog: 0x0a0018, stars: true, exp: 0.95 },
+  snow: { name: 'Station de ski', sky: [0x6f95c4, 0xe6eef7, 0xffffff], sun: [0xffffff, 1.0, 80, 160], hemi: 0.85, grass: ['#e9f0f5', '#dce6ee', '#e04848'], fog: 0xc8d8e8, stars: false, exp: 0.8 },
+  desert: { name: 'Canyon', sky: [0x3a76c4, 0xf2c48a, 0xfff0c0], sun: [0xffe2b0, 1.25, 120, 140], hemi: 0.75, grass: ['#c99a5b', '#bf8f50', '#ffffff'], fog: 0xd9b48a, stars: false, exp: 0.85 },
+};
+let mapKey = 'night';
+
 /* ===== Rendu 3D ===== */
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x0a0f26, 300, 750);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.5;
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 1500);
 camera.position.set(0, 80, -200); camera.lookAt(0, 0, 0);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.45, 0.82);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.4, 0.4, 0.92);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 let hiQ = true;
@@ -822,8 +840,8 @@ function setQuality(on) { hiQ = on; bloom.enabled = on; renderer.shadowMap.enabl
 function onResize() { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', onResize);
 
-scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x1a2a1a, 0.55));
-const sun = new THREE.DirectionalLight(0xfff4e0, 2.4);
+const hemi = new THREE.HemisphereLight(0xbfd4ff, 0x1a2a1a, 0.65); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff4e0, 1.2);
 sun.position.set(60, 180, 40); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -150, right: 150, top: 170, bottom: -170, near: 10, far: 400 });
@@ -839,50 +857,54 @@ function canvasTex(w, h, draw, repeat) {
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 
 // ciel dégradé + étoiles
+let skyMat, stars;
 (function sky() {
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), new THREE.ShaderMaterial({
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { uTop: { value: new THREE.Color(0x020512) }, uHor: { value: new THREE.Color(0x29174a) }, uGlow: { value: new THREE.Color(0x40205a) } },
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec3 vP; void main(){ float h = clamp(vP.y, 0.0, 1.0); vec3 c = mix(vec3(0.16,0.09,0.28), vec3(0.01,0.02,0.07), pow(h, 0.5)); c += vec3(0.25,0.12,0.35) * pow(1.0 - h, 8.0); gl_FragColor = vec4(c, 1.0); }'
+    fragmentShader: 'uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uGlow; varying vec3 vP; void main(){ float h = clamp(vP.y, 0.0, 1.0); vec3 c = mix(uHor, uTop, pow(h, 0.5)); c += uGlow * 0.6 * pow(1.0 - h, 8.0); gl_FragColor = vec4(c, 1.0); }'
   }));
   scene.add(dome);
   const n = 1500, pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const v = new V3().randomDirection(); v.y = Math.abs(v.y) * 0.9 + 0.1; v.normalize().multiplyScalar(1100); pos.set([v.x, v.y, v.z], i * 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false })));
+  stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false })); scene.add(stars);
 })();
 
 const ledBoards = [];
+let fieldMesh, fieldTex, shellMat;
+const W = 1024, H = 1284, s = W / (FW * 2);
 (function buildArena() {
   // pelouse : rayures de tonte + grain + lignes
-  const W = 1024, H = 1284, s = W / (FW * 2);
-  const tex = canvasTex(W, H, (g) => {
-    for (let i = 0; i < 18; i++) { g.fillStyle = i % 2 ? '#2f8f3e' : '#277f35'; g.fillRect(0, i * H / 18, W, H / 18 + 1); }
+  fieldTex = (gc) => canvasTex(W, H, (g) => {
+    for (let i = 0; i < 18; i++) { g.fillStyle = i % 2 ? gc[0] : gc[1]; g.fillRect(0, i * H / 18, W, H / 18 + 1); }
     const img = g.getImageData(0, 0, W, H), d = img.data;
     for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 22; d[i] += n; d[i + 1] += n * 1.3; d[i + 2] += n * 0.6; }
     g.putImageData(img, 0, 0);
     const grad = g.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(0, '#2f7bff38'); grad.addColorStop(0.5, '#0000'); grad.addColorStop(1, '#ff8a1f38');
     g.fillStyle = grad; g.fillRect(0, 0, W, H);
-    g.strokeStyle = '#ffffffe0'; g.lineWidth = 5;
+    g.strokeStyle = gc[2]; g.lineWidth = 5;
     g.strokeRect(RAMP * s, RAMP * s, W - 2 * RAMP * s, H - 2 * RAMP * s);
     g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
     g.beginPath(); g.arc(W / 2, H / 2, 18 * s, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#fff'; g.beginPath(); g.arc(W / 2, H / 2, 6, 0, Math.PI * 2); g.fill();
     g.strokeRect(W / 2 - 40 * s, RAMP * s, 80 * s, 30 * s); g.strokeRect(W / 2 - 40 * s, H - RAMP * s - 30 * s, 80 * s, 30 * s);
     g.save(); g.translate(W / 2, H / 2); g.fillStyle = '#ffffff22'; g.font = 'italic 900 64px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('TURBO', 0, -120); g.fillText('FOOT', 0, 120); g.restore();
+    g.fillText('DISBALLED', 0, -130); g.restore();
   });
-  const field = new THREE.Mesh(new THREE.PlaneGeometry(FW * 2, FL * 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, envMapIntensity: 0.3 }));
+  fieldMesh = new THREE.Mesh(new THREE.PlaneGeometry(FW * 2, FL * 2), new THREE.MeshStandardMaterial({ map: fieldTex(THEMES.night.grass), roughness: 0.95, envMapIntensity: 0.3 }));
+  const field = fieldMesh;
   field.rotation.x = -Math.PI / 2; field.receiveShadow = true; scene.add(field);
   const out = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshStandardMaterial({ color: 0x0c1022, roughness: 1 }));
   out.rotation.x = -Math.PI / 2; out.position.y = -0.05; scene.add(out);
 
   // coque de l'arène : rampes courbes (pelouse en bas, verre quadrillé en haut), trous des buts
-  const shell = new THREE.Mesh(new RoundedBoxGeometry(FW * 2, WALLH, FL * 2, 10, RAMP), new THREE.ShaderMaterial({
-    transparent: true, side: THREE.BackSide, depthWrite: false,
+  const shell = new THREE.Mesh(new RoundedBoxGeometry(FW * 2, WALLH, FL * 2, 10, RAMP), shellMat = new THREE.ShaderMaterial({
+    transparent: true, side: THREE.BackSide, depthWrite: false, uniforms: { uRamp: { value: new THREE.Color(0x2b8038) } },
     vertexShader: 'varying vec3 vP; varying vec3 vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `varying vec3 vP; varying vec3 vN;
+    fragmentShader: `uniform vec3 uRamp; varying vec3 vP; varying vec3 vN;
       void main(){
         if (vP.y < 0.03) discard;
         if (abs(vP.x) < ${GW}.0 && vP.y < ${GH}.0 && abs(vP.z) > ${FL - RAMP - 3}.0) discard;
@@ -892,13 +914,13 @@ const ledBoards = [];
         vec2 hx = vec2(vP.x + vP.z, vP.y) / 6.0;
         vec2 g = abs(fract(hx + vec2(0.5 * floor(hx.y), 0.0)) - 0.5);
         float line = step(0.44, max(g.x, g.y));
-        float a = 0.08 + line * 0.5;
-        vec3 c = col * (0.6 + line * 1.4);
+        float a = 0.05 + line * 0.35;
+        vec3 c = col * (0.35 + line * 0.7);
         float t = smoothstep(0.55, 1.0, vP.y / ${RAMP}.0);
-        c = mix(vec3(0.17, 0.5, 0.22), c, t);
+        c = mix(uRamp, c, t);
         a = mix(1.0, a, t);
         float rim = smoothstep(${WALLH - 2}.0, ${WALLH}.0, vP.y);
-        c += col * rim * 2.0; a = max(a, rim);
+        c += col * rim * 0.9; a = max(a, rim);
         gl_FragColor = vec4(c * (0.8 + 0.2 * abs(vN.y)), a);
       }`
   }));
@@ -934,7 +956,7 @@ const ledBoards = [];
   const ledTex = canvasTex(1024, 64, (g) => {
     g.fillStyle = '#05060c'; g.fillRect(0, 0, 1024, 64);
     g.font = 'italic 900 44px system-ui'; g.textBaseline = 'middle';
-    const words = ['TURBO FOOT', '★', 'BLEUS', '★', 'ORANGE', '★'];
+    const words = ['DISBALLED', '★', 'BLEUS', '★', 'ORANGE', '★'];
     let x = 10; words.forEach((w, i) => { g.fillStyle = w === 'BLEUS' ? '#3d8bff' : w === 'ORANGE' ? '#ff8a1f' : i % 2 ? '#ffd34d' : '#ffffff'; g.fillText(w, x, 34); x += g.measureText(w).width + 28; });
   }, [4, 1]);
   const led = (w, x, z, ry) => {
@@ -1040,6 +1062,16 @@ function updateParticles(dt) {
   pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
 }
 
+function applyTheme(k) {
+  mapKey = THEMES[k] ? k : 'night'; const T = THEMES[mapKey];
+  skyMat.uniforms.uTop.value.setHex(T.sky[0]); skyMat.uniforms.uHor.value.setHex(T.sky[1]); skyMat.uniforms.uGlow.value.setHex(T.sky[2]);
+  stars.visible = T.stars; scene.fog.color.setHex(T.fog);
+  sun.color.setHex(T.sun[0]); sun.intensity = T.sun[1]; sun.position.set(T.sun[2], T.sun[3], 40); hemi.intensity = T.hemi;
+  renderer.toneMappingExposure = T.exp;
+  const old = fieldMesh.material.map; fieldMesh.material.map = fieldTex(T.grass); fieldMesh.material.needsUpdate = true; old.dispose();
+  shellMat.uniforms.uRamp.value.set(T.grass[1]).convertSRGBToLinear();
+}
+
 /* ----- effets de but : onde de choc, secousse, flash, replay ----- */
 const shock = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 96), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
 shock.visible = false; scene.add(shock);
@@ -1058,7 +1090,7 @@ const wheelTex = [0, 1].map(t => canvasTex(256, 256, (g) => {
   g.fillStyle = grd; g.beginPath(); g.arc(128, 128, 128, 0, Math.PI * 2); g.fill();
   g.strokeStyle = '#ffffff40'; g.lineWidth = 4;
   for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.moveTo(128 + Math.cos(a) * 30, 128 + Math.sin(a) * 30); g.lineTo(128 + Math.cos(a) * 122, 128 + Math.sin(a) * 122); g.stroke(); }
-  g.fillStyle = '#ffffff'; g.font = 'italic 900 46px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TF', 128, 130);
+  g.fillStyle = '#ffffff'; g.font = 'italic 900 46px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DB', 128, 130);
 }));
 const SKIN = [0xf1c27d, 0xc68642, 0x8d5524, 0xe0ac69, 0xffdbac];
 const hashId = s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
@@ -1237,7 +1269,7 @@ function render(dt) {
   }
   // onde de choc + flash
   if (shock.visible) { shockT += dt; shock.scale.setScalar(1 + shockT * 70); shock.material.opacity = Math.max(0, 1 - shockT / 1.2); if (shockT > 1.2) shock.visible = false; }
-  bloom.strength += (0.55 - bloom.strength) * (1 - Math.exp(-2 * dt));
+  bloom.strength += (0.4 - bloom.strength) * (1 - Math.exp(-2 * dt));
 
   // pads, panneaux LED
   const t = now / 1000;
@@ -1289,7 +1321,7 @@ function hud(cars) {
   let m = s.msg || '';
   if (s.over) m += mode === 'host' ? (isPublic ? '\nNouvelle partie dans 10 s' : '\nAppuie sur R pour rejouer') : '\nL\'hôte peut relancer';
   $('msg').innerText = m;
-  $('modeTag').textContent = MODE.name + ' · ' + teamSize + 'v' + teamSize + (autopilot ? ' · IA XLOCKX' : '');
+  $('modeTag').textContent = MODE.name + ' · ' + teamSize + 'v' + teamSize + ' · ' + THEMES[mapKey].name + (autopilot ? ' · IA XLOCKX' : '');
   const key = cars.map(c => c.name + c.team).join('|');
   if (key !== lastPlist) {
     lastPlist = key; const pl = $('plist'); pl.innerHTML = '';
@@ -1410,6 +1442,7 @@ function readMenu() {
   myName = cleanName($('name').value.trim()); try { localStorage.setItem('tf-name', myName); } catch (e) {}
   applyMode($('mode').value, +$('size').value);
   myBoost = boostKey($('boostSel').value);
+  applyTheme($('map').value);
 }
 let busy = false;
 const once = fn => async () => { if (busy) return; busy = true; try { await fn(); } finally { busy = false; } };

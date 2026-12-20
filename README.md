@@ -1,4 +1,7 @@
-# Turbo Foot 🚗⚽
+# Disballed
+
+![Disballed](logo.svg)
+
 
 Foot en fauteuil roulant (mécaniques Rocket League), jouable en ligne dans le navigateur, jusqu'à 3 contre 3.
 Aucun serveur à payer : les joueurs se connectent directement entre eux (PeerJS / WebRTC).
@@ -9,7 +12,7 @@ Les boutons GitHub sont en anglais, la traduction est entre parenthèses.
 
 1. Crée un compte sur https://github.com (**Sign up** = s'inscrire).
 2. En haut à droite, clique sur **+** puis **New repository** (nouveau dépôt).
-   - **Repository name** (nom) : `turbo-foot`
+   - **Repository name** (nom) : `turbo-foot` (ou `disballed`)
    - Coche **Public**
    - Clique sur **Create repository** (créer).
 3. Sur la page qui s'ouvre, clique sur le lien **uploading an existing file** (envoyer un fichier).
@@ -25,6 +28,7 @@ Les boutons GitHub sont en anglais, la traduction est entre parenthèses.
 - **Partie privée** : un code à 5 lettres à donner à tes potes (les places vides sont prises par des bots).
 - **Contre des bots** / **Entraînement libre** : hors ligne.
 - Modes : Classique, Heatseeker (la balle fonce vers le but adverse après chaque touche), Gravité lunaire, Ballon géant, Turbo fou (boost infini).
+- Maps : Stade de nuit, Coucher de soleil, Néon City, Station de ski, Canyon.
 - Boost personnalisé : Feu, Plasma, Toxique, Galaxie, Arc-en-ciel, Or (les autres joueurs le voient).
 - Replay automatique après chaque but.
 
