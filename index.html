@@ -798,7 +798,8 @@ function render(dt) {
     const cd = sdf(want.x, want.y, want.z);
     if (cd < 1.5) want.addScaledVector(sdfN(want, _cn), 1.5 - cd);
     camPos.lerp(want, 1 - Math.exp(-12 * dt));
-    if (ballCam && !hidden) _t1.copy(mp).lerp(vBall, 0.6); else _t1.copy(mp).addScaledVector(camDir, -8);
+    if (ballCam && !hidden) { _t1.subVectors(vBall, mp); const L = _t1.length(); _t1.multiplyScalar(Math.min(L, 14) / Math.max(L, 1e-3)).add(mp); }   // garde le joueur dans l'image
+    else _t1.copy(mp).addScaledVector(camDir, -8);
     _t1.y = Math.max(_t1.y, mp.y + 0.8);
     camLook.lerp(_t1, 1 - Math.exp(-12 * dt));
     camera.position.copy(camPos); camera.lookAt(camLook);
