@@ -1101,7 +1101,8 @@ const W = 1024, H = 1284, s = W / (FW * 2);
         float t = smoothstep(0.55, 1.0, vP.y / ${RAMP}.0);
         c = mix(uRamp, c, t);
         a = mix(1.0, a, t);
-        float rim = smoothstep(${WALLH - 2}.0, ${WALLH}.0, vP.y);
+        float rim = smoothstep(${WALLH - 2}.0, ${WALLH}.0, vP.y) * step(abs(vN.y), 0.5);   // liseré en haut des murs, pas sur le plafond
+        if (vP.y > ${WALLH - 1}.0 && abs(vN.y) > 0.5) { a *= 0.4; }
         c += col * rim * 0.9; a = max(a, rim);
         gl_FragColor = vec4(c * (0.8 + 0.2 * abs(vN.y)), a);
       }`
