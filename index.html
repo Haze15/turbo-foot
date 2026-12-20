@@ -5,99 +5,131 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Disballed – foot en fauteuil roulant en ligne</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,700;1,800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
+  :root{--navy:#13224D;--navy2:#1B2F66;--blue:#2F7BFF;--orange:#FF8A1F;--chalk:#F3F6FF;--boost:#FFD34D;--muted:#9FB3E8;--line:#33498A}
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;overflow:hidden;background:#05070f;font-family:system-ui,Segoe UI,Arial,sans-serif;color:#fff}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--navy);font-family:Barlow,system-ui,sans-serif;color:var(--chalk)}
   canvas{display:block}
-  #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#1d2b5ad0,#05070ff0);z-index:10;backdrop-filter:blur(3px)}
-  .box{width:min(520px,94vw);background:#0f1530ee;border:1px solid #2b3a70;border-radius:20px;padding:24px;box-shadow:0 20px 80px #000a;max-height:96vh;overflow:auto}
-  h1{margin:0;font-size:44px;letter-spacing:3px;text-align:center;font-style:italic;background:linear-gradient(90deg,#3d8bff,#fff,#ff8a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .sub{text-align:center;color:#9fb0e0;margin:2px 0 14px}
-  label{display:block;font-size:13px;color:#9fb0e0;margin:10px 0 4px}
-  input,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2b3a70;background:#0a1024;color:#fff;font-size:16px}
-  button{cursor:pointer;border:0;border-radius:10px;padding:12px 14px;font-size:16px;font-weight:700;color:#fff;width:100%;margin-top:8px;transition:filter .15s}
-  button:hover{filter:brightness(1.15)}
-  .b0{background:linear-gradient(90deg,#2f7bff,#7a4dff);font-size:18px;padding:14px}
-  .b1{background:#2f7bff}.b2{background:#ff8a1f}.b3{background:#2b3a70}
-  .row{display:flex;gap:8px}.row>*{flex:1}.row button{margin-top:0}
-  #status{min-height:22px;margin-top:10px;text-align:center;color:#ffd36b}
-  details{margin-top:12px;border-top:1px solid #2b3a70;padding-top:8px;font-size:13px;color:#9fb0e0;line-height:1.7}
-  summary{cursor:pointer;color:#c9d4f5;font-weight:700}
-  kbd{background:#25305a;border-radius:4px;padding:1px 6px;font-size:12px;color:#fff}
-  #hud{position:fixed;inset:0;pointer-events:none;display:none}
-  #score{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;font-weight:800;font-size:28px;border-radius:12px;overflow:hidden;box-shadow:0 4px 20px #0007}
-  #score div{padding:6px 18px}
-  #sb{background:#2f7bff}#so{background:#ff8a1f}#tm{background:#0b1020dd;font-variant-numeric:tabular-nums;min-width:130px;text-align:center}
-  #modeTag{position:absolute;top:58px;left:50%;transform:translateX(-50%);font-size:13px;color:#c9d4f5;background:#0b1020aa;padding:2px 10px;border-radius:8px}
-  #msg{position:absolute;top:26%;width:100%;text-align:center;font-size:62px;font-weight:900;font-style:italic;text-shadow:0 4px 24px #000;white-space:pre-line}
-  #boost{position:absolute;right:28px;bottom:28px;width:124px;height:124px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;text-shadow:0 2px 6px #000;box-shadow:0 0 30px #ffb02055}
-  #room{position:absolute;top:12px;left:12px;background:#0b1020cc;padding:10px 12px;border-radius:10px;font-size:14px;pointer-events:auto;max-width:270px}
-  #room button{width:auto;padding:6px 10px;font-size:13px;margin-top:6px}
-  #plist div{margin-top:3px}
-  #replay{position:absolute;top:96px;left:50%;transform:translateX(-50%);font-size:22px;font-weight:900;color:#fff;background:#d01c2ccc;padding:4px 16px;border-radius:8px;display:none;letter-spacing:2px}
-  #toast{position:absolute;bottom:170px;left:50%;transform:translateX(-50%);font-size:20px;font-weight:900;background:#7a4dffdd;padding:8px 18px;border-radius:10px;opacity:0;transition:opacity .4s}
-  #msg.pop{animation:pop .9s cubic-bezier(.2,1.8,.4,1)}
-  @keyframes pop{0%{transform:scale(.2) rotate(-8deg);opacity:0}60%{transform:scale(1.25) rotate(2deg);opacity:1}100%{transform:scale(1)}}
-  #keys{position:absolute;left:12px;bottom:12px;background:#0b1020cc;padding:8px 12px;border-radius:10px;font-size:13px;color:#c9d4f5;line-height:1.6;transition:opacity 1s}
+  button,input{font:inherit;color:inherit}
+  :focus-visible{outline:3px solid var(--boost);outline-offset:2px}
+
+  /* ---------- menu : panneau oblique façon habillage TV ---------- */
+  #menu{position:fixed;inset:0 auto 0 0;width:min(560px,100vw);z-index:10;display:flex}
+  #menu .panel{position:relative;flex:1;background:rgba(19,34,77,.95);clip-path:polygon(0 0,100% 0,86% 100%,0 100%);padding:28px 90px 24px 36px;overflow-y:auto}
+  .edge{position:absolute;inset:0;pointer-events:none}
+  .edge i{position:absolute;inset:0}
+  .edge i:first-child{background:var(--blue);clip-path:polygon(calc(100% - 16px) 0,calc(100% - 8px) 0,calc(86% - 8px) 100%,calc(86% - 16px) 100%)}
+  .edge i:last-child{background:var(--orange);clip-path:polygon(calc(100% - 6px) 0,100% 0,86% 100%,calc(86% - 6px) 100%)}
+  .logo{display:block;width:100%;max-width:400px;margin:0 0 18px -6px}
+  .field{margin:0 0 14px}
+  .field>span{display:block;font-weight:600;font-size:14px;color:var(--muted);margin-bottom:6px}
+  #menu input[type=text],#menu input:not([type]){width:100%;max-width:330px;padding:10px 12px;background:var(--navy2);border:0;border-bottom:3px solid var(--line);font-size:18px;font-weight:600}
+  #menu input:focus{border-bottom-color:var(--boost);outline:none}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{cursor:pointer;border:1px solid var(--line);background:transparent;padding:6px 12px;transform:skewX(-10deg);font-family:"Barlow Condensed";font-weight:600;font-size:17px;letter-spacing:.01em}
+  .chip>b{display:inline-block;transform:skewX(10deg);font-weight:inherit}
+  .chip:hover{border-color:var(--muted)}
+  .chip[aria-pressed=true]{background:var(--chalk);color:var(--navy);border-color:var(--chalk)}
+  .chip .sw{display:inline-block;width:10px;height:10px;margin-right:6px;transform:skewX(10deg);vertical-align:0}
+  .hidden{display:none}
+  .go{display:block;width:100%;max-width:400px;margin:20px 0 10px;border:0;cursor:pointer;background:var(--orange);color:var(--navy);padding:14px 18px;transform:skewX(-10deg);text-align:left;font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:30px;line-height:1}
+  .go>b{display:block;transform:skewX(10deg);font-weight:inherit}
+  .go small{display:block;font-family:Barlow;font-style:normal;font-weight:600;font-size:13px;margin-top:4px;opacity:.8}
+  .go:hover{background:#ff9d42}
+  .alt{display:flex;flex-wrap:wrap;gap:8px;max-width:420px}
+  .alt button{cursor:pointer;flex:1 1 auto;background:transparent;border:2px solid var(--chalk);padding:8px 12px;transform:skewX(-10deg);font-family:"Barlow Condensed";font-weight:700;font-size:18px}
+  .alt button>b{display:inline-block;transform:skewX(10deg);font-weight:inherit}
+  .alt button:hover{background:var(--chalk);color:var(--navy)}
+  .join{display:flex;gap:8px;align-items:stretch;max-width:330px}
+  #code{letter-spacing:.35em;text-transform:uppercase;font-family:"Barlow Condensed";font-weight:800;font-size:24px!important;width:180px!important}
+  #btnJoin{cursor:pointer;background:var(--blue);border:0;padding:0 16px;font-family:"Barlow Condensed";font-weight:700;font-size:18px;transform:skewX(-10deg)}
+  #btnJoin>b{display:inline-block;transform:skewX(10deg);font-weight:inherit}
+  #status{min-height:22px;margin:10px 0;color:var(--boost);font-weight:600}
+  details{margin-top:6px;font-size:14px;color:var(--muted);line-height:1.75;max-width:420px}
+  summary{cursor:pointer;color:var(--chalk);font-weight:600}
+  kbd{background:var(--navy2);border-bottom:2px solid var(--line);padding:0 6px;font-family:"Barlow Condensed";font-weight:700;color:var(--chalk)}
+  @media (max-width:640px){#menu .panel{clip-path:none;padding:20px}.edge{display:none}}
+
+  /* ---------- en jeu : habillage TV ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;display:none;font-family:"Barlow Condensed"}
+  #score{position:absolute;top:18px;left:24px;display:flex;align-items:stretch;transform:skewX(-10deg);box-shadow:0 6px 0 rgba(0,0,0,.25)}
+  #score>div{padding:4px 16px;font-weight:800;font-size:34px;line-height:1.1}
+  #score>div>span{display:inline-block;transform:skewX(10deg)}
+  #score .team{font-size:16px;font-weight:700;padding-top:12px}
+  #score .tb{background:var(--blue)}#score .to{background:var(--orange);color:var(--navy)}
+  #sb{background:var(--blue)}#so{background:var(--orange);color:var(--navy)}
+  #tm{background:var(--chalk);color:var(--navy);min-width:110px;text-align:center;font-variant-numeric:tabular-nums}
+  #modeTag{position:absolute;top:70px;left:30px;font-family:Barlow;font-weight:600;font-size:13px;color:var(--chalk);background:rgba(19,34,77,.85);padding:3px 10px;transform:skewX(-10deg)}
+  #msg{position:absolute;top:30%;left:0;right:0;text-align:center;font-style:italic;font-weight:800;font-size:72px;line-height:1;white-space:pre-line;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+  #msg[data-team]{left:50%;right:auto;transform:translateX(-50%) skewX(-10deg);padding:10px 40px 14px;text-shadow:none;white-space:nowrap}
+  #msg[data-team="0"]{background:var(--blue)}#msg[data-team="1"]{background:var(--orange);color:var(--navy)}
+  #msg.pop{animation:wipe .5s cubic-bezier(.2,.9,.3,1)}
+  @keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+  #boost{position:absolute;right:30px;bottom:30px;width:132px;height:132px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:46px;font-style:italic}
+  #boost::after{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--navy)}
+  #boost span{position:relative;z-index:1}
+  #replay{position:absolute;top:18px;right:24px;font-weight:800;font-style:italic;font-size:26px;background:#E2263B;padding:4px 18px;transform:skewX(-10deg);display:none}
+  #toast{position:absolute;bottom:110px;left:24px;font-weight:700;font-size:22px;background:var(--chalk);color:var(--navy);padding:6px 18px;transform:skewX(-10deg);opacity:0;transition:opacity .3s}
+  #room{position:absolute;top:100px;left:24px;font-family:Barlow;font-size:14px;pointer-events:auto;max-width:260px;background:rgba(19,34,77,.85);padding:8px 12px}
+  #room button{cursor:pointer;margin-top:6px;background:var(--chalk);color:var(--navy);border:0;padding:5px 10px;font-weight:600}
+  #plist div{margin-top:2px;font-weight:600}
+  #keys{position:absolute;left:24px;bottom:22px;font-family:Barlow;background:rgba(19,34,77,.85);padding:6px 12px;font-size:13px;color:var(--muted);transition:opacity 1s}
+  @media (prefers-reduced-motion:reduce){#msg.pop{animation:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="menu"><div class="box">
-  <h1><img src="logo.svg" alt="Disballed" style="width:100%;max-width:440px;display:block;margin:0 auto"></h1>
-  <p class="sub">Foot en fauteuil roulant · mécaniques Rocket League</p>
-  <label>Ton pseudo</label>
-  <input id="name" maxlength="14" placeholder="Pseudo">
-  <div class="row">
-    <div><label>Mode de jeu</label><select id="mode">
-      <option value="classic">Classique</option>
-      <option value="heat">Heatseeker (balle à tête chercheuse)</option>
-      <option value="moon">Gravité lunaire</option>
-      <option value="giant">Ballon géant</option>
-      <option value="crazy">Turbo fou (boost infini, + rapide)</option>
-    </select></div>
-    <div style="max-width:120px"><label>Format</label><select id="size">
-      <option value="1">1 vs 1</option><option value="2" selected>2 vs 2</option><option value="3">3 vs 3</option>
-    </select></div>
+<div id="menu"><div class="panel">
+  <img class="logo" src="logo.svg" alt="Disballed">
+  <label class="field"><span>Ton pseudo</span><input id="name" maxlength="14" placeholder="Pseudo" autocomplete="nickname"></label>
+  <div class="field"><span>Mode de jeu</span><div class="chips" data-for="mode">
+    <button class="chip" data-v="classic"><b>Classique</b></button><button class="chip" data-v="heat"><b>Heatseeker</b></button>
+    <button class="chip" data-v="moon"><b>Gravité lunaire</b></button><button class="chip" data-v="giant"><b>Ballon géant</b></button>
+    <button class="chip" data-v="crazy"><b>Turbo fou</b></button></div></div>
+  <div class="field"><span>Format</span><div class="chips" data-for="size">
+    <button class="chip" data-v="1"><b>1 contre 1</b></button><button class="chip" data-v="2"><b>2 contre 2</b></button><button class="chip" data-v="3"><b>3 contre 3</b></button></div></div>
+  <div class="field"><span>Map</span><div class="chips" data-for="map">
+    <button class="chip" data-v="night"><b>Stade de nuit</b></button><button class="chip" data-v="sunset"><b>Coucher de soleil</b></button>
+    <button class="chip" data-v="neon"><b>Néon City</b></button><button class="chip" data-v="snow"><b>Station de ski</b></button><button class="chip" data-v="desert"><b>Canyon</b></button></div></div>
+  <div class="field"><span>Couleur de ton turbo</span><div class="chips" data-for="boostSel">
+    <button class="chip" data-v="fire"><b><i class="sw" style="background:#ff9a2e"></i>Feu</b></button><button class="chip" data-v="plasma"><b><i class="sw" style="background:#3da0ff"></i>Plasma</b></button>
+    <button class="chip" data-v="toxic"><b><i class="sw" style="background:#5cff3d"></i>Toxique</b></button><button class="chip" data-v="galaxy"><b><i class="sw" style="background:#b04dff"></i>Galaxie</b></button>
+    <button class="chip" data-v="rainbow"><b><i class="sw" style="background:linear-gradient(90deg,#f44,#4f8,#48f)"></i>Arc-en-ciel</b></button><button class="chip" data-v="gold"><b><i class="sw" style="background:#ffd34d"></i>Or</b></button></div></div>
+  <select id="mode" class="hidden"><option value="classic">c</option><option value="heat">h</option><option value="moon">m</option><option value="giant">g</option><option value="crazy">t</option></select>
+  <select id="size" class="hidden"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
+  <select id="map" class="hidden"><option value="night">n</option><option value="sunset">s</option><option value="neon">x</option><option value="snow">w</option><option value="desert">d</option></select>
+  <select id="boostSel" class="hidden"><option value="fire">f</option><option value="plasma">p</option><option value="toxic">t</option><option value="galaxy">g</option><option value="rainbow">r</option><option value="gold">o</option></select>
+
+  <button class="go" id="btnMM"><b>Trouver une partie<small>Avec des joueurs en ligne. Des bots jouent en attendant qu'ils arrivent.</small></b></button>
+  <div class="alt">
+    <button id="btnHost"><b>Partie privée</b></button><button id="btnBots"><b>Contre des bots</b></button><button id="btnSolo"><b>Entraînement libre</b></button>
   </div>
-  <div class="row">
-    <div><label>Map</label><select id="map">
-      <option value="night">Stade de nuit</option><option value="sunset">Coucher de soleil</option>
-      <option value="neon">Néon City</option><option value="snow">Station de ski</option><option value="desert">Canyon</option>
-    </select></div>
-    <div><select id="boostSel">
-    <option value="fire">Feu</option><option value="plasma">Plasma</option><option value="toxic">Toxique</option>
-    <option value="galaxy">Galaxie</option><option value="rainbow">Arc-en-ciel</option><option value="gold">Or</option>
-  </select></div>
-  </div>
-  <button class="b0" id="btnMM">Recherche de partie</button>
-  <div class="row"><button class="b1" id="btnHost">Partie privée (code)</button><button class="b3" id="btnBots">Contre des bots</button></div>
-  <label>Rejoindre avec un code</label>
-  <div class="row"><input id="code" maxlength="5" placeholder="CODE" style="text-transform:uppercase"><button class="b2" id="btnJoin" style="max-width:130px">Rejoindre</button></div>
-  <button class="b3" id="btnSolo">Entraînement libre</button>
-  <div id="status"></div>
+  <div class="field" style="margin-top:16px"><span>Un ami t'a donné un code ?</span>
+    <div class="join"><input id="code" maxlength="5" placeholder="ABCDE" aria-label="Code de la partie"><button id="btnJoin"><b>Rejoindre</b></button></div></div>
+  <div id="status" role="status"></div>
   <details>
-    <summary>Touches et modes</summary>
-    Avancer / reculer : <kbd>Z</kbd> <kbd>S</kbd> · Tourner : <kbd>Q</kbd> <kbd>D</kbd><br>
-    En l'air : <kbd>Z</kbd> <kbd>S</kbd> = pencher · Vrille : <kbd>A</kbd> <kbd>E</kbd><br>
-    Saut : <kbd>Espace</kbd> / clic droit · 2e saut + direction = salto<br>
-    Turbo : <kbd>Shift</kbd> / clic gauche · Caméra balle : <kbd>C</kbd> · Son : <kbd>M</kbd> · Graphismes : <kbd>G</kbd><br>
-    Manette PS : <kbd>X</kbd> saut · <kbd>O</kbd> turbo · <kbd>R2</kbd>/<kbd>L2</kbd> avancer/reculer · <kbd>L1</kbd>/<kbd>R1</kbd> vrille<br><br>
-    <b>Recherche de partie</b> : te met avec d'autres joueurs du même mode et format. S'il n'y a personne, tu deviens l'hôte et des bots jouent en attendant ; chaque joueur qui arrive remplace un bot.<br>
-    <b>Heatseeker</b> : après chaque touche, la balle fonce vers le but adverse, de plus en plus vite.
+    <summary>Touches</summary>
+    Avancer, reculer : <kbd>Z</kbd> <kbd>S</kbd>. Tourner : <kbd>Q</kbd> <kbd>D</kbd>.<br>
+    En l'air, pencher : <kbd>Z</kbd> <kbd>S</kbd>. Vrille : <kbd>A</kbd> <kbd>E</kbd>.<br>
+    Sauter : <kbd>Espace</kbd> ou clic droit. Deuxième saut avec une direction : salto.<br>
+    Turbo : <kbd>Shift</kbd> ou clic gauche. Caméra sur la balle : <kbd>C</kbd>.<br>
+    Couper le son : <kbd>M</kbd>. Graphismes légers : <kbd>G</kbd>.<br>
+    Manette PlayStation : <kbd>X</kbd> saut, <kbd>O</kbd> turbo, <kbd>R2</kbd> <kbd>L2</kbd> avancer et reculer, <kbd>L1</kbd> <kbd>R1</kbd> vrille.
   </details>
-</div></div>
+</div><div class="edge"><i></i><i></i></div></div>
 
 <div id="hud">
-  <div id="score"><div id="sb">0</div><div id="tm">5:00</div><div id="so">0</div></div>
+  <div id="score"><div class="team tb"><span>Bleus</span></div><div id="sb"><span>0</span></div><div id="tm"><span>5:00</span></div><div id="so"><span>0</span></div><div class="team to"><span>Orange</span></div></div>
   <div id="modeTag"></div>
   <div id="msg"></div>
-  <div id="replay">● REPLAY</div>
+  <div id="replay">Replay</div>
   <div id="toast"></div>
-  <div id="boost">33</div>
+  <div id="boost"><span>33</span></div>
   <div id="room"><div id="roomInfo"></div><div id="plist"></div></div>
-  <div id="keys"><kbd>ZQSD</kbd> conduire · <kbd>A</kbd><kbd>E</kbd> vrille · <kbd>Espace</kbd> saut · <kbd>Shift</kbd> turbo · <kbd>C</kbd> caméra · <kbd>G</kbd> graphismes</div>
+  <div id="keys"><kbd>ZQSD</kbd> conduire, <kbd>A</kbd> <kbd>E</kbd> vrille, <kbd>Espace</kbd> saut, <kbd>Shift</kbd> turbo, <kbd>C</kbd> caméra</div>
 </div>
 
 <script type="module">
@@ -345,7 +377,7 @@ function predictBall(p, v) {
 }
 
 /* ===== Balle (simulée par l'hôte) ===== */
-const _bn = new V3(), _cx = new V3(), _cy = new V3(), _cz = new V3(), _cc = new V3(), _cn = new V3(), _ct = new V3();
+const _cw = new V3(), _cr = new V3(), _bn = new V3(), _cx = new V3(), _cy = new V3(), _cz = new V3(), _cc = new V3(), _cn = new V3(), _ct = new V3();
 function carBall(car) {
   const b = ball; if (b.hidden) return;
   _cx.set(1, 0, 0).applyQuaternion(car.q); _cy.set(0, 1, 0).applyQuaternion(car.q); _cz.set(0, 0, 1).applyQuaternion(car.q);
@@ -358,8 +390,15 @@ function carBall(car) {
   if (dist >= BR) return;
   if (dist < 1e-4) _cn.subVectors(b.p, car.p).normalize(); else _cn.divideScalar(dist);
   b.p.copy(_cc).addScaledVector(_cn, BR);
-  const vn = _ct.subVectors(b.v, car.v).dot(_cn);
-  if (vn > -4 && _cn.dot(_cy) > 0.6) b.v.addScaledVector(_ct.addScaledVector(_cn, -vn), -0.45);   // balle posée dessus : elle suit le joueur (dribble)
+  // vitesse du point de contact = vitesse du fauteuil + rotation (la balle suit le toit quand il tourne)
+  _cw.copy(car.v);
+  if (car.w && car.w.lengthSq() > 1e-6) _cw.add(_cr.copy(car.w).applyQuaternion(car.q).cross(_ct.subVectors(_cc, car.p)));
+  const vn = _ct.subVectors(b.v, _cw).dot(_cn);
+  if (vn > -4 && _cn.dot(_cy) > 0.6) {   // balle posée sur le toit : elle suit le joueur et revient doucement au centre (dribble)
+    b.v.addScaledVector(_ct.addScaledVector(_cn, -vn), -0.45);
+    _ct.subVectors(b.p, car.p);
+    b.v.addScaledVector(_cx, -_ct.dot(_cx) * 0.08).addScaledVector(_cz, -_ct.dot(_cz) * 0.05);
+  }
   if (vn < 0) {
     b.last = car.team;
     if (vn < -1) b.heatV = Math.min(75, b.heatV + 4);
@@ -389,7 +428,7 @@ function stepBall(dt) {
   if (Math.abs(b.p.z) > FL + BR) {
     const scorer = b.p.z > 0 ? 0 : 1;
     game.score[scorer]++;
-    setMsg('BUT ! ' + TEAM_NAME[scorer], 3);
+    setMsg('But des ' + TEAM_NAME[scorer] + ' !', 3);
     game.goalPause = 6.5; b.hidden = true;
   }
 }
@@ -433,7 +472,7 @@ function hostUpdate(dt) {
   }
   if (game.freeze > 0) {
     game.freeze -= dt; game.msg = String(Math.ceil(game.freeze)); game.msgT = 0.2;
-    if (game.freeze <= 0) setMsg('GO !', 0.8);
+    if (game.freeze <= 0) setMsg('Go !', 0.8);
     return;
   }
   if (!game.over && !game.ot) game.time -= dt;
@@ -441,7 +480,7 @@ function hostUpdate(dt) {
   local.team = myTeam; carBall(local); remotes.forEach(carBall);
   if (!game.over && !game.ot && game.time <= 0 && game.goalPause <= 0) {
     game.time = 0;
-    if (game.score[0] === game.score[1]) { game.ot = true; setMsg('PROLONGATION !\nLe prochain but gagne', 3); }
+    if (game.score[0] === game.score[1]) { game.ot = true; setMsg('Prolongation\nLe prochain but gagne', 3); }
     else endMatch();
   }
 }
@@ -545,20 +584,26 @@ const _acc = new V3(), _gn = new V3(), _lb = new V3();
 function localBall(c, bp) { return _lb.subVectors(bp, c.p).applyQuaternion(_qi.copy(c.q).invert()); }
 const onRoof = (c, bp) => { const l = localBall(c, bp); return l.y > HY && l.y < HY + BR + 1 && Math.abs(l.x) < 1.6 && Math.abs(l.z) < 2.2; };
 // Air dribble « toit » : fauteuil cabré ~45°, balle posée sur le toit, turbo dosé
+let ballVelRef = new V3();
 function airCarry(c, A, bp, goal, inp) {
+  // rester SOUS la balle, à sa vitesse, en la tirant doucement vers le but
   const g = _o1.subVectors(goal, bp).setY(0), dist = g.length(); g.normalize();
   const hT = Math.min(15, 6 + dist * 0.06);
-  const th = clamp(0.8 + (hT - c.p.y) * 0.04 - c.v.y * 0.05, 0.35, 1.25);
-  const l = localBall(c, bp);
-  // garder la balle au centre du toit : on tourne/pique selon où elle glisse
-  const f = _o2.copy(g).multiplyScalar(Math.cos(th)); f.y = Math.sin(th);
-  _s4.set(1, 0, 0).applyQuaternion(c.q); f.addScaledVector(_s4, clamp(l.x * 0.15, -0.3, 0.3)); f.normalize();
-  const u = _cp.set(0, 1, 0).addScaledVector(f, -f.y).normalize();   // toit vers le haut (perpendiculaire au nez)
+  const tgt = _cp.copy(bp); tgt.y -= HY + BR + 0.1;
+  const vT = _sh.copy(ballVelRef).addScaledVector(g, 7); vT.y = ballVelRef.y + clamp((hT - bp.y) * 0.8, -4, 4);
+  const a = _acc.subVectors(tgt, c.p).multiplyScalar(4).addScaledVector(vT.sub(c.v), 2.6); a.y += G;
+  let hl = Math.hypot(a.x, a.z), hx = a.x, hz = a.z;
+  if (hl < 0.5) { _s4.set(0, 0, 1).applyQuaternion(c.q); hx = _s4.x; hz = _s4.z; hl = Math.hypot(hx, hz) || 1; }
+  const el = clamp(Math.atan2(a.y, Math.hypot(a.x, a.z)), 0.45, 1.3);
+  const f = _o1.set(hx / hl * Math.cos(el), Math.sin(el), hz / hl * Math.cos(el));
+  const u = _o2.set(0, 1, 0).addScaledVector(f, -f.y).normalize();
   orient(c, f, u, inp);
-  inp.b = c.boost > 0 && l.z > -0.8 && (c.v.y < 4 || c.p.y < hT) ? 1 : 0;
+  _s4.set(0, 0, 1).applyQuaternion(c.q);
+  inp.b = c.boost > 0 && _s4.dot(a) > BOOST_ACC * 0.4 ? 1 : 0;
   return dist;
 }
 function superInput(c, team, bp, bv, dt) {
+  ballVelRef = bv;
   const A = c.ai, own = team === 0 ? -1 : 1;
   const inp = { t: 1, s: 0, p: 0, r: 0, b: 0, jh: 0, jc: A.jc };
   predictBall(bp, bv);
@@ -581,7 +626,7 @@ function superInput(c, team, bp, bv, dt) {
   const shotTo = danger ? _s4.set(T.x >= 0 ? FW : -FW, 10, T.z - own * 40) : goal;
 
   if (c.surf && A.mode !== 'jump') {
-    A.mode = 'ground'; A.catching = false; A.dribble = false;
+    A.mode = 'ground'; A.catching = false; A.dribble = false; A.roofCatch = false; if (A.kind === 'carry') A.kind = '';
     sdfN(c.p, _gn);
     const gDist = Math.hypot(goal.x - c.p.x, goal.z - c.p.z);
     // 1) balle sur le toit : dribble au sol vers le but, puis « pop » en air dribble
@@ -665,20 +710,25 @@ function superInput(c, team, bp, bv, dt) {
     // aérien rapide : on lève déjà le nez pendant le 1er saut, puis double saut
     if (A.t > 0.17) { A.jc++; inp.jc = A.jc; A.mode = 'air'; inp.p = 0; inp.s = 0; inp.r = 0; inp.b = 1; return inp; }
   }
-  // ---- catch : arriver SOUS la balle à SA vitesse pour la poser sur le nez (début d'air dribble) ----
+  // ---- rattrapage en l'air : se glisser SOUS la balle, toit vers le haut, à sa vitesse -> air dribble ----
   const gFar = Math.hypot(goal.x - bp.x, goal.z - bp.z);
-  if (!A.dribble && (A.catching || (A.mode === 'air' && !danger && c.boost > 35 && gFar > 60 && bp.y > 7 && dBall < 18 && dBall > BR + HZ + 2))) {
-    if (dBall > 24 || c.boost < 8 || bp.y < 4) A.catching = false;
-    else if (dBall < BR + HZ + 1.3) { A.catching = false; A.dribble = true; }
+  if (!A.dribble && A.kind !== 'carry' && (A.roofCatch || (A.mode === 'air' && !danger && c.boost > 30 && gFar > 45 && bp.y > 7 && dBall < 30 && Math.abs(bv.y) < 14))) {
+    if (dBall > 34 || c.boost < 4 || bp.y < 4) A.roofCatch = false;
+    else if (onRoof(c, bp)) { A.roofCatch = false; A.kind = 'carry'; }
     else {
-      A.catching = true;
-      const P = PRED[12], Pv = _o2.subVectors(PRED[13], PRED[12]).multiplyScalar(60);
-      const f0 = _o1.subVectors(goal, bp).setY(0).normalize().multiplyScalar(0.35); f0.y = 1; f0.normalize();
-      const tgt = _cp.copy(P).addScaledVector(f0, -(BR + HZ + 0.4));
-      const a = _acc.subVectors(tgt, c.p).multiplyScalar(3.5).addScaledVector(_sh.subVectors(Pv, c.v), 2.8); a.y += G;
-      orient(c, _o1.copy(a).normalize(), _o2.set(0, 1, 0).applyQuaternion(c.q), inp);
+      A.roofCatch = true;
+      const k = Math.min(PRED.length - 2, 14), P = PRED[k], Pv = _o2.subVectors(PRED[k + 1], P).multiplyScalar(60);
+      const tgt = _cp.copy(P); tgt.y -= HY + BR + 0.15;
+      const a = _acc.subVectors(tgt, c.p).multiplyScalar(3).addScaledVector(_sh.subVectors(Pv, c.v), 2.6); a.y += G;
+      // le turbo pousse vers l'avant : nez entre 25° et 75° au-dessus de l'horizon pour garder le toit vers la balle
+      let hx = a.x, hz = a.z, hl = Math.hypot(hx, hz);
+      if (hl < 0.5) { hx = goal.x - c.p.x; hz = goal.z - c.p.z; hl = Math.hypot(hx, hz) || 1; }
+      const el = clamp(Math.atan2(a.y, Math.hypot(a.x, a.z)), 0.45, 1.3);
+      const f = _o1.set(hx / hl * Math.cos(el), Math.sin(el), hz / hl * Math.cos(el));
+      const u = _o2.set(0, 1, 0).addScaledVector(f, -f.y).normalize();
+      orient(c, f, u, inp);
       _s4.set(0, 0, 1).applyQuaternion(c.q);
-      inp.b = _s4.dot(a) > BOOST_ACC * 0.45 ? 1 : 0;
+      inp.b = _s4.dot(a) > BOOST_ACC * 0.4 ? 1 : 0;
       inp.jc = A.jc;
       return inp;
     }
@@ -755,7 +805,7 @@ addEventListener('keydown', e => {
     if (typed === 'xlockx') {
       autopilot = !autopilot; typed = '';
       if (autopilot) local.ai = { jc: local.lastJc, mode: 'ground', t: 0, kind: '' }; else jc = local.lastJc;
-      showToast(autopilot ? 'IA XLOCKX ACTIVÉE' : 'IA XLOCKX DÉSACTIVÉE');
+      showToast(autopilot ? 'IA xlockx activée' : 'IA xlockx désactivée');
     }
   }
   if (e.code === 'Space' && !e.repeat) jc++;
@@ -1133,20 +1183,38 @@ const W = 1024, H = 1284, s = W / (FW * 2);
   });
 })();
 
-// pads de boost
+// pads de boost : socle hexagonal en métal, rainure lumineuse, noyau flottant
+const padMetal = new THREE.MeshStandardMaterial({ color: 0x3a4254, metalness: 0.9, roughness: 0.35 });
+const padDark = new THREE.MeshStandardMaterial({ color: 0x1a1f2c, metalness: 0.6, roughness: 0.5 });
 const padMeshes = PADS.map(P => {
   const g = new THREE.Group(); g.position.set(P.x, 0, P.z);
-  const glowC = 0xffb020;
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(P.big ? 2.6 : 1.4, P.big ? 3 : 1.6, 0.3, 32), new THREE.MeshStandardMaterial({ color: 0x2a3150, metalness: 0.8, roughness: 0.3 }));
-  base.position.y = 0.15; base.receiveShadow = true; g.add(base);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(P.big ? 2.2 : 1.1, 0.12, 8, 40), new THREE.MeshBasicMaterial({ color: glowC }));
-  ring.rotation.x = Math.PI / 2; ring.position.y = 0.35; g.add(ring);
-  const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(P.big ? 1.1 : 0.45, 2), new THREE.MeshBasicMaterial({ color: glowC }));
-  orb.position.y = P.big ? 2 : 0.8; g.add(orb);
+  const glowC = 0xffc23a, R = P.big ? 3 : 1.5;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.12, P.big ? 0.4 : 0.2, 6), padMetal);
+  base.position.y = P.big ? 0.2 : 0.1; base.rotation.y = Math.PI / 6; base.receiveShadow = true; base.castShadow = true; g.add(base);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.72, R * 0.72, 0.06, 6), padDark);
+  top.position.y = (P.big ? 0.4 : 0.2) + 0.02; top.rotation.y = Math.PI / 6; g.add(top);
+  // rainure hexagonale lumineuse (sa couleur s'éteint quand le pad est vide)
+  const ring = new THREE.Mesh(new THREE.RingGeometry(R * 0.74, R * 0.86, 6, 1), new THREE.MeshBasicMaterial({ color: glowC, side: THREE.DoubleSide }));
+  ring.rotation.set(-Math.PI / 2, 0, Math.PI / 6); ring.position.y = (P.big ? 0.4 : 0.2) + 0.03; g.add(ring);
+  const orb = new THREE.Group(); orb.position.y = P.big ? 2.2 : 0.9; g.add(orb);
+  const coreMat = new THREE.MeshBasicMaterial({ color: glowC });
+  if (P.big) {
+    // trois pylônes avec un témoin lumineux
+    for (let k = 0; k < 3; k++) {
+      const a = k * Math.PI * 2 / 3 + Math.PI / 2, py = new THREE.Group(); py.position.set(Math.cos(a) * R * 0.92, 0.4, Math.sin(a) * R * 0.92); g.add(py);
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.4, 0.28), padMetal); col.position.y = 0.7; col.castShadow = true; py.add(col);
+      const tip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.32), coreMat); tip.position.y = 1.45; py.add(tip);
+    }
+    orb.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.75), coreMat));
+    orb.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.25, 0)), new THREE.LineBasicMaterial({ color: glowC })));
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.05, 6, 48), coreMat); halo.rotation.x = Math.PI / 2.4; orb.add(halo);
+  } else {
+    orb.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.38), coreMat));
+  }
   let beam = null;
   if (P.big) {
-    beam = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.4, 7, 24, 1, true), new THREE.MeshBasicMaterial({ color: glowC, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    beam.position.y = 3.5; g.add(beam);
+    beam = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.7, R * 0.85, 7, 6, 1, true), new THREE.MeshBasicMaterial({ color: glowC, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    beam.position.y = 3.9; beam.rotation.y = Math.PI / 6; g.add(beam);
   }
   scene.add(g); return { orb, ring, beam, big: P.big };
 });
@@ -1406,8 +1474,9 @@ function render(dt) {
   // pads, panneaux LED
   const t = now / 1000;
   padMeshes.forEach((pm, i) => {
-    pm.orb.visible = padOn[i]; pm.orb.position.y = (pm.big ? 2 : 0.8) + Math.sin(t * 3 + i) * 0.2; pm.orb.rotation.y = t;
-    pm.ring.material.color.setHex(padOn[i] ? 0xffb020 : 0x3a2a10); if (pm.beam) pm.beam.visible = padOn[i];
+    pm.orb.visible = padOn[i]; pm.orb.position.y = (pm.big ? 2.2 : 0.9) + Math.sin(t * 2.4 + i) * 0.18; pm.orb.rotation.y = t * 1.2;
+    if (pm.orb.children[1]) pm.orb.children[1].rotation.set(t * 0.7, -t * 1.6, 0);
+    pm.ring.material.color.setHex(padOn[i] ? 0xffc23a : 0x2a2416); if (pm.beam) pm.beam.visible = padOn[i];
   });
   ledBoards.forEach(tx => { tx.offset.x = (t * 0.04) % 1; });
   updateParticles(dt);
@@ -1443,17 +1512,19 @@ function render(dt) {
   if (hiQ) composer.render(); else renderer.render(scene, camera);
   if (mode) hud(cars);
 }
-function hudBoost(v) { const el = $('boost'); el.textContent = v; el.style.background = `conic-gradient(#ffb020 ${v * 3.6}deg, #0b1020cc 0deg)`; }
+function hudBoost(v) { const el = $('boost'); el.firstChild.textContent = v; el.style.background = `conic-gradient(#FFD34D ${v * 3.6}deg, rgba(19,34,77,.6) 0deg)`; }
 let lastPlist = '';
 function hud(cars) {
   const s = mode === 'host' ? { sc: game.score, tm: Math.max(0, Math.ceil(game.time)), ot: game.ot, msg: game.msg, over: game.over } : lastSnap;
   if (!s) return;
-  $('sb').textContent = s.sc[0]; $('so').textContent = s.sc[1];
-  $('tm').textContent = s.ot ? '+ PROLONG.' : Math.floor(s.tm / 60) + ':' + String(s.tm % 60).padStart(2, '0');
+  $('sb').firstChild.textContent = s.sc[0]; $('so').firstChild.textContent = s.sc[1];
+  $('tm').firstChild.textContent = s.ot ? 'Prolong.' : Math.floor(s.tm / 60) + ':' + String(s.tm % 60).padStart(2, '0');
   let m = s.msg || '';
   if (s.over) m += mode === 'host' ? (isPublic ? '\nNouvelle partie dans 10 s' : '\nAppuie sur R pour rejouer') : '\nL\'hôte peut relancer';
   $('msg').innerText = m;
-  $('modeTag').textContent = MODE.name + ' · ' + teamSize + 'v' + teamSize + ' · ' + THEMES[mapKey].name + (autopilot ? ' · IA XLOCKX' : '');
+  const gm = /^But des (Bleus|Orange)/.exec(s.msg || '');
+  if (gm) $('msg').dataset.team = gm[1] === 'Bleus' ? 0 : 1; else delete $('msg').dataset.team;
+  $('modeTag').textContent = MODE.name + ', ' + teamSize + ' contre ' + teamSize + ', ' + THEMES[mapKey].name + (autopilot ? '. IA xlockx active' : '');
   const key = cars.map(c => c.name + c.team).join('|');
   if (key !== lastPlist) {
     lastPlist = key; const pl = $('plist'); pl.innerHTML = '';
@@ -1514,7 +1585,7 @@ function audioFrame(hidden) {
       SFX.goal(); goalFx(team);
     }
     prevScore = [sc[0], sc[1]];
-    if (s.msg !== prevMsg) { if (['3', '2', '1'].includes(s.msg)) SFX.beep(false); if (s.msg === 'GO !') SFX.beep(true); prevMsg = s.msg; }
+    if (s.msg !== prevMsg) { if (['3', '2', '1'].includes(s.msg)) SFX.beep(false); if (s.msg === 'Go !') SFX.beep(true); prevMsg = s.msg; }
   }
   if (!AC) { local.sfx.length = 0; return; }
   const t = AC.currentTime, sp = local.v.length();
@@ -1579,6 +1650,13 @@ function readMenu() {
 let busy = false;
 const once = fn => async () => { if (busy) return; busy = true; try { await fn(); } finally { busy = false; } };
 $('btnMM').onclick = once(async () => { readMenu(); await findMatch(); });
+// puces de choix -> champs cachés lus par le jeu
+document.querySelectorAll('.chips').forEach(g => {
+  const sel = $(g.dataset.for);
+  const sync = () => g.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === sel.value));
+  g.addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; sel.value = b.dataset.v; sel.dispatchEvent(new Event('change')); sync(); });
+  sync();
+});
 $('btnHost').onclick = once(async () => { readMenu(); useBots = true; isPublic = false; startHost(null); createPrivatePeer(); $('roomInfo').textContent = 'Connexion au serveur…'; });
 $('btnBots').onclick = once(async () => { readMenu(); useBots = true; startHost(null); $('roomInfo').textContent = 'Contre des bots'; });
 $('btnSolo').onclick = once(async () => { readMenu(); useBots = false; teamSize = 1; startHost(null); $('roomInfo').textContent = 'Entraînement libre'; });
