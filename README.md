@@ -1,6 +1,6 @@
 # Turbo Foot 🚗⚽
 
-Foot en fauteuil roulant (style Rocket League), jouable en ligne dans le navigateur, jusqu'à 3 contre 3.
+Foot en fauteuil roulant (mécaniques Rocket League), jouable en ligne dans le navigateur, jusqu'à 3 contre 3.
 Aucun serveur à payer : les joueurs se connectent directement entre eux (PeerJS / WebRTC).
 
 ## Mettre le jeu en ligne sur GitHub (gratuit)
@@ -28,14 +28,18 @@ Les boutons GitHub sont en anglais, la traduction est entre parenthèses.
 ⚠️ L'hôte (celui qui crée la partie) doit **garder l'onglet du jeu au premier plan**, sinon la partie se fige pour tout le monde.
 Si un pote n'arrive pas à se connecter, c'est souvent le réseau (wifi d'école/boulot) : essayez en partage de connexion 4G.
 
-## Touches
+## Touches (AZERTY)
 
 | Action | Clavier | Manette |
 |---|---|---|
 | Avancer / reculer | Z / S ou flèches | Gâchettes RT / LT |
 | Tourner | Q / D | Stick gauche |
-| Sauter (2× = esquive) | Espace ou clic droit | A |
+| Pencher en l'air (avant / arrière) | Z / S | Stick gauche haut / bas |
+| Vrille (air roll) | A / E (QWERTY : Q / E) | LB / RB |
+| Sauter (garder = plus haut) | Espace ou clic droit | A |
+| Salto / esquive | 2e saut + direction | 2e saut + stick |
 | Turbo | Shift ou clic gauche | B / X |
-| Aérien | En l'air : S + turbo | Stick vers le bas + turbo |
 | Caméra balle on/off | C | – |
 | Rejouer (hôte, fin de match) | R | – |
+
+Mécaniques : rouler sur les murs et le plafond (fonce dedans), double saut, saltos, vrilles, aériens, air dribble, pads de boost. Terrain à la taille de Rocket League.
