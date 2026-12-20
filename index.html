@@ -500,8 +500,11 @@ function botInput(b, dt) {
 /* ===== IA xlockx (pilote automatique très fort) ===== */
 const _s1 = new V3(), _s2 = new V3(), _s3 = new V3(), _s4 = new V3(), _o1 = new V3(), _o2 = new V3(), _m4 = new THREE.Matrix4(), _qd = new Q(), _qe = new Q(), _qi = new Q();
 // Oriente le fauteuil en l'air : avant = f, haut = u. Renvoie l'erreur d'angle.
-function orient(c, f, u, inp) {
-  _o1.crossVectors(u, f); if (_o1.lengthSq() < 1e-4) _o1.set(1, 0, 0); _o1.normalize();
+const _of = new V3(), _ou = new V3(), _ox = new V3(), _oy = new V3();
+function orient(c, f0, u0, inp) {
+  const f = _of.copy(f0), u = _ou.copy(u0);
+  const _o1 = _ox, _o2 = _oy;
+  _o1.crossVectors(u, f); if (_o1.lengthSq() < 0.04) _o1.crossVectors(_o2.set(0, 0, -1).applyQuaternion(c.q), f); if (_o1.lengthSq() < 1e-4) _o1.set(1, 0, 0); _o1.normalize();
   _o2.crossVectors(f, _o1).normalize();
   _m4.makeBasis(_o1, _o2, f); _qd.setFromRotationMatrix(_m4);
   _qe.copy(_qi.copy(c.q).invert()).multiply(_qd);
@@ -510,100 +513,129 @@ function orient(c, f, u, inp) {
   inp.p = clamp(_qe.x * k / 5.5, -1, 1); inp.s = clamp(-_qe.y * k / 4.5, -1, 1); inp.r = clamp(_qe.z * k / 5.5, -1, 1);
   return ang;
 }
-// Aérien faisable ? accélération nécessaire a = 2(P - p - v t)/t² + g  doit rester sous la poussée du turbo
-const _ar = new V3();
-function aerialPick(c, onGround) {
-  const vy = onGround ? 13 : 0;
-  for (let i = 12; i < PRED.length; i += 2) {
+// Aérien faisable ? Pour chaque instant futur de la balle : accélération nécessaire
+//   a = 2(P - p - v t)/t² + g  ; faisable si |a| reste sous la poussée du turbo.
+const _ar = new V3(), _jv = new V3(), _cp = new V3(), _sh = new V3();
+function aerialPick(c, jumpN, shotTo, maxA) {
+  for (let i = 8; i < PRED.length; i += 2) {
     const t = i / 60, P = PRED[i];
-    if (P.y < 6) continue;
-    _ar.subVectors(P, c.p).addScaledVector(c.v, -t); _ar.y -= vy * t;
+    if (P.y < 5) continue;
+    contactPoint(P, shotTo, _cp);
+    _ar.subVectors(_cp, c.p).addScaledVector(c.v, -t);
+    if (jumpN) _ar.addScaledVector(jumpN, -13 * t + 0.5 * 13 * 0.2);
     _ar.multiplyScalar(2 / (t * t)); _ar.y += G;
-    if (_ar.length() < BOOST_ACC * 0.85 && c.boost > _ar.length() * t * 1.2) return i;
+    const a = _ar.length();
+    if (a < maxA && c.boost > 33.3 * t * a / BOOST_ACC * 1.1 + 2) return i;   // assez de turbo pour tenir
   }
   return -1;
 }
+// point où doit être le centre du fauteuil pour frapper la balle P vers shotTo
+function contactPoint(P, shotTo, out) {
+  _sh.subVectors(shotTo, P).normalize();
+  return out.copy(P).addScaledVector(_sh, -(BR + HZ * 0.7));
+}
+function aerialAccel(c, P, t, shotTo, out) {
+  contactPoint(P, shotTo, _cp);
+  out.subVectors(_cp, c.p).addScaledVector(c.v, -t).multiplyScalar(2 / (t * t)); out.y += G;
+  return out;
+}
+const _acc = new V3(), _gn = new V3();
 function superInput(c, team, bp, bv, dt) {
   const A = c.ai, own = team === 0 ? -1 : 1;
   const inp = { t: 1, s: 0, p: 0, r: 0, b: 0, jh: 0, jc: A.jc };
   predictBall(bp, bv);
-  // point d'interception : premier moment où on peut arriver avant la balle
+  const goal = _s1.set(0, GH * 0.45, -own * (FL + 4));
+  // point d'interception au sol : premier moment où on peut arriver avant la balle
   const sp = Math.max(c.v.length(), 15);
   let ti = PRED.length - 1;
   for (let i = 2; i < PRED.length; i += 2) {
     const t = i / 60, P = PRED[i];
-    const reach = (sp + (c.boost > 10 ? 25 : 12) * t) * t * (P.y > 6 ? 0.75 : 1);
-    if (c.p.distanceTo(P) - BR - 1.5 < reach) { ti = i; break; }
+    if (P.y > 5) continue;
+    if (c.p.distanceTo(P) - BR - 1.5 < (sp + (c.boost > 10 ? 25 : 12) * t) * t) { ti = i; break; }
   }
   const T = PRED[ti], tT = ti / 60;
-  const goal = _s1.set(0, 4, -own * (FL + 4));
   const shot = _s2.subVectors(goal, T).setY(0).normalize();
-  // contourne la balle pour l'aligner avec le but adverse avant de frapper
   const align = _s4.subVectors(T, c.p).setY(0).normalize().dot(shot);
-  // point visé derrière la balle, de plus en plus proche quand on arrive : la trajectoire s'aligne toute seule sur le but
-  const distH = Math.hypot(T.x - c.p.x, T.z - c.p.z);
-  if (align < -0.1) A.setup = true; else if (align > 0.5) A.setup = false;
-  const aim = _s3.copy(T).addScaledVector(shot, A.setup ? -24 : -clamp(distH * 0.45, BR + 0.6, 18));
-  // danger : la balle va entrer dans notre but -> dégagement direct, pas de placement
-  for (let i = 0; i < PRED.length; i += 3) if (PRED[i].z * own > FL - 1 && Math.abs(PRED[i].x) < GW + 2) {
-    A.setup = false; _o1.set(0, 0, own * (FL + 10)); _o2.subVectors(T, _o1).setY(0).normalize();
-    aim.copy(T).addScaledVector(_o2, -(BR + 0.5)); break;
-  }
-  if (c.surf && T.y < 5) aim.y = HY;
-  // devant la balle côté adverse -> repli défensif vers le poteau
-  if (c.surf && (c.p.z - T.z) * -own > 6 && A.mode === 'ground') aim.set(T.x > 0 ? GW * 0.6 : -GW * 0.6, HY, own * (FL - 6));
   A.t += dt;
+  // danger : la balle finit dans notre but -> on dégage vers les côtés / l'avant
+  let danger = false;
+  for (let i = 0; i < PRED.length; i += 3) if (PRED[i].z * own > FL - 1 && Math.abs(PRED[i].x) < GW + 2) { danger = true; break; }
+  const shotTo = danger ? _s4.set(T.x >= 0 ? FW : -FW, 10, T.z - own * 40) : goal;
 
   if (c.surf && A.mode !== 'jump') {
     A.mode = 'ground';
-    // conduite (marche aussi sur les murs) : cible dans le repère du fauteuil
+    sdfN(c.p, _gn);
+    // aérien possible (depuis le sol OU depuis un mur) ?
+    const ai = aerialPick(c, _gn, shotTo, BOOST_ACC * 0.7);
+    if (ai >= 0 && (ai / 60 < tT || T.y > 4) && c.boost > 12) { A.hitT = ai / 60;
+      _s4.subVectors(PRED[ai], c.p).applyQuaternion(_qi.copy(c.q).invert());
+      if (Math.abs(Math.atan2(_s4.x, _s4.z)) < 1.3 || _gn.y < 0.7) { A.mode = 'jump'; A.t = 0; A.kind = 'aerial'; A.jc++; inp.jc = A.jc; inp.jh = 1; return inp; }
+    }
+    // conduite : point visé derrière la balle, de plus en plus proche quand on arrive
+    const distH = Math.hypot(T.x - c.p.x, T.z - c.p.z);
+    if (align < -0.1) A.setup = true; else if (align > 0.5) A.setup = false;
+    const aim = _s3.copy(T).addScaledVector(shot, A.setup && !danger ? -24 : -clamp(distH * 0.45, BR + 0.6, 18));
+    if (danger) { _o1.set(0, 0, own * (FL + 10)); _o2.subVectors(T, _o1).setY(0).normalize(); aim.copy(T).addScaledVector(_o2, -(BR + 0.5)); }
+    if (T.y < 5) aim.y = HY;
     _s4.subVectors(aim, c.p).applyQuaternion(_qi.copy(c.q).invert());
     const ang = Math.atan2(_s4.x, _s4.z), dist = Math.hypot(_s4.x, _s4.z);
     inp.s = clamp(-ang * 3, -1, 1);
     inp.t = Math.abs(ang) > 2.6 && dist < 12 ? -1 : 1;
     inp.b = Math.abs(ang) < 0.3 && c.boost > 0 && (dist > 8 || tT < 0.8) ? 1 : 0;
     const hd = Math.hypot(bp.x - c.p.x, bp.z - c.p.z);
-    if (Math.abs(ang) < 0.4) {
-      if (T.y > 7 && aerialPick(c, true) >= 0) { A.mode = 'jump'; A.t = 0; A.kind = 'aerial'; A.jc++; }
-      else if (bp.y > 3.5 && bp.y < 9 && hd < 7) { A.mode = 'jump'; A.t = 0; A.kind = 'pop'; A.jc++; }
+    if (Math.abs(ang) < 0.4 && _gn.y > 0.7) {
+      if (bp.y > 3.5 && bp.y < 9 && hd < 7) { A.mode = 'jump'; A.t = 0; A.kind = 'pop'; A.jc++; }
       else if (bp.y < 4.5 && hd < BR + 3.5 && c.v.length() > 15 && align > 0.6) { A.mode = 'jump'; A.t = 0; A.kind = 'shot'; A.jc++; }
     }
     inp.jc = A.jc; if (A.mode === 'jump') inp.jh = 1;
     return inp;
   }
+
   // ---- en l'air ----
   const dBall = c.p.distanceTo(bp);
+  // on garde l'instant d'impact choisi tant qu'il reste faisable (sinon on en cherche un autre)
+  let ai = -1;
+  if (A.hitT > 0.05) {
+    A.hitT -= dt; const k = Math.round(A.hitT * 60);
+    if (k >= 2 && k < PRED.length && aerialAccel(c, PRED[k], A.hitT, shotTo, _acc).length() < BOOST_ACC * 1.05) ai = k;
+  }
+  if (ai < 0) { ai = aerialPick(c, null, shotTo, BOOST_ACC * 0.9); A.hitT = ai >= 0 ? ai / 60 : 0; }
   if (A.mode === 'jump') {
     inp.jh = 1;
-    if (A.kind === 'shot' && A.t > 0.07) { A.jc++; inp.p = 1; A.mode = 'air'; }                 // salto dans la balle
-    else if (A.kind === 'pop' && A.t > 0.2) { A.jc++; inp.p = dBall < 7 ? 1 : 0; A.mode = 'air'; }
-    else if (A.kind === 'aerial' && A.t > 0.18) { A.jc++; A.mode = 'air'; }                       // double saut = aérien rapide
-    inp.jc = A.jc;
-    if (A.mode === 'air' && A.kind === 'aerial') { inp.p = 0; inp.s = 0; }
-    return inp;
+    if (A.kind === 'shot') { if (A.t > 0.07) { A.jc++; inp.p = 1; A.mode = 'air'; } inp.jc = A.jc; return inp; }
+    if (A.kind === 'pop') { if (A.t > 0.2) { A.jc++; inp.p = dBall < 7 ? 1 : 0; A.mode = 'air'; } inp.jc = A.jc; return inp; }
+    // aérien rapide : on lève déjà le nez pendant le 1er saut, puis double saut
+    if (A.t > 0.17) { A.jc++; inp.jc = A.jc; A.mode = 'air'; inp.p = 0; inp.s = 0; inp.r = 0; inp.b = 1; return inp; }
   }
-  // direction voulue en tenant compte de la gravité
-  const ai = aerialPick(c, false);
-  const TA = ai >= 0 ? PRED[ai] : T, tl = Math.max(0.15, ai >= 0 ? ai / 60 : tT);
-  const resetTry = c.flipped && TA.y > 8;                       // salto déjà utilisé : on va chercher un flip reset
-  const tgt = resetTry ? _o1.copy(TA).add(_o2.set(0, -(BR + HY + 0.2), 0)) : ai >= 0 ? _o1.copy(TA).addScaledVector(shot, -(BR + 1)) : aim;
-  const want = _s4.subVectors(tgt, c.p).addScaledVector(c.v, -tl); want.y += 0.5 * G * tl * tl;
-  const recover = ai < 0 && (T.y < 3 || tT > 1.6 || dBall > 28);
-  if (recover) { want.set(c.v.x, 0, c.v.z); if (want.lengthSq() < 1) want.set(0, 0, -own); }   // récupération : atterrir sur les roues
-  want.normalize();
-  let err;
-  if (resetTry && !recover && dBall < 9) {
-    // juste avant le contact : roues vers la balle, nez vers le but
-    const u = _o2.subVectors(c.p, bp).normalize();
-    const f = _o1.copy(shot).addScaledVector(u, -shot.dot(u)); if (f.lengthSq() < 0.01) f.copy(want); f.normalize();
-    orient(c, f, u, inp); err = 9;
-  } else err = orient(c, want, _o2.set(0, 1, 0), inp);
-  inp.b = err < 0.4 && c.boost > 0 && !recover ? 1 : 0;
-  // salto disponible et balle tout près -> frappe en salto vers le but
-  if (!c.flipped && dBall < BR + 3.2 && A.t > 0.35) {
-    _s4.subVectors(bp, c.p).applyQuaternion(_qi.copy(c.q).invert());
-    const m = Math.hypot(_s4.x, _s4.z) || 1;
-    A.jc++; inp.p = clamp(_s4.z / m, -1, 1); inp.s = clamp(-_s4.x / m, -1, 1); A.t = 0;
+  if (ai >= 0) {
+    const P = PRED[ai], t = Math.max(ai / 60, 0.1);
+    const resetTry = c.flipped && P.y > 9 && !danger;
+    if (resetTry) {
+      // aller SOUS la balle pour un flip reset / air dribble
+      _cp.copy(P); _cp.y -= BR + HY + 0.1;
+      _acc.subVectors(_cp, c.p).addScaledVector(c.v, -t).multiplyScalar(2 / (t * t)); _acc.y += G;
+    } else aerialAccel(c, P, t, shotTo, _acc);
+    const need = _acc.length();
+    let err;
+    if (resetTry && dBall < 8) {
+      const u = _o2.subVectors(c.p, bp).normalize();
+      const f = _o1.subVectors(shotTo, bp).addScaledVector(u, -_o1.subVectors(shotTo, bp).dot(u)); if (f.lengthSq() < 0.01) f.set(0, 0, -own); f.normalize();
+      orient(c, f, u, inp); err = 9;
+    } else if (need > 2.5) err = orient(c, _o1.copy(_acc).normalize(), _o2.set(0, 1, 0).applyQuaternion(c.q), inp);   // garde son roulis actuel
+    else err = orient(c, _o1.subVectors(bp, c.p).normalize(), _o2.set(0, 1, 0).applyQuaternion(c.q), inp);   // trajectoire déjà bonne : nez vers la balle
+    // turbo dosé : seulement si bien orienté et s'il faut encore accélérer
+    inp.b = err < 0.35 && need > 2.5 && c.boost > 0 ? 1 : 0;
+    if (A.mode === 'jump') inp.jh = 1;
+    // salto disponible et balle au contact -> frappe en salto vers la cible
+    if (!c.flipped && dBall < BR + 3 && A.t > 0.3 && !resetTry) {
+      _s4.subVectors(shotTo, c.p).applyQuaternion(_qi.copy(c.q).invert());
+      const m = Math.hypot(_s4.x, _s4.z) || 1;
+      A.jc++; inp.p = clamp(_s4.z / m, -1, 1); inp.s = clamp(-_s4.x / m, -1, 1); A.t = 0;
+    }
+  } else {
+    // pas d'interception possible : on se pose sur les roues
+    _o1.set(c.v.x, 0, c.v.z); if (_o1.lengthSq() < 1) _o1.set(0, 0, -own);
+    orient(c, _o1.normalize(), _o2.set(0, 1, 0), inp);
   }
   inp.jc = A.jc;
   return inp;
