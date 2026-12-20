@@ -19,6 +19,15 @@ Les boutons GitHub sont en anglais, la traduction est entre parenthèses.
 6. Attends 1 à 2 minutes et recharge la page : ton lien apparaît en haut, du genre
    `https://TON-PSEUDO.github.io/turbo-foot/`
 
+## Modes de jeu
+
+- **Recherche de partie** : te met avec d'autres joueurs du même mode et format (1v1, 2v2, 3v3). S'il n'y a personne, tu deviens l'hôte et des bots jouent en attendant ; chaque joueur qui arrive remplace un bot.
+- **Partie privée** : un code à 5 lettres à donner à tes potes (les places vides sont prises par des bots).
+- **Contre des bots** / **Entraînement libre** : hors ligne.
+- Modes : Classique, Heatseeker (la balle fonce vers le but adverse après chaque touche), Gravité lunaire, Ballon géant, Turbo fou (boost infini).
+- Boost personnalisé : Feu, Plasma, Toxique, Galaxie, Arc-en-ciel, Or (les autres joueurs le voient).
+- Replay automatique après chaque but.
+
 ## Jouer avec tes potes
 
 1. Ouvre le lien, mets ton pseudo, clique sur **Créer une partie en ligne**.
@@ -40,6 +49,8 @@ Si un pote n'arrive pas à se connecter, c'est souvent le réseau (wifi d'école
 | Salto / esquive | 2e saut + direction | 2e saut + stick |
 | Turbo | Shift ou clic gauche | B / X |
 | Caméra balle on/off | C | – |
+| Couper le son | M | – |
+| Graphismes élevés / bas | G | – |
 | Rejouer (hôte, fin de match) | R | – |
 
-Mécaniques : rouler sur les murs et le plafond (fonce dedans), double saut, saltos, vrilles, aériens, air dribble, pads de boost. Terrain à la taille de Rocket League.
+Mécaniques : rouler sur les murs et le plafond (fonce dedans), double saut, saltos, vrilles, aériens, air dribble, flip reset (toucher la balle avec les roues en l'air redonne le salto), pads de boost. Terrain à la taille de Rocket League.
