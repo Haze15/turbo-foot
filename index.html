@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turbo Foot – foot en fauteuil roulant en ligne</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;font-family:system-ui,Segoe UI,Arial,sans-serif;color:#fff}
+  canvas{display:block}
+  #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#1d2b5a,#070a14);z-index:10}
+  .box{width:min(440px,92vw);background:#111832ee;border:1px solid #2b3a70;border-radius:18px;padding:28px;box-shadow:0 20px 60px #0008}
+  h1{margin:0 0 4px;font-size:40px;letter-spacing:2px;text-align:center;background:linear-gradient(90deg,#3d8bff,#fff,#ff8a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{text-align:center;color:#9fb0e0;margin:0 0 22px}
+  label{display:block;font-size:13px;color:#9fb0e0;margin:12px 0 4px}
+  input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #2b3a70;background:#0a1024;color:#fff;font-size:16px}
+  button{cursor:pointer;border:0;border-radius:10px;padding:12px 14px;font-size:16px;font-weight:700;color:#fff;width:100%;margin-top:10px}
+  .b1{background:#2f7bff}.b2{background:#ff8a1f}.b3{background:#2b3a70}
+  .row{display:flex;gap:8px}.row input{flex:1}.row button{width:auto;margin-top:0}
+  #status{min-height:22px;margin-top:12px;text-align:center;color:#ffd36b}
+  .help{font-size:13px;color:#9fb0e0;line-height:1.6;margin-top:16px;border-top:1px solid #2b3a70;padding-top:12px}
+  kbd{background:#25305a;border-radius:4px;padding:1px 6px;font-size:12px;color:#fff}
+  #hud{position:fixed;inset:0;pointer-events:none;display:none}
+  #score{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:0;font-weight:800;font-size:28px;border-radius:12px;overflow:hidden;box-shadow:0 4px 20px #0007}
+  #score div{padding:6px 18px}
+  #sb{background:#2f7bff}#so{background:#ff8a1f}#tm{background:#0b1020dd;font-variant-numeric:tabular-nums;min-width:110px;text-align:center}
+  #msg{position:absolute;top:30%;width:100%;text-align:center;font-size:64px;font-weight:900;text-shadow:0 4px 20px #000}
+  #boost{position:absolute;right:28px;bottom:28px;width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900}
+  #room{position:absolute;top:12px;left:12px;background:#0b1020cc;padding:10px 12px;border-radius:10px;font-size:14px;pointer-events:auto;max-width:260px}
+  #room button{width:auto;padding:6px 10px;font-size:13px;margin-top:6px}
+  #plist div{margin-top:3px}
+  #keys{position:absolute;left:12px;bottom:12px;background:#0b1020cc;padding:8px 12px;border-radius:10px;font-size:13px;color:#c9d4f5;line-height:1.6}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="menu"><div class="box">
+  <h1>TURBO FOOT</h1>
+  <p class="sub">Foot en fauteuil roulant · en ligne entre potes</p>
+  <label>Ton pseudo</label>
+  <input id="name" maxlength="14" placeholder="Pseudo">
+  <button class="b1" id="btnHost">Créer une partie en ligne</button>
+  <label>Ou rejoindre avec un code</label>
+  <div class="row"><input id="code" maxlength="5" placeholder="CODE" style="text-transform:uppercase"><button class="b2" id="btnJoin">Rejoindre</button></div>
+  <button class="b3" id="btnSolo">Entraînement solo</button>
+  <div id="status"></div>
+  <div class="help">
+    <b>Touches</b> (marche en AZERTY et QWERTY)<br>
+    Avancer / reculer : <kbd>Z</kbd><kbd>S</kbd> ou flèches · Tourner : <kbd>Q</kbd><kbd>D</kbd><br>
+    Sauter : <kbd>Espace</kbd> ou clic droit (2× = esquive)<br>
+    Turbo : <kbd>Shift</kbd> ou clic gauche · Caméra balle : <kbd>C</kbd><br>
+    En l'air : <kbd>S</kbd> + turbo pour monter (aérien)<br>
+    Manette compatible. Jusqu'à 3 contre 3.
+  </div>
+</div></div>
+
+<div id="hud">
+  <div id="score"><div id="sb">0</div><div id="tm">3:00</div><div id="so">0</div></div>
+  <div id="msg"></div>
+  <div id="boost">33</div>
+  <div id="room"><div id="roomInfo"></div><div id="plist"></div></div>
+  <div id="keys"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> conduire · <kbd>Espace</kbd> saut · <kbd>Shift</kbd> turbo · <kbd>C</kbd> caméra</div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ================= Réglages du terrain ================= */
+const FW = 50, FL = 70, WALLH = 30;          // demi-largeur, demi-longueur, hauteur
+const GW = 12, GH = 10, GD = 10;             // but : demi-largeur, hauteur, profondeur
+const BR = 3, CR = 2.4;                      // rayon balle, rayon voiture
+const MATCH_TIME = 180;
+const TEAM_COL = [0x2f7bff, 0xff8a1f];
+const TEAM_NAME = ['Bleus', 'Orange'];
+const PREFIX = 'turbofoot-rl-';
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const r2 = v => Math.round(v * 100) / 100;
+
+/* ================= État ================= */
+let mode = null;            // 'host' ou 'client'
+let myId = null;
+let peer = null, hostConn = null, roomCode = '';
+const conns = new Map();    // (hôte) connexions des joueurs
+const players = new Map();  // (hôte) voitures simulées
+let ball, game;
+let jc = 0;                 // compteur d'appuis sur saut
+let ballCam = true;
+
+/* ================= Simulation (côté hôte) ================= */
+function makeCar(id, name, team) {
+  return { id, name, team, x: 0, y: 0, z: team ? 45 : -45, vx: 0, vy: 0, vz: 0, yaw: team ? Math.PI : 0, pitch: 0,
+    boost: 33, boosting: false, ground: true, jumps: 0, inp: { f: 0, s: 0, b: 0, jc: 0 }, lastJc: 0 };
+}
+function assignTeam() {
+  let n = [0, 0]; players.forEach(p => n[p.team]++);
+  return n[0] <= n[1] ? 0 : 1;
+}
+function setMsg(t, d) { game.msg = t; game.msgT = d; }
+
+function kickoff() {
+  ball = { x: 0, y: BR, z: 0, vx: 0, vy: 0, vz: 0, hidden: false };
+  const t = [[], []]; players.forEach(p => t[p.team].push(p));
+  t.forEach((arr, team) => arr.forEach((p, i) => {
+    p.x = (i - (arr.length - 1) / 2) * 16; p.z = team ? 45 : -45; p.y = 0;
+    p.vx = p.vy = p.vz = 0; p.yaw = team ? Math.PI : 0; p.pitch = 0;
+    p.boost = 33; p.ground = true; p.jumps = 0; p.lastJc = p.inp.jc;
+  }));
+  game.freeze = 3;
+}
+function resetMatch() {
+  game = { score: [0, 0], time: MATCH_TIME, freeze: 0, goalPause: 0, msg: '', msgT: 0, over: false, ot: false };
+  kickoff();
+}
+function endMatch() {
+  game.over = true;
+  const w = game.score[0] > game.score[1] ? 0 : 1;
+  game.msg = 'Victoire des ' + TEAM_NAME[w] + ' !'; game.msgT = 0;
+}
+
+function stepCar(p, dt, frozen) {
+  const inp = p.inp;
+  const jumpPressed = inp.jc !== p.lastJc; p.lastJc = inp.jc;
+  if (frozen) { p.boosting = false; return; }
+
+  // direction avant / droite
+  let fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+  const fs = p.vx * fx + p.vz * fz;
+
+  if (p.ground) {
+    const dir = fs < -0.5 ? -1 : 1;
+    const turn = 2.4 * Math.min(1, Math.abs(fs) / 8 + 0.15);
+    p.yaw -= inp.s * turn * dir * dt;
+    fx = Math.sin(p.yaw); fz = Math.cos(p.yaw);
+    let a = 0;
+    if (inp.f > 0) a = fs < 0 ? 60 : (fs < 30 ? 32 * inp.f : 0);
+    else if (inp.f < 0) a = fs > 0 ? -60 : (fs > -18 ? 25 * inp.f : 0);
+    p.vx += fx * a * dt; p.vz += fz * a * dt;
+    // adhérence latérale
+    const rx = -fz, rz = fx;
+    const lat = p.vx * rx + p.vz * rz, k = 1 - Math.exp(-10 * dt);
+    p.vx -= rx * lat * k; p.vz -= rz * lat * k;
+    if (!inp.f) { const d = Math.exp(-1.2 * dt); p.vx *= d; p.vz *= d; }
+    p.pitch *= Math.exp(-12 * dt);
+    if (jumpPressed) { p.vy = 12; p.ground = false; p.jumps = 1; }
+  } else {
+    p.yaw -= inp.s * 2.8 * dt;
+    p.pitch = clamp(p.pitch - inp.f * 2.2 * dt, -0.8, 1.2);
+    fx = Math.sin(p.yaw); fz = Math.cos(p.yaw);
+    if (jumpPressed && p.jumps < 2) {          // 2e saut = esquive
+      p.jumps = 2;
+      p.vy = Math.max(p.vy, 0) + 7;
+      p.vx += fx * inp.f * 14 + (-fz) * inp.s * 12;
+      p.vz += fz * inp.f * 14 + fx * inp.s * 12;
+    }
+  }
+
+  // turbo
+  if (inp.b && p.boost > 0) {
+    const c = p.ground ? 1 : Math.cos(p.pitch), s = p.ground ? 0 : Math.sin(p.pitch);
+    p.vx += fx * c * 40 * dt; p.vz += fz * c * 40 * dt; p.vy += s * 40 * dt;
+    p.boost = Math.max(0, p.boost - 30 * dt); p.boosting = true;
+  } else { p.boosting = false; p.boost = Math.min(100, p.boost + 6 * dt); }
+
+  p.vy -= 30 * dt;
+  const hs = Math.hypot(p.vx, p.vz);
+  if (hs > 46) { p.vx *= 46 / hs; p.vz *= 46 / hs; }
+
+  p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+
+  if (p.y <= 0) { p.y = 0; if (p.vy < 0) p.vy = 0; if (!p.ground) { p.ground = true; p.jumps = 0; } }
+  else if (p.y > 0.05) p.ground = false;
+
+  // murs
+  const mouth = Math.abs(p.x) < GW - CR && p.y < GH;
+  const zl = mouth ? FL + GD - CR : FL - CR;
+  if (Math.abs(p.z) > zl) { p.z = Math.sign(p.z) * zl; p.vz *= -0.3; }
+  const xl = Math.abs(p.z) > FL ? GW - CR : FW - CR;
+  if (Math.abs(p.x) > xl) { p.x = Math.sign(p.x) * xl; p.vx *= -0.3; }
+  const yl = Math.abs(p.z) > FL ? GH - 2 : WALLH - 2;
+  if (p.y > yl) { p.y = yl; if (p.vy > 0) p.vy = 0; }
+}
+
+function stepBall(dt) {
+  const b = ball;
+  if (b.hidden) return;
+  b.vy -= 25 * dt;
+  const d = Math.exp(-0.08 * dt); b.vx *= d; b.vz *= d;
+  b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+
+  if (b.y < BR) {
+    b.y = BR;
+    if (b.vy < 0) b.vy = -b.vy * 0.7;
+    if (Math.abs(b.vy) < 2) { b.vy = 0; const f = Math.exp(-0.6 * dt); b.vx *= f; b.vz *= f; }
+  }
+  const inGoal = Math.abs(b.z) > FL;
+  const yl = inGoal ? GH - BR : WALLH - BR;
+  if (b.y > yl) { b.y = yl; if (b.vy > 0) b.vy = -b.vy * 0.75; }
+  const xl = inGoal ? GW - BR : FW - BR;
+  if (Math.abs(b.x) > xl) { b.x = Math.sign(b.x) * xl; b.vx = -b.vx * 0.75; }
+  const mouth = Math.abs(b.x) < GW - BR && b.y < GH - BR;
+  const zl = mouth ? FL + GD - BR : FL - BR;
+  if (Math.abs(b.z) > zl) { b.z = Math.sign(b.z) * zl; b.vz = -b.vz * 0.75; }
+
+  // BUT !
+  if (Math.abs(b.z) > FL + BR) {
+    const scorer = b.z > 0 ? 0 : 1;
+    game.score[scorer]++;
+    setMsg('BUT ! ' + TEAM_NAME[scorer], 3);
+    game.goalPause = 3; b.hidden = true;
+  }
+}
+
+function collide() {
+  const list = [...players.values()];
+  if (!ball.hidden) for (const p of list) {
+    const cy = p.y + 1.2;
+    let dx = ball.x - p.x, dy = ball.y - cy, dz = ball.z - p.z;
+    const dist = Math.hypot(dx, dy, dz), min = BR + CR;
+    if (dist < min && dist > 0.001) {
+      const nx = dx / dist, ny = dy / dist, nz = dz / dist;
+      ball.x = p.x + nx * min; ball.y = cy + ny * min; ball.z = p.z + nz * min;
+      const vn = (ball.vx - p.vx) * nx + (ball.vy - p.vy) * ny + (ball.vz - p.vz) * nz;
+      if (vn < 0) {
+        const j = -1.6 * vn + 3;
+        ball.vx += nx * j; ball.vy += ny * j + 2; ball.vz += nz * j;
+        p.vx += nx * vn * 0.1; p.vz += nz * vn * 0.1;
+        const sp = Math.hypot(ball.vx, ball.vy, ball.vz);
+        if (sp > 70) { ball.vx *= 70 / sp; ball.vy *= 70 / sp; ball.vz *= 70 / sp; }
+      }
+    }
+  }
+  for (let i = 0; i < list.length; i++) for (let k = i + 1; k < list.length; k++) {
+    const a = list[i], c = list[k];
+    const dx = c.x - a.x, dy = c.y - a.y, dz = c.z - a.z;
+    const dist = Math.hypot(dx, dy, dz), min = CR * 2;
+    if (dist < min && dist > 0.001) {
+      const nx = dx / dist, ny = dy / dist, nz = dz / dist, push = (min - dist) / 2;
+      a.x -= nx * push; a.z -= nz * push; c.x += nx * push; c.z += nz * push;
+      const vn = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny + (c.vz - a.vz) * nz;
+      if (vn < 0) {
+        const j = -vn * 0.75;
+        a.vx -= nx * j; a.vz -= nz * j; c.vx += nx * j; c.vz += nz * j;
+      }
+    }
+  }
+}
+
+function update(dt) {
+  if (game.msgT > 0) { game.msgT -= dt; if (game.msgT <= 0 && !game.over) game.msg = ''; }
+  if (game.over) { players.forEach(p => stepCar(p, dt, false)); collide(); return; }
+  if (game.goalPause > 0) {
+    players.forEach(p => stepCar(p, dt, false)); collide();
+    game.goalPause -= dt;
+    if (game.goalPause <= 0) {
+      if (game.ot || (game.time <= 0 && game.score[0] !== game.score[1])) endMatch();
+      else kickoff();
+    }
+    return;
+  }
+  if (game.freeze > 0) {
+    players.forEach(p => stepCar(p, dt, true));
+    game.freeze -= dt;
+    game.msg = String(Math.ceil(game.freeze)); game.msgT = 0.2;
+    if (game.freeze <= 0) setMsg('GO !', 0.8);
+    return;
+  }
+  if (!game.ot) game.time -= dt;
+  players.forEach(p => stepCar(p, dt, false));
+  stepBall(dt);
+  collide();
+  if (!game.ot && game.time <= 0 && game.goalPause <= 0) {
+    game.time = 0;
+    if (game.score[0] === game.score[1]) { game.ot = true; setMsg('PROLONGATION ! Le prochain but gagne', 3); }
+    else endMatch();
+  }
+}
+
+function snapshot() {
+  const c = [];
+  players.forEach(p => c.push([p.id, p.name, p.team, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.pitch), Math.round(p.boost), p.boosting ? 1 : 0]));
+  return { t: 's', c, b: [r2(ball.x), r2(ball.y), r2(ball.z), ball.hidden ? 1 : 0],
+    sc: game.score, tm: Math.max(0, Math.ceil(game.time)), ot: game.ot ? 1 : 0, msg: game.msg, over: game.over ? 1 : 0 };
+}
+
+/* ================= Entrées clavier / souris / manette ================= */
+const keys = {};
+let mouseBoost = false, gpJump = false;
+addEventListener('keydown', e => {
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  if (!mode) return;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (e.code === 'Space' && !e.repeat) jc++;
+  if (e.code === 'KeyC' && !e.repeat) ballCam = !ballCam;
+  if (e.code === 'KeyR' && mode === 'host' && game.over) resetMatch();
+  keys[e.code] = true;
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseBoost = false; });
+addEventListener('mousedown', e => {
+  if (!mode || e.target.tagName !== 'CANVAS') return;
+  if (e.button === 0) mouseBoost = true;
+  if (e.button === 2) jc++;
+});
+addEventListener('mouseup', e => { if (e.button === 0) mouseBoost = false; });
+addEventListener('contextmenu', e => { if (mode) e.preventDefault(); });
+
+function getInput() {
+  // e.code = position physique : KeyW = Z en AZERTY, KeyA = Q en AZERTY
+  let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  let s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  let b = keys.ShiftLeft || keys.ShiftRight || mouseBoost ? 1 : 0;
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g) : null;
+  if (gp) {
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    if (Math.abs(ax) > 0.2) s = ax;
+    const trig = (gp.buttons[7]?.value || 0) - (gp.buttons[6]?.value || 0);
+    if (Math.abs(trig) > 0.1) f = trig; else if (Math.abs(ay) > 0.3) f = -ay;
+    const jp = !!gp.buttons[0]?.pressed;
+    if (jp && !gpJump) jc++;
+    gpJump = jp;
+    if (gp.buttons[1]?.pressed || gp.buttons[2]?.pressed) b = 1;
+  }
+  return { f: clamp(f, -1, 1), s: clamp(s, -1, 1), b, jc };
+}
+
+/* ================= Réseau (PeerJS, pair à pair) ================= */
+function randCode() {
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = '';
+  for (let i = 0; i < 5; i++) s += A[Math.floor(Math.random() * A.length)];
+  return s;
+}
+function status(t) { $('status').textContent = t; }
+function cleanName(n) { return String(n || 'Joueur').replace(/[<>]/g, '').slice(0, 14) || 'Joueur'; }
+
+function startHost(name, online) {
+  mode = 'host'; myId = 'host';
+  players.clear();
+  players.set('host', makeCar('host', name, 0));
+  resetMatch();
+  if (online) createHostPeer(); else { roomCode = ''; $('roomInfo').textContent = 'Entraînement solo'; }
+  enterGame();
+}
+function createHostPeer() {
+  roomCode = randCode();
+  $('roomInfo').textContent = 'Connexion au serveur…';
+  peer = new Peer(PREFIX + roomCode);
+  peer.on('open', () => showRoom());
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') { peer.destroy(); createHostPeer(); }
+    else if (e.type !== 'peer-unavailable') $('roomInfo').textContent = 'Erreur réseau : ' + e.type;
+  });
+  peer.on('connection', conn => {
+    conn.on('data', d => {
+      if (!d || typeof d !== 'object') return;
+      if (d.t === 'join') {
+        if (players.size >= 6) { conn.send({ t: 'full' }); return; }
+        const p = makeCar(conn.peer, cleanName(d.name), assignTeam());
+        p.x = (Math.random() - 0.5) * 20;
+        players.set(conn.peer, p); conns.set(conn.peer, conn);
+        conn.send({ t: 'welcome', id: conn.peer });
+      } else if (d.t === 'in') {
+        const p = players.get(conn.peer);
+        if (p) p.inp = { f: clamp(+d.f || 0, -1, 1), s: clamp(+d.s || 0, -1, 1), b: d.b ? 1 : 0, jc: d.jc | 0 };
+      }
+    });
+    conn.on('close', () => { players.delete(conn.peer); conns.delete(conn.peer); });
+  });
+}
+function showRoom() {
+  const link = location.origin + location.pathname + '?code=' + roomCode;
+  const el = $('roomInfo');
+  el.innerHTML = '';
+  const t = document.createElement('div');
+  t.innerHTML = 'Code de la partie : <b style="font-size:20px;letter-spacing:2px"></b>';
+  t.querySelector('b').textContent = roomCode;
+  const btn = document.createElement('button'); btn.className = 'b1'; btn.textContent = 'Copier le lien d\'invitation';
+  btn.onclick = () => { navigator.clipboard?.writeText(link); btn.textContent = 'Lien copié !'; setTimeout(() => btn.textContent = 'Copier le lien d\'invitation', 1500); };
+  el.append(t, btn);
+}
+
+function startClient(name, code) {
+  code = code.trim().toUpperCase();
+  if (code.length !== 5) { status('Le code doit faire 5 caractères'); return; }
+  status('Connexion…');
+  peer = new Peer();
+  const timeout = setTimeout(() => { if (!myId) { status('Pas de réponse. Vérifie le code ou réessaie.'); peer.destroy(); } }, 12000);
+  peer.on('open', () => {
+    hostConn = peer.connect(PREFIX + code, { serialization: 'json' });
+    hostConn.on('open', () => hostConn.send({ t: 'join', name }));
+    hostConn.on('data', d => {
+      if (d.t === 'welcome') {
+        clearTimeout(timeout); myId = d.id; mode = 'client'; roomCode = code;
+        $('roomInfo').innerHTML = 'Partie : <b></b>'; $('roomInfo').querySelector('b').textContent = code;
+        enterGame();
+        setInterval(() => { if (hostConn.open) { const i = getInput(); hostConn.send({ t: 'in', ...i }); } }, 33);
+      } else if (d.t === 's') applySnapshot(d, false);
+      else if (d.t === 'full') { status('La partie est pleine (6 joueurs max).'); }
+    });
+    hostConn.on('close', () => { alert('L\'hôte a quitté la partie.'); location.href = location.pathname; });
+  });
+  peer.on('error', e => {
+    clearTimeout(timeout);
+    status(e.type === 'peer-unavailable' ? 'Code introuvable. Vérifie le code.' : 'Erreur réseau : ' + e.type);
+  });
+}
+
+/* ================= Rendu 3D ================= */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1020);
+scene.fog = new THREE.Fog(0x0b1020, 160, 320);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 600);
+camera.position.set(0, 60, -110); camera.lookAt(0, 0, 0);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x203020, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(40, 80, 20); scene.add(sun);
+
+// pelouse
+(function buildField() {
+  const cv = document.createElement('canvas'); cv.width = 500; cv.height = 700;
+  const g = cv.getContext('2d');
+  for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? '#2f8a3a' : '#2a7d34'; g.fillRect(0, i * 50, 500, 50); }
+  g.strokeStyle = '#ffffffcc'; g.lineWidth = 4;
+  g.strokeRect(4, 4, 492, 692);
+  g.beginPath(); g.moveTo(0, 350); g.lineTo(500, 350); g.stroke();
+  g.beginPath(); g.arc(250, 350, 70, 0, Math.PI * 2); g.stroke();
+  g.strokeRect(130, 4, 240, 90); g.strokeRect(130, 606, 240, 90);
+  g.fillStyle = '#2f7bff55'; g.fillRect(4, 4, 492, 20);
+  g.fillStyle = '#ff8a1f55'; g.fillRect(4, 676, 492, 20);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const field = new THREE.Mesh(new THREE.PlaneGeometry(FW * 2, FL * 2), new THREE.MeshStandardMaterial({ map: tex }));
+  field.rotation.x = -Math.PI / 2; scene.add(field);
+  const out = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x151a2e }));
+  out.rotation.x = -Math.PI / 2; out.position.y = -0.05; scene.add(out);
+
+  const wallMat = c => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false });
+  const box = (w, h, d, x, y, z, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat(c)); m.position.set(x, y, z); scene.add(m);
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.5 })); e.position.copy(m.position); scene.add(e); };
+  box(0.5, WALLH, FL * 2, -FW, WALLH / 2, 0, 0x8fb0ff);
+  box(0.5, WALLH, FL * 2, FW, WALLH / 2, 0, 0x8fb0ff);
+  [-1, 1].forEach(s => {
+    const c = s < 0 ? TEAM_COL[0] : TEAM_COL[1];
+    const side = FW - GW;
+    box(side, WALLH, 0.5, -(GW + side / 2), WALLH / 2, s * FL, c);
+    box(side, WALLH, 0.5, GW + side / 2, WALLH / 2, s * FL, c);
+    box(GW * 2, WALLH - GH, 0.5, 0, GH + (WALLH - GH) / 2, s * FL, c);
+    // filet du but
+    const net = new THREE.Mesh(new THREE.BoxGeometry(GW * 2, GH, GD), new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: 0.22, side: THREE.BackSide, depthWrite: false }));
+    net.position.set(0, GH / 2, s * (FL + GD / 2)); scene.add(net);
+    const ne = new THREE.LineSegments(new THREE.EdgesGeometry(net.geometry), new THREE.LineBasicMaterial({ color: c })); ne.position.copy(net.position); scene.add(ne);
+    const gf = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, GD), new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: 0.35 }));
+    gf.rotation.x = -Math.PI / 2; gf.position.set(0, 0.02, s * (FL + GD / 2)); scene.add(gf);
+    const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: c, emissiveIntensity: 0.6 });
+    [-GW, GW].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, GH, 10), postMat); p.position.set(x, GH / 2, s * FL); scene.add(p); });
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, GW * 2, 10), postMat); bar.rotation.z = Math.PI / 2; bar.position.set(0, GH, s * FL); scene.add(bar);
+  });
+})();
+
+// balle
+const ballMesh = new THREE.Group();
+ballMesh.add(new THREE.Mesh(new THREE.SphereGeometry(BR, 32, 24), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.5 })));
+ballMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(BR * 1.01, 1)), new THREE.LineBasicMaterial({ color: 0x222222 })));
+scene.add(ballMesh);
+const ballShadow = new THREE.Mesh(new THREE.CircleGeometry(BR, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 }));
+ballShadow.rotation.x = -Math.PI / 2; scene.add(ballShadow);
+
+function makeLabel(text, color) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+  const g = cv.getContext('2d');
+  g.font = 'bold 34px system-ui,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 6; g.strokeStyle = '#000a'; g.strokeText(text, 128, 32);
+  g.fillStyle = '#' + color.toString(16).padStart(6, '0'); g.fillText(text, 128, 32);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false }));
+  sp.scale.set(8, 2, 1); sp.position.y = 5; return sp;
+}
+function makeCarMesh(team, name) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const col = TEAM_COL[team];
+  // sportif en fauteuil roulant de sport (rugby fauteuil)
+  const jersey = new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0xb8c2d6, metalness: 0.8, roughness: 0.3 });
+  const tire = new THREE.MeshStandardMaterial({ color: 0x151515 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xc68e6a });
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); body.add(o); return o; };
+  [-1, 1].forEach(s => {
+    add(new THREE.TorusGeometry(1.1, 0.14, 8, 24), tire, s * 1.35, 1.1, -0.3, 0, Math.PI / 2, s * 0.15);
+    add(new THREE.CylinderGeometry(1.0, 1.0, 0.08, 20), jersey, s * 1.35, 1.1, -0.3, 0, 0, Math.PI / 2 - s * 0.15);
+    add(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 10), tire, s * 0.8, 0.3, 1.7, 0, 0, Math.PI / 2);
+  });
+  add(new THREE.BoxGeometry(2.2, 0.25, 3.6), metal, 0, 0.6, 0.4);                  // châssis
+  add(new THREE.BoxGeometry(2.6, 0.5, 0.3), metal, 0, 0.7, 2.2);                   // pare-chocs avant
+  add(new THREE.BoxGeometry(1.6, 0.3, 1.4), new THREE.MeshStandardMaterial({ color: 0x222831 }), 0, 1.3, -0.2); // siège
+  add(new THREE.BoxGeometry(1.3, 0.5, 1.6), jersey, 0, 1.6, 0.6);                  // jambes
+  add(new THREE.BoxGeometry(1.5, 1.5, 0.9), jersey, 0, 2.4, -0.4, -0.15);          // buste
+  add(new THREE.SphereGeometry(0.5, 16, 12), skin, 0, 3.55, -0.35);                // tête
+  [-1, 1].forEach(s => add(new THREE.CylinderGeometry(0.2, 0.18, 1.5, 8), skin, s * 1.0, 2.2, -0.2, 0.3, 0, s * 0.35)); // bras
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.5, 2.4, 10), new THREE.MeshBasicMaterial({ color: 0xffc240 }));
+  flame.rotation.x = -Math.PI / 2; flame.position.set(0, 1, -2.6); flame.visible = false; body.add(flame);
+  const label = makeLabel(name, col); g.add(label);
+  scene.add(g);
+  return { g, body, flame, label };
+}
+
+/* ================= Affichage de l'état reçu ================= */
+const view = new Map(); // id -> {mesh, cur, tgt, boost, boosting, team, name}
+let vBall = { x: 0, y: BR, z: 0, hidden: false }, vBallT = { x: 0, y: BR, z: 0 };
+let lastSnap = null;
+
+function applySnapshot(s, instant) {
+  lastSnap = s;
+  const seen = new Set();
+  for (const [id, name, team, x, y, z, yaw, pitch, boost, boosting] of s.c) {
+    seen.add(id);
+    let v = view.get(id);
+    if (!v || v.team !== team || v.name !== name) {
+      if (v) scene.remove(v.mesh.g);
+      v = { mesh: makeCarMesh(team, name), cur: { x, y, z, yaw, pitch }, team, name };
+      view.set(id, v);
+    }
+    v.tgt = { x, y, z, yaw, pitch }; v.boost = boost; v.boosting = boosting;
+    if (instant) v.cur = { ...v.tgt };
+  }
+  for (const [id, v] of view) if (!seen.has(id)) { scene.remove(v.mesh.g); view.delete(id); }
+  vBallT = { x: s.b[0], y: s.b[1], z: s.b[2] };
+  if (instant || (vBall.hidden && !s.b[3])) vBall = { ...vBallT, hidden: !!s.b[3] };
+  vBall.hidden = !!s.b[3];
+}
+
+function lerpAngle(a, b, k) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * k; }
+
+const camPos = new THREE.Vector3(0, 60, -110), camLook = new THREE.Vector3();
+function render(dt) {
+  const k = mode === 'host' ? 1 : 1 - Math.exp(-18 * dt);
+  for (const v of view.values()) {
+    const c = v.cur, t = v.tgt;
+    c.x += (t.x - c.x) * k; c.y += (t.y - c.y) * k; c.z += (t.z - c.z) * k;
+    c.yaw = lerpAngle(c.yaw, t.yaw, k); c.pitch += (t.pitch - c.pitch) * k;
+    v.mesh.g.position.set(c.x, c.y, c.z);
+    v.mesh.body.rotation.set(-c.pitch, c.yaw, 0, 'YXZ');
+    v.mesh.flame.visible = !!v.boosting;
+    if (v.boosting) v.mesh.flame.scale.y = 0.8 + Math.random() * 0.5;
+  }
+  const px = vBall.x, pz = vBall.z;
+  vBall.x += (vBallT.x - vBall.x) * k; vBall.y += (vBallT.y - vBall.y) * k; vBall.z += (vBallT.z - vBall.z) * k;
+  const mx = vBall.x - px, mz = vBall.z - pz, md = Math.hypot(mx, mz);
+  if (md > 0.0001) ballMesh.rotateOnWorldAxis(new THREE.Vector3(mz / md, 0, -mx / md), md / BR);
+  ballMesh.position.set(vBall.x, vBall.y, vBall.z);
+  ballMesh.visible = ballShadow.visible = !vBall.hidden;
+  ballShadow.position.set(vBall.x, 0.04, vBall.z);
+  const sc = Math.max(0.4, 1 - vBall.y / 40); ballShadow.scale.set(sc, sc, sc);
+
+  // caméra
+  const me = view.get(myId);
+  if (me) {
+    const c = me.cur, car = new THREE.Vector3(c.x, c.y + 1, c.z);
+    let want, look;
+    if (ballCam && !vBall.hidden) {
+      const b = new THREE.Vector3(vBall.x, vBall.y, vBall.z);
+      const dir = car.clone().sub(b); dir.y = 0;
+      if (dir.lengthSq() < 0.01) dir.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw));
+      dir.normalize();
+      want = car.clone().addScaledVector(dir, 13); want.y = c.y + 6;
+      look = car.clone().lerp(b, 0.5); look.y = Math.max(look.y, 1);
+    } else {
+      const f = new THREE.Vector3(Math.sin(c.yaw), 0, Math.cos(c.yaw));
+      want = car.clone().addScaledVector(f, -13); want.y = c.y + 6;
+      look = car.clone().addScaledVector(f, 8);
+    }
+    want.x = clamp(want.x, -FW + 1, FW - 1); want.z = clamp(want.z, -FL - GD + 1, FL + GD - 1); want.y = clamp(want.y, 2, WALLH + 15);
+    const ck = 1 - Math.exp(-8 * dt);
+    camPos.lerp(want, ck); camLook.lerp(look, ck);
+    camera.position.copy(camPos); camera.lookAt(camLook);
+    hudBoost(me.boost);
+  }
+  renderer.render(scene, camera);
+  hud();
+}
+
+function hudBoost(v) {
+  const el = $('boost'); el.textContent = v;
+  el.style.background = `conic-gradient(#ffc240 ${v * 3.6}deg, #0b1020cc 0deg)`;
+}
+let lastPlist = '';
+function hud() {
+  const s = lastSnap; if (!s) return;
+  $('sb').textContent = s.sc[0]; $('so').textContent = s.sc[1];
+  $('tm').textContent = s.ot ? 'PROLONG.' : Math.floor(s.tm / 60) + ':' + String(s.tm % 60).padStart(2, '0');
+  let m = s.msg || '';
+  if (s.over) m += mode === 'host' ? '\nAppuie sur R pour rejouer' : '\nL\'hôte peut relancer';
+  $('msg').innerText = m;
+  const key = s.c.map(c => c[1] + c[2]).join('|');
+  if (key !== lastPlist) {
+    lastPlist = key;
+    const pl = $('plist'); pl.innerHTML = '';
+    s.c.forEach(c => { const d = document.createElement('div'); d.textContent = '● ' + c[1]; d.style.color = '#' + TEAM_COL[c[2]].toString(16); pl.appendChild(d); });
+  }
+}
+
+/* ================= Boucles ================= */
+let acc = 0, last = performance.now(), tick = 0;
+setInterval(() => {   // simulation de l'hôte (60 fois/s)
+  if (mode !== 'host') return;
+  const now = performance.now(); acc += Math.min(0.25, (now - last) / 1000); last = now;
+  const DT = 1 / 60;
+  while (acc >= DT) {
+    players.get('host').inp = getInput();
+    update(DT); acc -= DT; tick++;
+    if (tick % 2 === 0 && conns.size) {
+      const s = snapshot();
+      conns.forEach(c => { if (c.open) c.send(s); });
+    }
+  }
+}, 8);
+
+let lastR = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - lastR) / 1000); lastR = now;
+  if (mode === 'host') applySnapshot(snapshot(), true);
+  render(dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ================= Menu ================= */
+function enterGame() {
+  $('menu').style.display = 'none'; $('hud').style.display = 'block';
+  last = performance.now();
+  setTimeout(() => { $('keys').style.opacity = '0.35'; }, 8000);
+}
+const savedName = localStorage.getItem('tf-name'); if (savedName) $('name').value = savedName;
+const urlCode = new URLSearchParams(location.search).get('code'); if (urlCode) $('code').value = urlCode;
+const getName = () => { const n = cleanName($('name').value.trim()); try { localStorage.setItem('tf-name', n); } catch (e) {} return n; };
+$('btnHost').onclick = () => startHost(getName(), true);
+$('btnSolo').onclick = () => startHost(getName(), false);
+$('btnJoin').onclick = () => startClient(getName(), $('code').value);
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); });
+</script>
+</body>
+</html>
