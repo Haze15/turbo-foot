@@ -113,7 +113,6 @@
   .ctrl th{text-align:left;color:var(--muted);font-weight:600;padding:4px 6px;border-bottom:2px solid var(--line)}
   .ctrl td{padding:4px 6px;border-bottom:1px solid var(--line)}
   @media (prefers-reduced-motion:reduce){#msg.pop{animation:none}}
-  .credits { margin-top: 18px; font-size: 11px; opacity: .55; line-height: 1.4; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -129,7 +128,6 @@
     <button data-go="garagePanel"><b>Garage</b><small>Ton kart, tes couleurs, ton explosion de but</small></button>
     <button data-go="shopPanel"><b>Boutique</b><small>Dépense tes crédits</small></button>
     <button data-go="statsPanel"><b>Statistiques</b><small>Tes matchs, tes buts</small></button>
-      <p class="credits">Musique : Tanner Helland (CC BY 4.0) · Sons : Kenney (CC0) · <b>M</b> = couper la musique</p>
   </nav>
 </div>
 <div class="panel hidden" id="playPanel">
@@ -208,7 +206,7 @@
       <tr><td>Diriger, pencher en l'air</td><td>Stick gauche</td><td>Q D, Z S</td></tr>
       <tr><td>Sauter, salto</td><td>Croix / A</td><td>Espace</td></tr>
       <tr><td>Turbo</td><td>Rond / B</td><td>Shift</td></tr>
-      <tr><td>Air roll libre</td><td>Carré / X</td><td>Ctrl</td></tr>
+      <tr><td>Air roll libre / drift au sol</td><td>Carré / X</td><td>Ctrl</td></tr>
       <tr><td>Vrille gauche, droite</td><td>L1, R1</td><td>A, E</td></tr>
       <tr><td>Caméra balle</td><td>Triangle / Y</td><td>C</td></tr>
       <tr><td>Regarder autour, derrière</td><td>Stick droit, R3</td><td>V</td></tr>
@@ -352,7 +350,8 @@ function stepCar(c, inp, dt, others) {
     const n = _n;
     axes(c.q);
     let fs = c.v.dot(_z);
-    const turn = Math.min(Math.abs(fs) / 4, 3.2) * (1 - 0.4 * Math.min(1, Math.abs(fs) / MAXV));
+    const drift = !!inp.d && n.y > 0.7;   // drift (powerslide) : on vire plus serré, les roues glissent
+    const turn = Math.min(Math.abs(fs) / 4, 3.2) * (1 - 0.4 * Math.min(1, Math.abs(fs) / MAXV)) * (drift ? 1.7 : 1);
     _q.setFromAxisAngle(n, -inp.s * turn * (fs < -1 ? -1 : 1) * dt); c.q.premultiply(_q);
     axes(c.q);
     fs = c.v.dot(_z);
@@ -362,7 +361,8 @@ function stepCar(c, inp, dt, others) {
     else a = -Math.sign(fs) * Math.min(13, Math.abs(fs) / dt);
     c.v.addScaledVector(_z, a * dt);
     if (c.boosting) c.v.addScaledVector(_z, BOOST_ACC * 0.6 * (0.4 + 0.6 * c.spool) * dt);   // au sol le turbo pousse moins fort
-    c.v.addScaledVector(_x, -c.v.dot(_x) * (1 - Math.exp(-12 * dt)));   // adhérence
+    c.v.addScaledVector(_x, -c.v.dot(_x) * (1 - Math.exp(-(drift ? 1.6 : 12) * dt)));   // adhérence (faible en drift)
+    c.drifting = drift && Math.abs(c.v.dot(_x)) > 4;
     c.v.addScaledVector(GRAV, dt);
     c.v.addScaledVector(n, -c.v.dot(n));
     c.w.set(0, 0, 0);
@@ -702,6 +702,64 @@ function orient(c, f0, u0, inp) {
 // Aérien faisable ? Pour chaque instant futur de la balle : accélération nécessaire
 //   a = 2(P - p - v t)/t² + g  ; faisable si |a| reste sous la poussée du turbo.
 const _ar = new V3(), _jv = new V3(), _cp = new V3(), _sh = new V3();
+const _ar2 = new V3();
+// interception en l'air (Dieu) : premier impact atteignable en tenant compte du temps pour se tourner
+const _ai1 = new V3(), _ai2 = new V3();
+function airIntercept(c, shotTo) {
+  const fwd = _ai2.set(0, 0, 1).applyQuaternion(c.q);
+  for (let i = 4; i < PRED.length; i += 2) {
+    const t = i / 60, P = PRED[i]; if (P.y < 3.5) continue;
+    contactPoint(P, shotTo, _ai1).sub(c.p).addScaledVector(c.v, -t); _ai1.y += 0.5 * G * t * t;
+    const dl = _ai1.length(); if (dl < 0.5) return i;
+    const turn = Math.acos(clamp(_ai1.dot(fwd) / dl, -1, 1)) * 0.3, te = t - turn;
+    if (te < 0.08) continue;
+    const need = 2 * dl / (te * te);
+    if (need > BOOST_ACC * 0.85) continue;
+    if (33.3 * te * need / BOOST_ACC > c.boost + 1) continue;
+    _ar2.copy(_ai1).multiplyScalar(2 / te).add(c.v); if (_ar2.length() > MAXV * 1.02) continue;
+    return i;
+  }
+  return -1;
+}
+// rattrapage sur le toit faisable ? (se placer sous la balle sans dépasser ~75 % de la poussée)
+function catchFeasible(c) {
+  for (let i = 20; i < Math.min(PRED.length, 100); i += 4) {
+    const t = i / 60, P = PRED[i]; if (P.y < 6) continue;
+    _ar2.set(P.x, P.y - HY - BR - 0.15, P.z).sub(c.p).addScaledVector(c.v, -t).multiplyScalar(2 / (t * t)); _ar2.y += G;
+    if (_ar2.length() < BOOST_ACC * 0.3) return true;
+  }
+  return false;
+}
+// hauteur du fauteuil pendant un saut simple / double saut (mesurée une fois sur la vraie physique)
+let JT = null;
+function jumpTables() {
+  JT = [[], []];
+  for (let dbl = 0; dbl < 2; dbl++) {
+    const c = newCar(); c.p.set(0, HY, 0); c.surf = true; let jc = 0;
+    for (let i = 0; i < 90; i++) { if (i === 0) jc++; if (dbl && i === 13) jc++; stepCar(c, { t: 0, s: 0, p: 0, r: 0, b: 0, jh: i < 13 ? 1 : 0, jc }, 1 / 60, []); JT[dbl].push(c.p.y); if (i > 4 && c.p.y < JT[dbl][i - 1]) break; }
+  }
+}
+const _jp = { cp: new V3() };
+function jumpPlan(c, shotTo) {
+  if (!JT) jumpTables();
+  const v0 = Math.hypot(c.v.x, c.v.z), acc = c.boost > 5 ? 30 : 16;
+  for (let i = 4; i < Math.min(PRED.length, 100); i++) {
+    const P = PRED[i]; if (P.y < 4.6 || P.y > 15.5) continue;
+    const hc = P.y - 2.2, dbl = hc > 6.4 ? 1 : 0, tab = JT[dbl];
+    let j = tab.findIndex(y => y >= hc); if (j < 0) continue; j += 1;
+    if (j > i) continue;
+    const T = i / 60, tD = (i - j) / 60;
+    _sh.subVectors(shotTo, P).setY(0).normalize();
+    _jp.cp.copy(P).addScaledVector(_sh, -(BR + HZ * 0.6)).setY(HY);
+    const dist = Math.hypot(_jp.cp.x - c.p.x, _jp.cp.z - c.p.z);
+    const vMax = Math.min(MAXV, v0 + acc * tD), dMax = (v0 + vMax) / 2 * tD + vMax * (T - tD);
+    if (dist > dMax || dist < 0.4 * v0 * T - 2) continue;
+    _s4.subVectors(_jp.cp, c.p).applyQuaternion(_qi.copy(c.q).invert());
+    if (Math.abs(Math.atan2(_s4.x, _s4.z)) > 0.35 + tD * 2) continue;
+    _jp.T = T; _jp.tD = tD; _jp.dbl = dbl; return _jp;
+  }
+  return null;
+}
 function aerialPick(c, jumpN, shotTo, maxA) {
   for (let i = 8; i < PRED.length; i += 2) {
     const t = i / 60, P = PRED[i];
@@ -711,6 +769,8 @@ function aerialPick(c, jumpN, shotTo, maxA) {
     if (jumpN) { if (jumpN.y < 0.7) { _ar.addScaledVector(jumpN, -14 * t); _ar.y -= 4 * t; } else _ar.addScaledVector(jumpN, -13 * t + 0.5 * 13 * 0.2); }   // saut mural plus fort
     _ar.multiplyScalar(2 / (t * t)); _ar.y += G;
     const a = _ar.length();
+    _ar2.copy(_ar).setY(_ar.y - G).multiplyScalar(t).add(c.v);   // vitesse à l'arrivée : la vitesse max est plafonnée
+    if (_ar2.length() > MAXV * 0.97) continue;
     if (a < maxA && c.boost > 33.3 * t * a / BOOST_ACC * 1.1 + 2) return i;   // assez de turbo pour tenir
   }
   return -1;
@@ -718,7 +778,7 @@ function aerialPick(c, jumpN, shotTo, maxA) {
 // point où doit être le centre du fauteuil pour frapper la balle P vers shotTo
 function contactPoint(P, shotTo, out) {
   _sh.subVectors(shotTo, P).normalize();
-  return out.copy(P).addScaledVector(_sh, -(BR + HZ * 0.7));
+  return out.copy(P).addScaledVector(_sh, -BR);   // viser le bord de la balle : contact garanti même avec un petit écart
 }
 function aerialAccel(c, P, t, shotTo, out) {
   contactPoint(P, shotTo, _cp);
@@ -776,6 +836,7 @@ function airCarry(c, A, bp, goal, inp) {
 function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   ballVelRef = bv;
   const P = c.aiP || AIP;
+  const GODL = (P.daring || 0) > 0;   // niveau Dieu (xlockx)
   const A = c.ai;
   if (!A.style || (A.styleT -= dt) <= 0) rollStyle(A, P.daring || 0);
   const S = A.style, own = team === 0 ? -1 : 1;
@@ -817,7 +878,7 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   const shotTo = danger ? _s4.set(T.x >= 0 ? FW : -FW, 10, T.z - own * 40) : goal;
 
   if (c.surf && A.mode !== 'jump') {
-    A.mode = 'ground'; A.catching = false; A.dribble = false; A.roofCatch = false; A.resetUsed = false; if (A.kind === 'carry' || A.kind === 'half2' || A.kind === 'sflip2') A.kind = '';
+    A.mode = 'ground'; A.catching = false; A.dribble = false; A.roofCatch = false; A.resetUsed = false; if (A.kind === 'carry' || A.kind === 'half2' || A.kind === 'sflip2' || A.kind === 'jshot') A.kind = '';
     sdfN(c.p, _gn);
     const gDist = Math.hypot(goal.x - c.p.x, goal.z - c.p.z);
     // 1) balle sur le toit : dribble au sol vers le but, puis « pop » en air dribble
@@ -834,6 +895,19 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
       if (c.boost > 25 && gDist < P.popDist && gDist > 45 && Math.abs(l.z) < 1.7) { A.mode = 'jump'; A.t = 0; A.kind = 'carry'; A.jc++; inp.jh = 1; }
       else if (gDist < 40 || (c.boost <= 25 && gDist < 70)) { A.mode = 'jump'; A.t = 0; A.kind = 'shot'; A.fdir = S.flick; A.jc++; inp.jh = 1; }   // flick vers le but
       inp.jc = A.jc; return inp;
+    }
+    // 1b) tir sauté planifié (niveau Dieu) : on arrive pile sous la balle au bon moment, saut (ou double saut) + salto dedans
+    if (GODL && _gn.y > 0.9 && c.v.length() > 0.5 && !mates.some(m => m.p.distanceTo(bp) < c.p.distanceTo(bp) - 6)) {
+      const jp = jumpPlan(c, shotTo);
+      if (jp) {
+        _s4.subVectors(jp.cp, c.p).applyQuaternion(_qi.copy(c.q).invert());
+        const ang = Math.atan2(_s4.x, _s4.z), dist = Math.hypot(_s4.x, _s4.z);
+        const fs = c.v.dot(_cp.set(0, 0, 1).applyQuaternion(c.q)), need = dist / Math.max(jp.T, 0.05);
+        if (jp.tD <= 1 / 60 && Math.abs(ang) < 0.3 && Math.abs(need - fs) < 5) { A.mode = 'jump'; A.t = 0; A.kind = 'jshot'; A.jDbl = jp.dbl; A.hitT = jp.T; A.jc++; inp.jh = 1; inp.jc = A.jc; return inp; }
+        inp.s = clamp(-ang * 3.5, -1, 1); inp.t = clamp((need - fs) * 0.4, -1, 1);
+        inp.b = need - fs > 4 && Math.abs(ang) < 0.3 && c.boost > 0 ? 1 : 0;
+        inp.jc = A.jc; return inp;
+      }
     }
     // 2) balle qui retombe : se placer dessous pour qu'elle atterrisse sur le toit
     if (S.carry && !danger && gDist > 50 && _gn.y > 0.9 && (bp.y > 5 || Math.abs(bv.y) > 3)) {
@@ -853,7 +927,7 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
       }
     }
     // aérien possible (depuis le sol OU depuis un mur) ?
-    const ai = aerialPick(c, _gn, shotTo, BOOST_ACC * Math.min(0.95, P.aerialA * S.aerial));
+    const ai = aerialPick(c, _gn, shotTo, BOOST_ACC * (GODL ? 0.92 : Math.min(0.95, P.aerialA * S.aerial)));
     if (ai >= 0 && (ai / 60 < tT || T.y > 4) && c.boost > P.aerialBoost && !mates.some(m => m.p.distanceTo(PRED[ai]) < c.p.distanceTo(PRED[ai]) - 8)) { A.hitT = ai / 60;
       _s4.subVectors(PRED[ai], c.p).applyQuaternion(_qi.copy(c.q).invert());
       if (Math.abs(Math.atan2(_s4.x, _s4.z)) < 1.3 || _gn.y < 0.7) { A.mode = 'jump'; A.t = 0; A.kind = 'aerial'; A.jc++; inp.jc = A.jc; inp.jh = 1; return inp; }
@@ -904,6 +978,15 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
       for (let i = 0; i < PADS.length; i++) if (PADS[i].big && padOn[i]) { const d = Math.hypot(PADS[i].x - c.p.x, PADS[i].z - c.p.z) + Math.hypot(PADS[i].x - aim.x, PADS[i].z - aim.z) * 0.5; if (d < bd) { bd = d; best = i; } }
       if (best >= 0 && bd < P.padRange) aim.set(PADS[best].x, HY, PADS[best].z);
     }
+    // niveau Dieu : ramasse les petits pads sur le chemin (petit détour seulement)
+    if (GODL && c.boost < 70 && !danger && !kickoff && _gn.y > 0.9) {
+      const dA = Math.hypot(aim.x - c.p.x, aim.z - c.p.z); let best = -1, bc = 5 + (support ? 6 : 0);
+      for (let i = 0; i < PADS.length; i++) if (padOn[i]) {
+        const d1 = Math.hypot(PADS[i].x - c.p.x, PADS[i].z - c.p.z); if (d1 < 3 || d1 > dA) continue;
+        const cost = d1 + Math.hypot(PADS[i].x - aim.x, PADS[i].z - aim.z) - dA; if (cost < bc) { bc = cost; best = i; }
+      }
+      if (best >= 0) aim.set(PADS[best].x, HY, PADS[best].z);
+    }
     // jeu mural : balle haute près d'un mur -> on monte sur le mur sous elle (le saut depuis le mur se déclenche plus haut)
     if (S.wall && !kickoff && !support && (T.y > 4 || tT > 1.2 || (bp.y > 9 && sdf(bp.x, bp.y, bp.z) < 16))) {
       for (let i = 10; i < PRED.length; i += 4) {
@@ -920,7 +1003,8 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     const ang = Math.atan2(_s4.x, _s4.z), dist = Math.hypot(_s4.x, _s4.z);
     inp.s = clamp(-ang * P.steer, -1, 1);
     inp.t = Math.abs(ang) > 2.6 && dist < 12 && _gn.y > 0.7 ? -1 : 1;
-    inp.b = Math.abs(ang) < 0.3 && c.boost > 0 && (dist > 8 || tT < 0.8 || kickoff) && !(support && dist < 15) ? 1 : 0;
+    if (Math.abs(ang) > 1.1 && c.v.length() > 15 && _gn.y > 0.9 && dist > 6) inp.d = 1;   // drift pour virer serré (toutes les IA pro)
+    inp.b = Math.abs(ang) < 0.3 && c.boost > 0 && (dist > 8 || tT < 0.8 || kickoff) && !(support && dist < 15) && c.v.length() < MAXV - 1.5 ? 1 : 0;   // pas de turbo gaspillé à vitesse max
     const hd = Math.hypot(bp.x - c.p.x, bp.z - c.p.z);
     // demi-tour rapide : half-flip (salto arrière annulé + vrille) quand la cible est loin derrière
     A.halfCd = (A.halfCd || 0) - dt;
@@ -953,7 +1037,12 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     A.hitT -= dt; const k = Math.round(A.hitT * 60);
     if (k >= 2 && k < PRED.length && aerialAccel(c, PRED[k], A.hitT, shotTo, _acc).length() < BOOST_ACC * 1.05) ai = k;
   }
-  if (ai < 0) { ai = aerialPick(c, null, shotTo, BOOST_ACC * 0.9); A.hitT = ai >= 0 ? ai / 60 : 0; }
+  if (ai < 0) { ai = GODL ? airIntercept(c, shotTo) : aerialPick(c, null, shotTo, BOOST_ACC * 0.9); A.hitT = ai >= 0 ? ai / 60 : 0; }
+  if (ai < 0 && GODL && c.boost > 3) {   // Dieu : pas de renoncement, on vise l'impact le moins exigeant
+    let best = 1e9;
+    for (let i = 6; i < PRED.length; i += 2) { if (PRED[i].y < 4) continue; const a = aerialAccel(c, PRED[i], i / 60, shotTo, _acc).length(); if (a < best) { best = a; ai = i; } }
+    if (best > BOOST_ACC * 1.6) ai = -1; else A.hitT = ai / 60;
+  }
   if (A.kind === 'carry' && (A.mode === 'jump' || A.mode === 'air')) {
     if (A.mode === 'jump') { inp.jh = 1; if (A.t > 0.2) A.mode = 'air'; }
     if (dBall > BR + HY + HZ + 2 || bp.y < 3) A.kind = '';            // balle perdue -> jeu aérien normal
@@ -991,6 +1080,20 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     else { _o1.set(c.v.x, 0, c.v.z); if (_o1.lengthSq() < 1) _o1.set(0, 0, 1).applyQuaternion(c.q).setY(0); orient(c, _o1.normalize(), _o2.set(0, 1, 0), inp); inp.b = 0; }
     inp.jc = A.jc; return inp;
   }
+  if (A.kind === 'jshot') {
+    if (A.mode === 'jump') { inp.jh = 1; if (A.t > 0.2) { A.mode = 'air'; if (A.jDbl) A.jc++; } }
+    _o1.subVectors(bp, c.p); if (!A.jDbl) _o1.y *= 0.5;
+    orient(c, _o1.normalize(), _o2.set(0, 1, 0), inp);
+    if (A.t > 0.06 && !c.flipped && !(A.jDbl && A.mode === 'jump') && dBall < BR + HZ + 1.6) {   // au contact : salto dans la balle (vers la balle, un peu vers la cible)
+      _qi.copy(c.q).invert();
+      _s4.subVectors(shotTo, c.p).applyQuaternion(_qi).setY(0).normalize();
+      _sh.subVectors(bp, c.p).applyQuaternion(_qi).setY(0).normalize();
+      _s4.multiplyScalar(0.4).addScaledVector(_sh, 0.6);
+      const m = Math.hypot(_s4.x, _s4.z) || 1; A.jc++; inp.p = clamp(_s4.z / m, -1, 1); inp.s = clamp(-_s4.x / m, -1, 1); A.kind = ''; A.mode = 'air';
+    }
+    if (dBall > 30 || A.t > 1.6) A.kind = '';
+    inp.jc = A.jc; return inp;
+  }
   if (A.mode === 'jump') {
     inp.jh = 1;
     if (A.kind === 'shot') { if (A.t > 0.07) { const fd = A.fdir || [1, S.diagShot]; A.jc++; inp.p = fd[0]; inp.s = fd[1]; A.fdir = null; A.mode = 'air'; } inp.jc = A.jc; return inp; }
@@ -1000,7 +1103,7 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   }
   // ---- rattrapage en l'air : se glisser SOUS la balle, toit vers le haut, à sa vitesse -> air dribble ----
   const gFar = Math.hypot(goal.x - bp.x, goal.z - bp.z);
-  if (!A.dribble && A.kind !== 'carry' && (A.roofCatch || (A.mode === 'air' && !danger && c.boost > 30 && gFar > 45 && bp.y > 7 && dBall < 30 && Math.abs(bv.y) < 14))) {
+  if (!A.dribble && A.kind !== 'carry' && (A.roofCatch || (A.mode === 'air' && !danger && c.boost > 30 && gFar > 45 && bp.y > 7 && dBall < 30 && Math.abs(bv.y) < 14 && (!(GODL) || catchFeasible(c))))) {
     if (dBall > 34 || c.boost < 4 || bp.y < 4) A.roofCatch = false;
     else if (onRoof(c, bp)) { A.roofCatch = false; A.kind = 'carry'; }
     else {
@@ -1052,6 +1155,9 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
       // aller SOUS la balle pour un flip reset / air dribble
       _cp.copy(P); _cp.y -= BR + HY + 0.1;
       _acc.subVectors(_cp, c.p).addScaledVector(c.v, -t).multiplyScalar(2 / (t * t)); _acc.y += G;
+    } else if (GODL && t < 0.4) {   // Dieu : derniers instants, on vise presque le centre pour ne pas frôler
+      _sh.subVectors(shotTo, P).normalize(); _cp.copy(P).addScaledVector(_sh, -1);
+      _acc.subVectors(_cp, c.p).addScaledVector(c.v, -t).multiplyScalar(2 / (t * t)); _acc.y += G;
     } else aerialAccel(c, P, t, shotTo, _acc);
     const need = _acc.length();
     let err;
@@ -1062,7 +1168,7 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     } else if (need > 2.5) err = orient(c, _o1.copy(_acc).normalize(), _o2.set(0, 1, 0).applyQuaternion(c.q), inp);   // garde son roulis actuel
     else err = orient(c, _o1.subVectors(bp, c.p).normalize(), _o2.set(0, 1, 0).applyQuaternion(c.q), inp);   // trajectoire déjà bonne : nez vers la balle
     // turbo dosé : seulement si bien orienté et s'il faut encore accélérer
-    inp.b = err < 0.35 && need > 2.5 && c.boost > 0 ? 1 : 0;
+    inp.b = err < (GODL ? 0.5 : 0.35) && need > 2.5 && c.boost > 0 ? 1 : 0;
     if (A.mode === 'jump') inp.jh = 1;
     if (S.reset && !c.flipped && !A.resetUsed && bp.y > 12 && dBall < 14 && dBall > 5 && !danger) { A.resetUsed = true; A.jc++; inp.p = 0; inp.s = 0; inp.jc = A.jc; return inp; }
     // salto disponible et balle au contact -> frappe en salto vers la cible
@@ -1177,8 +1283,9 @@ function getInput() {
     gpPrev = gp.buttons.map(x => x.pressed);
   }
   // air roll libre (□ / X manette, Ctrl clavier) : en l'air, le stick tourne sur soi au lieu de virer
-  if ((gp && gp.buttons[2]?.pressed) || K.ControlLeft) { if (!local.surf) { r = s; s = 0; } }
-  return { t: clamp(t, -1, 1), s: clamp(s, -1, 1), p: clamp(p, -1, 1), r, b: b ? 1 : 0, jh: jh ? 1 : 0, jc };
+  const roll = (gp && gp.buttons[2]?.pressed) || K.ControlLeft;
+  if (roll && !local.surf) { r = s; s = 0; }
+  return { t: clamp(t, -1, 1), s: clamp(s, -1, 1), p: clamp(p, -1, 1), r, b: b ? 1 : 0, jh: jh ? 1 : 0, jc, d: roll && local.surf ? 1 : 0 };
 }
 
 /* ===== Réseau (PeerJS, pair à pair, sans serveur à nous) ===== */
@@ -1691,7 +1798,6 @@ shock.visible = false; scene.add(shock); noOutline(shock);
 let shockT = 9, shakeT = 0, replay = null, lastRec = 0;
 const rec = [];
 function boomFx(p) {
-  if (p.distanceTo(local.p) < 120) SFX.demo();
   for (let i = 0; i < 180; i++) emit(p, _t3.randomDirection().multiplyScalar(8 + Math.random() * 22), [0xff7a10, 0xffd34d, 0xffffff, 0x222222][i % 4], 1.1, 3);
   if (AC) { burst(0.8, 300, 0.8, 0.5); tone(70, 0.5, 'sawtooth', 0.4, 0.4); }
 }
@@ -2126,11 +2232,6 @@ function initAudio() {
   engOsc.connect(engF).connect(engG).connect(master); engOsc.start();
   boostG = loop(900, 'bandpass', 0.7);
   loop(500, 'lowpass', 0.5).gain.value = 0.05;   // ambiance du public
-  // vrais sons (Kenney, CC0) ; tant qu'ils chargent, les sons synthétisés servent
-  ['hit', 'crunch', 'boom', 'sub', 'pad', 'jingle', 'boost', 'engine'].forEach(n => fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => {
-    BUF[n] = buf;
-    if (n === 'boost' || n === 'engine') { const s = AC.createBufferSource(); s.buffer = buf; s.loop = true; const g = AC.createGain(); g.gain.value = 0; s.connect(g).connect(master); s.start(); LOOPS[n] = { s, g }; }
-  }).catch(() => {}));
 }
 const BUF = {}, LOOPS = {};
 function play(n, vol = 1, rate = 1) {
@@ -2139,21 +2240,6 @@ function play(n, vol = 1, rate = 1) {
   s.buffer = BUF[n]; s.playbackRate.value = rate; g.gain.value = vol;
   s.connect(g).connect(master); s.start(); return true;
 }
-/* musique : Tanner Helland (CC BY 4.0) — touche M pour couper */
-const TRACKS = ['Syntheticity', 'Defiance', 'Retribution', 'Thugs'];
-let music = null, musicOn = localStorage.getItem('tf-music') !== '0', trackI = Math.floor(Math.random() * TRACKS.length);
-function startMusic() {
-  if (music || !musicOn) return;
-  music = new Audio('https://cdn.jsdelivr.net/gh/tannerhelland/free-music@master/mp3/' + encodeURIComponent(TRACKS[trackI]) + '.mp3');
-  music.volume = 0.28; music.addEventListener('ended', () => { music = null; trackI = (trackI + 1) % TRACKS.length; startMusic(); });
-  music.play().catch(() => { music = null; });
-}
-function toggleMusic() {
-  musicOn = !musicOn; localStorage.setItem('tf-music', musicOn ? '1' : '0');
-  if (musicOn) startMusic(); else if (music) { music.pause(); music = null; }
-}
-addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) toggleMusic(); });
-['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { initAudio(); startMusic(); }, { once: true }));
 function tone(freq, dur, type, vol, slide) {
   if (!AC) return;
   const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;

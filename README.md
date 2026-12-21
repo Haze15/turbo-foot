@@ -53,7 +53,7 @@ Bouton « Garage » dans le menu : châssis (carbone, chrome, or, néon), motif 
 | Avancer, reculer | R2, L2 | RT, LT | Z, S |
 | Sauter, salto | Croix | A | Espace |
 | Turbo | Rond | B | Shift |
-| Air roll libre | Carré | X | Ctrl |
+| Air roll libre (en l'air) / drift (au sol) | Carré | X | Ctrl |
 | Vrille | L1, R1 | LB, RB | A, E |
 | Caméra balle | Triangle | Y | C |
 | Regarder autour, derrière | Stick droit, R3 | Stick droit, RS | V |
@@ -88,7 +88,3 @@ Si un pote n'arrive pas à se connecter, c'est souvent le réseau (wifi d'école
 
 Mécaniques : rouler sur les murs et le plafond (fonce dedans), double saut, saltos, vrilles, aériens, air dribble, flip reset (toucher la balle avec les roues en l'air redonne le salto), pads de boost. Terrain à la taille de Rocket League.
 
-## Crédits audio
-
-- Musique : [Tanner Helland – free-music](https://github.com/tannerhelland/free-music) (CC BY 4.0) — « Syntheticity », « Defiance », « Retribution », « Thugs ». Touche **M** pour couper.
-- Bruitages : packs de [Kenney](https://kenney.nl) (CC0), dossier `sfx/`.
