@@ -113,6 +113,10 @@
   .ctrl th{text-align:left;color:var(--muted);font-weight:600;padding:4px 6px;border-bottom:2px solid var(--line)}
   .ctrl td{padding:4px 6px;border-bottom:1px solid var(--line)}
   @media (prefers-reduced-motion:reduce){#msg.pop{animation:none}}
+  .learnTitle { grid-column: 1 / -1; margin: 18px 0 4px; font-size: 15px; }
+  .stats .learnRow { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .stats .learnRow b { font-size: 15px; display: inline; }
+  .learnReset { grid-column: 1 / -1; margin-top: 10px; justify-self: start; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -547,6 +551,7 @@ function stepBall(dt, b = ball, sim = false) {
   if (!sim && Math.abs(b.p.z) > FL + BR) {
     const scorer = b.p.z > 0 ? 0 : 1;
     game.score[scorer]++; game.scorer = b.lastId;
+    if (typeof learnGoal === 'function') learnGoal(scorer, b);
     setMsg('But des ' + TEAM_NAME[scorer] + ' !', 3);
     game.goalPause = 6.5; b.hidden = true;
   }
@@ -558,6 +563,7 @@ function humans(team) { let n = myTeam === team ? 1 : 0; remotes.forEach(r => { 
 function assignTeam() { return humans(0) <= humans(1) ? 0 : 1; }
 const SLOTS = [[-45, -64], [45, -64], [0, -100]];
 function kickoff() {
+  if (botsIn() && humanCars().length) { LEARN.vs = humanCars()[0].team; learnPick(); }   // les bots adverses choisissent le style à essayer pour cet engagement
   ball.p.set(0, BR, 0); ball.v.set(0, 0, 0); ball.hidden = false; ball.last = -1; ball.heatV = 28;
   const teams = [[{ id: myId }], []];
   remotes.forEach(r => teams[r.team].push(r));
@@ -575,8 +581,37 @@ function resetMatch() {
   game = { score: [0, 0], time: MATCH_TIME, freeze: 0, goalPause: 0, msg: '', msgT: 0, over: false, ot: false };
   kickoff();
 }
+/* les bots apprennent des humains (seulement dans les parties avec des bots, sur la machine hôte) */
+const botsIn = () => [...remotes.values()].some(r => r.bot);
+const isHuman = id => (id === local.id && !autopilot) || (remotes.get(id) && !remotes.get(id).bot);
+const humanCars = () => [...(autopilot ? [] : [local]), ...[...remotes.values()].filter(r => !r.bot)];
+function learnGoal(scorer, b) {
+  if (!botsIn()) return;
+  if (LEARN.vs !== undefined && [...remotes.values()].some(r => r.bot && r.team !== LEARN.vs)) learnReward(scorer !== LEARN.vs ? 1 : -1);
+  if (isHuman(b.lastId)) { LEARN.goalX[b.p.x < -7 ? 0 : b.p.x > 7 ? 2 : 1]++; LEARN.goals++; LEARN.caution += (1 - LEARN.caution) * 0.1; }
+  else if (humanCars().some(h => h.team !== scorer)) { LEARN.conceded++; LEARN.caution -= LEARN.caution * 0.1; }
+  saveLearn();
+}
+const LW = { lastV: new V3(), pending: 0, lastOpp: -99, t: 0 };
+function learnObserve(dt) {
+  LW.t += dt;
+  if (!botsIn() || ball.hidden) { LW.lastV.copy(ball.v); return; }
+  const H = humanCars();
+  // balle haute près d'un humain : une occasion d'aérien
+  if (!LW.pending && LW.t - LW.lastOpp > 2 && ball.p.y > 9 && H.some(h => Math.hypot(h.p.x - ball.p.x, h.p.z - ball.p.z) < 30)) { LEARN.airOpp++; LW.pending = LW.t; LW.lastOpp = LW.t; }
+  if (LW.pending && LW.t - LW.pending > 2.5) LW.pending = 0;
+  // touche d'un humain
+  if (isHuman(ball.lastId) && ball.v.distanceTo(LW.lastV) > 8) {
+    const h = H.find(x => x.id === ball.lastId);
+    if (h && !h.surf && ball.p.y > 6 && LW.pending) { LEARN.airWon++; LW.pending = 0; }
+    const tgt = h ? (h.team === 0 ? 1 : -1) : 0;
+    if (tgt && ballIntoGoal(ball.p, ball.v) === tgt) { const d = Math.hypot(ball.p.x, ball.p.z - tgt * FL); LEARN.shotDist = LEARN.shots ? LEARN.shotDist * 0.85 + d * 0.15 : d; LEARN.shots++; }
+  }
+  LW.lastV.copy(ball.v);
+}
 function endMatch() {
   game.over = true;
+  if (botsIn()) { LEARN.games++; saveLearn(); }
   game.msg = 'Victoire des ' + TEAM_NAME[game.score[0] > game.score[1] ? 0 : 1] + ' !'; game.msgT = 0;
   if (isPublic) setTimeout(() => { if (game.over) resetMatch(); }, 10000);   // partie publique : on relance tout seul
 }
@@ -833,9 +868,45 @@ function airCarry(c, A, bp, goal, inp) {
   inp.b = c.boost > 0 && _s4.dot(a) > BOOST_ACC * 0.4 ? 1 : 0;
   return dist;
 }
+/* ----- apprentissage : les bots observent les joueurs humains et s'adaptent (mémoire gardée dans le navigateur) ----- */
+const LEARN = (() => {
+  let d = null; try { d = typeof localStorage !== 'undefined' && JSON.parse(localStorage.getItem('tf-learn')); } catch (e) { }
+  return Object.assign({ goalX: [0, 0, 0], airOpp: 0, airWon: 0, shotDist: 70, shots: 0, caution: 0, goals: 0, conceded: 0, games: 0 }, d || {});
+})();
+// styles de jeu essayés contre toi : les bots gardent celui qui marche le mieux (bandit UCB, récompense = buts pour - buts contre)
+const STYLES = {
+  'équilibré': {},
+  'pressing': { offK: 0.2, rot2: 14, shadowMargin: 1.6, demoBoost: 35 },
+  'prudent': { shadowMargin: 0.45, shadowDist: 16, supportDist: 95, rot2: 6 },
+  'aérien': { aerialA: 0.92, aerialBoost: 15, daring: 0.35 },
+  'au sol': { aerialA: 0.5, aerialBoost: 50, flickNear: 6.5, popDist: 200 },
+};
+function learnPick() {
+  const st = LEARN.styles || (LEARN.styles = {}); let N = 0;
+  for (const k in STYLES) { st[k] = st[k] || [0, 0]; N += st[k][0]; }
+  let best = null, bv = -1e9;
+  for (const k in STYLES) { const [n, r] = st[k]; const v = n === 0 ? 1e9 - Math.random() : r / n + 1.2 * Math.sqrt(Math.log(N + 1) / n); if (v > bv) { bv = v; best = k; } }
+  LEARN.cur = best; return best;
+}
+function learnReward(r) { if (!LEARN.cur) return; const s = LEARN.styles[LEARN.cur]; s[0]++; s[1] += r; }
+function learnBest() { let b = null, bv = -1e9; for (const k in (LEARN.styles || {})) { const [n, r] = LEARN.styles[k]; if (n >= 3 && r / n > bv) { bv = r / n; b = k; } } return b; }
+function saveLearn() { try { localStorage.setItem('tf-learn', JSON.stringify(LEARN)); } catch (e) { } }
+function resetLearn() { Object.assign(LEARN, { goalX: [0, 0, 0], airOpp: 0, airWon: 0, shotDist: 70, shots: 0, caution: 0, goals: 0, conceded: 0, games: 0, styles: {}, cur: null }); saveLearn(); }
+const learnFavX = () => { const g = LEARN.goalX, n = g[0] + g[1] + g[2]; return n < 2 ? 0 : (g[2] - g[0]) / n * 12; };   // côté préféré du joueur quand il marque
+const learnAir = () => LEARN.airOpp < 5 ? 0.35 : LEARN.airWon / LEARN.airOpp;                                         // le joueur va-t-il chercher les balles hautes ?
+const _lg = new V3(), _lv = new V3();
+function ballIntoGoal(p, v) {   // la balle finit-elle dans un but ? (-1 bleu, 1 orange, 0 non)
+  _lg.copy(p); _lv.copy(v);
+  for (let i = 0; i < 180; i++) {
+    _lv.y -= G / 60; _lg.addScaledVector(_lv, 1 / 60); const d = sdf(_lg.x, _lg.y, _lg.z);
+    if (d < BR) { sdfN(_lg, _pn); _lg.addScaledVector(_pn, BR - d); const vn = _lv.dot(_pn); if (vn < 0) _lv.addScaledVector(_pn, -vn * 1.6); }
+    if (Math.abs(_lg.z) > FL + BR) return Math.sign(_lg.z);
+  }
+  return 0;
+}
 function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   ballVelRef = bv;
-  const P = c.aiP || AIP;
+  const P = c.bot && c.team !== LEARN.vs && LEARN.cur && STYLES[LEARN.cur] ? { ...(c.aiP || AIP), ...STYLES[LEARN.cur] } : (c.aiP || AIP);
   const GODL = (P.daring || 0) > 0;   // niveau Dieu (xlockx)
   const A = c.ai;
   if (!A.style || (A.styleT -= dt) <= 0) rollStyle(A, P.daring || 0);
@@ -940,8 +1011,9 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
       }
     }
     // aérien possible (depuis le sol OU depuis un mur) ?
-    const ai = aerialPick(c, _gn, shotTo, BOOST_ACC * (GODL ? 0.92 : Math.min(0.95, P.aerialA * S.aerial)));
-    if (ai >= 0 && (ai / 60 < tT || T.y > 4) && c.boost > P.aerialBoost && !mates.some(m => m.p.distanceTo(PRED[ai]) < c.p.distanceTo(PRED[ai]) - 8)) { A.hitT = ai / 60;
+    const airL = LEARN.games > 0 && opps.some(o => !o.bot) ? learnAir() : 0.35;   // le joueur conteste souvent les balles hautes -> on y va plus tôt
+    const ai = aerialPick(c, _gn, shotTo, BOOST_ACC * (GODL ? 0.92 : Math.min(0.95, P.aerialA * S.aerial + Math.max(0, airL - 0.35) * 0.3)));
+    if (ai >= 0 && (ai / 60 < tT || T.y > 4) && c.boost > P.aerialBoost * (airL > 0.5 ? 0.6 : 1) && !mates.some(m => m.p.distanceTo(PRED[ai]) < c.p.distanceTo(PRED[ai]) - 8)) { A.hitT = ai / 60;
       _s4.subVectors(PRED[ai], c.p).applyQuaternion(_qi.copy(c.q).invert());
       if (Math.abs(Math.atan2(_s4.x, _s4.z)) < 1.3 || _gn.y < 0.7) { A.mode = 'jump'; A.t = 0; A.kind = 'aerial'; A.jc++; inp.jc = A.jc; inp.jh = 1; return inp; }
     }
@@ -963,11 +1035,11 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     } else if (danger && P.roles && rank >= 2) {
       // danger : un seul va dégager, les autres protègent la ligne de but
       support = true;
-      aim.set(clamp(T.x * 0.4, -GW + 2, GW - 2), HY, own * (FL - 4));
+      aim.set(clamp(T.x * 0.4 + (LEARN.games > 0 ? learnFavX() * 0.5 : 0), -GW + 2, GW - 2), HY, own * (FL - 4));
     } else if (!danger && mates.length && (P.roles ? rank > 1 : (mates.length >= 2 ? mates.some(m => m.p.distanceTo(T) < distH - P.rot3) : mates.some(m => m.p.distanceTo(T) < distH - P.rot2) && distH > P.rot2min))) {
       // rotation : un coéquipier est mieux placé -> soutien (2e) ou gardien (3e)
       support = true;
-      if (P.roles && rank >= 3) aim.set(clamp(T.x * 0.3, -GW, GW), HY, own * (FL - 8));
+      if (P.roles && rank >= 3) aim.set(clamp(T.x * 0.3 + (LEARN.games > 0 ? learnFavX() * 0.5 : 0), -GW, GW), HY, own * (FL - 8));
       else if (P.roles) {
         _o1.set(0, 0, own * FL).sub(T).setY(0).normalize();
         aim.copy(T).addScaledVector(_o1, 32); aim.y = HY;
@@ -2341,7 +2413,7 @@ setInterval(() => {
         else if (frozen) b.lastJc = bi.jc; else { stepCar(b, bi, DT, [local, ...[...remotes.values()].filter(o => o !== b)]); flipReset(b, ball.p); }
         b.sfx.length = 0;
       });
-      hostUpdate(DT); tick++;
+      hostUpdate(DT); learnObserve(DT); tick++;
       if (tick % 2 === 0 && conns.size) { const s = snapshot(); conns.forEach(c => { if (c.open) c.send(s); }); }
     }
     acc -= DT;
@@ -2500,6 +2572,15 @@ function buildStats() {
     const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v.toLocaleString('fr-FR');
     const sp = document.createElement('span'); sp.textContent = l; d.append(b, sp); box.appendChild(d);
   });
+  // ce que les bots ont appris de toi
+  const L = LEARN, g = L.goalX, ng = g[0] + g[1] + g[2];
+  const side = ng < 2 ? 'pas encore assez de buts' : ['à gauche', 'au centre', 'à droite'][g.indexOf(Math.max(...g))];
+  const rows = [['Matchs observés', L.games], ['Tu marques surtout', side], ['Tu tires de', L.shots ? Math.round(L.shotDist) + ' m du but' : '—'],
+    ['Balles hautes que tu contestes', L.airOpp >= 5 ? Math.round(100 * L.airWon / L.airOpp) + ' %' : '—'], ['Style le plus efficace contre toi', learnBest() || 'encore en test'], ['Prudence des bots', Math.round(L.caution * 100) + ' %']];
+  const h = document.createElement('h3'); h.className = 'learnTitle'; h.textContent = 'Ce que les bots ont appris de toi'; box.appendChild(h);
+  rows.forEach(([l, v]) => { const d = document.createElement('div'); d.className = 'learnRow'; const sp = document.createElement('span'); sp.textContent = l; const b = document.createElement('b'); b.textContent = v; d.append(sp, b); box.appendChild(d); });
+  const r = document.createElement('button'); r.className = 'learnReset'; r.textContent = 'Effacer leur mémoire';
+  r.onclick = () => { resetLearn(); buildStats(); }; box.appendChild(r);
 }
 $('btnResume').onclick = () => togglePause();
 $('btnQuit').onclick = () => { location.href = location.pathname; };
