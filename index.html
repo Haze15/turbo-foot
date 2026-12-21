@@ -636,7 +636,7 @@ function stepCar(c, inp, dt, others) {
   }
 
   // ramasser du boost
-  for (let i = 0; i < PADS.length; i++) {
+  for (let i = 0; !c.sim && i < PADS.length; i++) {   // la simulation de l'IA ne ramasse pas de boost
     const P = PADS[i];
     if (padCool[i] > 0) padCool[i] -= dt;
     if (!padOn[i] || padCool[i] > 0 || c.boost >= 100 || c.p.y > 4) continue;
@@ -1109,6 +1109,62 @@ function ballIntoGoal(p, v) {   // la balle finit-elle dans un but ? (-1 bleu, 1
   }
   return 0;
 }
+
+/* ===== Planificateur physique (xlockx) : l'IA rejoue le VRAI code du jeu (stepCar + stepBall + carBall)
+   sur ~0,8 s pour une quarantaine de tirs possibles, et garde celui qui envoie la balle le mieux vers le but ===== */
+const SIMC = Object.assign(newCar(), { sim: true }), SIMB = { p: new V3(), v: new V3(), hidden: false, last: -1, heatV: 28 };
+const _pg = new V3(), _pl = new V3(), _pt = new V3(), _pq = new Q();
+const PLAN_OFF = [-1.6, -0.8, 0, 0.8, 1.6], PLAN_JF = [-1, 0, 7, 14], PLAN_FD = [null, [1, 0], [0.75, 0.75], [0.75, -0.75]];
+function planInput(c, pl, bp, inp, goalP) {   // entrées d'un plan à l'image k (identiques en simulation et en vrai)
+  const k = pl.k;
+  inp.t = 1; inp.r = 0; inp.d = 0; inp.p = 0; inp.jh = 0;
+  inp.b = pl.b && c.surf ? 1 : 0;
+  // point visé : derrière la balle par rapport au but, décalé sur le côté
+  _pl.subVectors(goalP, bp).setY(0).normalize();
+  _pt.copy(bp).addScaledVector(_pl, -(BR + HZ * 0.6)); _pt.x += -_pl.z * pl.off; _pt.z += _pl.x * pl.off;
+  _pt.sub(c.p).applyQuaternion(_pq.copy(c.q).invert());
+  const ang = Math.atan2(_pt.x, _pt.z);
+  inp.s = c.surf ? clamp(-ang * 4, -1, 1) : 0;
+  if (pl.jf >= 0 && k === pl.jf) { pl.jc++; inp.jh = 1; }
+  if (pl.jf >= 0 && k > pl.jf && k < pl.jf + 10) inp.jh = 1;
+  if (pl.fd && k === pl.jf + 9) { pl.jc++; inp.p = pl.fd[0]; inp.s = pl.fd[1] * (pl.side || 1); }
+  else if (pl.fd && k > pl.jf + 9) { inp.p = pl.fd[0]; inp.s = pl.fd[1] * (pl.side || 1); }
+  inp.jc = pl.jc; pl.k++;
+  return inp;
+}
+function planScore(c, team, pl, bp, bv, goalP, N) {
+  const own = team === 0 ? -1 : 1;
+  SIMC.p.copy(c.p); SIMC.v.copy(c.v); SIMC.q.copy(c.q); SIMC.w.copy(c.w); SIMC.surf = c.surf; SIMC.boost = c.boost; SIMC.airT = c.airT; SIMC.flipped = c.flipped;
+  SIMC.flipT = 0; SIMC.holdT = 0; SIMC.cancelT = 0; SIMC.lastJc = 0; SIMC.sfx.length = 0; SIMC.spool = c.spool || 0;
+  SIMB.p.copy(bp); SIMB.v.copy(bv); SIMB.last = -1; SIMB.hidden = false;
+  const q = { ...pl, k: 0, jc: 0 }, inp = { t: 1, s: 0, p: 0, r: 0, b: 0, jh: 0, jc: 0 };
+  let hitK = -1;
+  for (let k = 0; k < N; k++) {
+    planInput(SIMC, q, SIMB.p, inp, goalP);
+    stepCar(SIMC, inp, 1 / 60, []); flipReset(SIMC, SIMB.p); stepBall(1 / 60, SIMB, true); carBall(SIMC, SIMB);
+    if (hitK < 0 && SIMB.last === SIMC.team) hitK = k;
+    if (Math.abs(SIMB.p.z) > FL + BR) return SIMB.p.z * own < 0 ? 1000 - k : -1000;   // but marqué / encaissé dans la simulation
+    if (hitK >= 0 && k > hitK + 6) break;
+    SIMC.sfx.length = 0;
+  }
+  if (hitK < 0) return -1e9;
+  _pl.subVectors(goalP, SIMB.p).normalize();
+  let sc = SIMB.v.dot(_pl) * 0.7 + SIMB.v.z * -own * 0.3 - hitK * 0.15;
+  // la balle file vers le cadre ? (ligne droite jusqu'au but) -> gros bonus
+  const tz = (goalP.z - SIMB.p.z) / (SIMB.v.z || 1e-6);
+  if (tz > 0 && tz < 2.5) { const x = SIMB.p.x + SIMB.v.x * tz, y = SIMB.p.y + SIMB.v.y * tz - G * tz * tz / 2; if (Math.abs(x) < GW - 1 && y > 0 && y < GH - 1) sc += 60; }
+  return sc;
+}
+function planShot(c, team, bp, bv, goalP) {
+  _pg.copy(goalP); SIMC.team = team;
+  let best = null, bs = -1e8;
+  for (const off of PLAN_OFF) for (const jf of PLAN_JF) for (const fd of (jf < 0 ? [null] : PLAN_FD)) for (const side of (fd && fd[1] ? [1, -1] : [1])) {
+    const pl = { off, jf, fd, side, b: c.boost > 10 ? 1 : 0 };
+    const sc = planScore(c, team, pl, bp, bv, _pg, 50);
+    if (sc > bs) { bs = sc; best = pl; }
+  }
+  return best ? { ...best, sc: bs } : null;
+}
 function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   ballVelRef = bv;
   const P = c.bot && c.team !== LEARN.vs && LEARN.cur && STYLES[LEARN.cur] ? { ...(c.aiP || AIP), ...STYLES[LEARN.cur] } : (c.aiP || AIP);
@@ -1120,6 +1176,13 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   if (A.mac) {   // mécanique en cours (zap dash, horse dash, musty) : on la termine
     A.mac.jc = A.jc; mechStep(c, A.mac, inp, { ...MPAR_DEF, mustyDir: A.mac.dir || 0, horseN: 3 }, dt); A.jc = A.mac.jc;
     if (A.mac.done || c.dead > 0) { A.mac = null; A.mode = c.surf ? 'ground' : 'air'; A.kind = ''; } else return inp;
+  }
+  if (A.plan) {   // tir planifié par simulation : une fois sauté, on va au bout
+    const pl = A.plan; pl.jc = A.jc;
+    planInput(c, pl, bp, inp, pl.goal); A.jc = pl.jc;
+    if (c.dead > 0 || pl.k > (pl.jf >= 0 ? pl.jf + 45 : 30) || (pl.k > pl.jf + 12 && c.surf)) { A.plan = null; A.mode = c.surf ? 'ground' : 'air'; A.kind = ''; A.planCd = 0.25; }
+    else if (pl.jf >= 0 && pl.k > pl.jf) { A.mode = 'air'; return inp; }
+    else A.plan = null;   // pas encore sauté : on replanifie à chaque image
   }
   predictBall(bp, bv);
   // tir : vers le coin que le gardien adverse ne couvre pas
@@ -1193,6 +1256,18 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
       else if (gDist < 40 || (c.boost <= 25 && gDist < 70)) { A.mode = 'jump'; A.t = 0; A.kind = 'shot'; A.fdir = S.flick; A.jc++; inp.jh = 1; }   // flick vers le but
       inp.jc = A.jc; return inp;
     }
+    // 1a) xlockx simule les tirs possibles avec la vraie physique quand la balle est à portée
+    A.planCd = (A.planCd || 0) - dt;
+    if (GODL && _gn.y > 0.9 && rank === 1 && bv.lengthSq() > 0.01 && A.planCd <= 0 && c.p.distanceTo(bp) < 22 && bp.y < 9 && !opps.some(o => o.p.distanceTo(bp) < 16)) {   // seulement balle libre : la simulation ignore les adversaires
+      A.planT = (A.planT || 0) - 1;
+      if (A.planT <= 0) { A.planT = 4; A.best = planShot(c, team, bp, bv, danger ? _o3.copy(shotTo) : _o3.copy(goal)); A.bestGoal = (A.bestGoal || new V3()).copy(_o3); }
+      if (A.best && A.best.sc > 60) {   // seulement si la simulation voit la balle filer dans le cadre
+        const pl = A.plan = { ...A.best, k: 0, goal: A.bestGoal, jc: A.jc };
+        if (pl.jf === 0 || (A.best.jf < 0)) { planInput(c, pl, bp, inp, pl.goal); A.jc = pl.jc; if (pl.jf < 0) A.plan = null; return inp; }
+        A.best.jf--; A.plan = null;   // le saut approche : on avance d'une image dans le plan
+        planInput(c, { ...A.best, jf: -1, fd: null, k: 0, jc: A.jc }, bp, inp, A.bestGoal); inp.jc = A.jc; return inp;
+      }
+    } else A.best = null;
     // 1b) tir sauté planifié (niveau Dieu) : on arrive pile sous la balle au bon moment, saut (ou double saut) + salto dedans
     if (GODL && _gn.y > 0.9 && c.v.length() > 0.5 && !mates.some(m => m.p.distanceTo(bp) < c.p.distanceTo(bp) - 6)) {
       const jp = jumpPlan(c, shotTo);
