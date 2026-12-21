@@ -294,7 +294,7 @@
   <select id="mode" class="hidden"><option value="classic">c</option><option value="heat">h</option><option value="moon">m</option><option value="giant">g</option><option value="crazy">t</option></select>
   <select id="size" class="hidden"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
   <select id="map" class="hidden"><option value="night">n</option><option value="sunset">s</option><option value="neon">x</option><option value="snow">w</option><option value="desert">d</option></select>
-  <select id="boostSel" class="hidden"><option value="fire">f</option><option value="plasma">p</option><option value="toxic">t</option><option value="galaxy">g</option><option value="rainbow">r</option><option value="gold">o</option><option value="ice">i</option><option value="shadow">s</option><option value="sakura">k</option></select>
+  <select id="boostSel" class="hidden"><option value="fire">f</option><option value="plasma">p</option><option value="toxic">t</option><option value="galaxy">g</option><option value="rainbow">r</option><option value="gold">o</option><option value="ice">i</option><option value="shadow">s</option><option value="sakura">k</option><option value="custom">c</option></select>
 
   <div class="pacts">
     <button class="go" id="btnMM"><b>Trouver une partie<small>Avec des joueurs en ligne. Des bots jouent en attendant qu'ils arrivent.</small></b></button>
@@ -310,6 +310,7 @@
   <h2 class="gtitle">Garage</h2>
   <div class="tabs" id="gTabs" role="tablist"></div>
   <div class="grid" id="garageList"></div>
+  <input type="file" id="turboFile" accept="image/*" class="hidden">
   <p class="hint" id="gHint">Seuls les objets que tu possèdes sont affichés. Les autres sont en boutique.</p>
   <div class="field"><span>Aperçu</span><div class="chips" id="gTeam"><button class="chip" data-v="0" aria-pressed="true"><b>Bleus</b></button><button class="chip" data-v="1" aria-pressed="false"><b>Orange</b></button></div></div>
   <div class="alt" style="margin-top:10px"><button id="btnTestGoal"><b>Voir mon explosion de but</b></button><button class="back"><b>Retour</b></button></div>
@@ -401,6 +402,7 @@ const BOOSTS = {
   fire: [0xff9a2e, 0xffd060, 0xff5a1a], plasma: [0x3da0ff, 0xa8e4ff, 0x2a5cff], toxic: [0x5cff3d, 0xd2ff70, 0x1fae2a],
   galaxy: [0xb04dff, 0xff66e0, 0x6a2bff], rainbow: [0xff4040, 0x40ff80, 0x4080ff], gold: [0xffd34d, 0xfff2b0, 0xffa000],
   ice: [0x8fe8ff, 0xffffff, 0x3fb6ff], shadow: [0x6a1bff, 0x2a0050, 0x000000], sakura: [0xff8fc8, 0xffe1f0, 0xff4fa0],
+  custom: [0xffffff, 0xffffff, 0xcccccc],   // couleurs recalculées depuis l'image perso
 };
 const boostKey = k => BOOSTS[k] ? k : 'fire';
 // Skins (garage) : une chaîne courte "chassis|motif|roues|tête|explosion", partagée en ligne
@@ -2122,7 +2124,56 @@ function updateParticles(dt) {
     pCol[i * 3] = pBase[i * 3] * k; pCol[i * 3 + 1] = pBase[i * 3 + 1] * k; pCol[i * 3 + 2] = pBase[i * 3 + 2] * k;
   }
   pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+  if (typeof updateImgParticles === 'function') updateImgParticles(dt);
 }
+
+
+/* ===== Turbo perso : l'image importée sort du pot d'échappement (rendu local ; les autres joueurs voient la couleur moyenne) ===== */
+const CUSTOM = { url: null, tex: null };
+const IMAX = 500, iPos = new Float32Array(IMAX * 3), iVel = new Float32Array(IMAX * 3), iLife = new Float32Array(IMAX), iMax = new Float32Array(IMAX), iA = new Float32Array(IMAX), iS = new Float32Array(IMAX);
+let iNext = 0;
+const iGeo = new THREE.BufferGeometry();
+iGeo.setAttribute('position', new THREE.BufferAttribute(iPos, 3)); iGeo.setAttribute('alpha', new THREE.BufferAttribute(iA, 1)); iGeo.setAttribute('psize', new THREE.BufferAttribute(iS, 1));
+const iMat = new THREE.ShaderMaterial({
+  uniforms: { map: { value: null }, uK: { value: 600 } }, transparent: true, depthWrite: false,
+  vertexShader: 'attribute float alpha; attribute float psize; uniform float uK; varying float vA; void main(){ vA = alpha; vec4 mv = modelViewMatrix * vec4(position,1.); gl_PointSize = psize * uK / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform sampler2D map; varying float vA; void main(){ vec4 t = texture2D(map, gl_PointCoord); float a = t.a * vA; if (a < 0.03) discard; gl_FragColor = vec4(t.rgb, a); }',
+});
+const iPoints = new THREE.Points(iGeo, iMat); iPoints.frustumCulled = false; iPoints.visible = false; scene.add(iPoints);
+function emitImg(p, v) {
+  const i = iNext; iNext = (iNext + 1) % IMAX;
+  iPos.set([p.x, p.y, p.z], i * 3);
+  iVel.set([v.x + (Math.random() - 0.5) * 3, v.y + (Math.random() - 0.5) * 3 + 1, v.z + (Math.random() - 0.5) * 3], i * 3);
+  iLife[i] = iMax[i] = 0.55; iS[i] = 0.6 + Math.random() * 0.35;
+}
+function updateImgParticles(dt) {
+  if (!CUSTOM.tex) return;
+  iMat.uniforms.uK.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+  for (let i = 0; i < IMAX; i++) {
+    if (iLife[i] <= 0) { iA[i] = 0; continue; }
+    iLife[i] -= dt; const k = Math.max(0, iLife[i] / iMax[i]);
+    iPos[i * 3] += iVel[i * 3] * dt; iPos[i * 3 + 1] += iVel[i * 3 + 1] * dt; iPos[i * 3 + 2] += iVel[i * 3 + 2] * dt;
+    iA[i] = k; iS[i] *= 1 + dt * 0.8;
+  }
+  iGeo.attributes.position.needsUpdate = true; iGeo.attributes.alpha.needsUpdate = true; iGeo.attributes.psize.needsUpdate = true;
+}
+function setCustomTurbo(url) {   // url = image (data URL) ; réduite à 64 px, couleur moyenne -> flamme de base
+  return new Promise(ok => {
+    const im = new Image(); im.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d');
+      const k = Math.max(64 / im.width, 64 / im.height); g.drawImage(im, 32 - im.width * k / 2, 32 - im.height * k / 2, im.width * k, im.height * k);
+      const d = g.getImageData(0, 0, 64, 64).data; let r = 0, gr = 0, b = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { r += d[i]; gr += d[i + 1]; b += d[i + 2]; n++; }
+      n = Math.max(1, n); const c = new THREE.Color(r / n / 255, gr / n / 255, b / n / 255);
+      BOOSTS.custom = [c.getHex(), c.clone().lerp(new THREE.Color(1, 1, 1), 0.5).getHex(), c.clone().multiplyScalar(0.6).getHex()];
+      CUSTOM.url = cv.toDataURL('image/png'); CUSTOM.tex = new THREE.CanvasTexture(cv); CUSTOM.tex.colorSpace = THREE.SRGBColorSpace;
+      iMat.uniforms.map.value = CUSTOM.tex; iPoints.visible = true;
+      try { localStorage.setItem('tf-turbo-img', CUSTOM.url); } catch (e) {}
+      ok(true);
+    }; im.onerror = () => ok(false); im.src = url;
+  });
+}
+try { const u = localStorage.getItem('tf-turbo-img'); if (u) setCustomTurbo(u); } catch (e) {}
 
 function applyTheme(k) {
   mapKey = THEMES[k] ? k : 'night'; const T = THEMES[mapKey];
@@ -2533,7 +2584,8 @@ function render(dt) {
       _t3.set(0, -0.55, -2.6); m.root.localToWorld(_t3);
       _t2.set(0, 0, -12).applyQuaternion(m.root.quaternion);
       const BC = BOOSTS[boostKey(c.bs)];
-      for (let i = 0; i < 3; i++) emit(_t3, _t2, c.bs === 'rainbow' ? _rb.setHSL((now / 600 + i * 0.12) % 1, 1, 0.55).getHex() : BC[i], 0.5, 3);
+      if (c.bs === 'custom' && c.me && CUSTOM.tex) { emitImg(_t3, _t2); if (Math.random() < 0.5) emitImg(_t3, _t2); }
+      else for (let i = 0; i < 3; i++) emit(_t3, _t2, c.bs === 'rainbow' ? _rb.setHSL((now / 600 + i * 0.12) % 1, 1, 0.55).getHex() : BC[i], 0.5, 3);
     }
     if (spd > MAXV * 0.92 && spd < 300 && Math.random() < 0.7) { _t3.set((Math.random() - 0.5) * 1.6, -0.6, -1.8); m.root.localToWorld(_t3); emit(_t3, _t2.set(0, 0.5, 0), 0xffffff, 0.35, 0.5); }   // supersonique
     m.label.position.copy(m.root.position).y += 3.2;
@@ -2980,6 +3032,7 @@ function pumpThumbs() {
 function itemCard(cat, v, name, opts = {}) {
   const b = document.createElement('button'); b.className = 'item' + (opts.owned ? ' owned' : '');
   if (cat === 'paint') { const d = document.createElement('div'); d.className = 'th'; b.classList.add('swatch'); const c = PAINTS[v] ?? TEAM_COL[previewTeam]; d.style.background = `radial-gradient(circle at 40% 35%, #fff6 0 8%, transparent 9%), radial-gradient(circle at 50% 50%, ${hex(c)} 0 34%, #0000 35%), radial-gradient(ellipse at 50% 60%,#2b4a99,#13224d 70%)`; b.appendChild(d); }
+  else if (cat === 'boost' && v === 'custom' && CUSTOM.url) { const im = document.createElement('img'); im.className = 'th'; im.alt = ''; im.src = CUSTOM.url; im.style.objectFit = 'contain'; b.appendChild(im); }
   else b.appendChild(thumbImg(cat, v));
   const t = document.createElement('b'); t.textContent = name; b.appendChild(t);
   if (opts.price !== undefined) { const p = document.createElement('em'); p.textContent = opts.owned ? 'Possédé' : opts.price.toLocaleString('fr-FR') + ' crédits'; b.appendChild(p); }
@@ -2999,7 +3052,13 @@ function buildGarage() {
   const list = $('garageList'); list.innerHTML = '';
   const sk = parseSkin(mySkin), cat = gCat;
   const cur = cat === 'boost' ? boostKey($('boostSel').value) : sk[cat];
-  optionsOf(cat).filter(([v]) => owns(cat, v)).forEach(([v, name]) => {
+  const opts = optionsOf(cat).filter(([v]) => owns(cat, v));
+  if (cat === 'boost') {
+    const up = document.createElement('button'); up.className = 'item'; up.innerHTML = '<div class="th" style="display:grid;place-items:center;font-size:34px">+</div><b>Importer une image</b>';
+    up.onclick = () => $('turboFile').click(); list.appendChild(up);
+    if (CUSTOM.tex) opts.push(['custom', 'Perso']);
+  }
+  opts.forEach(([v, name]) => {
     const b = itemCard(cat, v, name, { on: cur === v });
     b.onclick = () => {
       if (cat === 'boost') { $('boostSel').value = v; try { localStorage.setItem('tf-boost', v); } catch (e) {} }
@@ -3013,6 +3072,14 @@ function buildGarage() {
   });
   showFlame = cat === 'boost';
 }
+$('turboFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (f.size > 8e6) { showToast('Image trop lourde (8 Mo max)'); return; }
+  const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(null); fr.readAsDataURL(f); });
+  if (!url || !(await setCustomTurbo(url))) { showToast("Image illisible"); return; }
+  $('boostSel').value = 'custom'; try { localStorage.setItem('tf-boost', 'custom'); } catch (e2) {}
+  buildGarage(); refreshPreview(); showToast('Turbo perso équipé');
+};
 function testGoal(kind) { lastBallVis.copy(previewPos).add(_t1.set(0, 7, -10)); garageZoomT = 3.4; goalFx(previewTeam, kind || parseSkin(mySkin).goal); initAudio(); }
 $('btnTestGoal').onclick = () => testGoal();
 $('gTeam').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; previewTeam = +b.dataset.v; $('gTeam').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b)); refreshPreview(); });
