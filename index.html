@@ -1031,9 +1031,9 @@ function localBall(c, bp) { return _lb.subVectors(bp, c.p).applyQuaternion(_qi.c
 const onRoof = (c, bp) => { const l = localBall(c, bp); return l.y > HY && l.y < HY + BR + 1 && Math.abs(l.x) < 1.6 && Math.abs(l.z) < 2.2; };
 // Air dribble « toit » : fauteuil cabré ~45°, balle posée sur le toit, turbo dosé
 // Réglages de l'IA (valeurs trouvées par le tournoi automatique, voir README)
-const AIP = { offK: 0.282, offMax: 13.2, setupDist: 84, steer: 4.18, aerialA: 0.643, aerialBoost: 36.1, rot2: 8.75, rot2min: 10.7, rot3: 25.8, supportDist: 113, boostLow: 26.1, padRange: 92.3, halfAng: 2.3, halfDist: 12.8, halfCd: 1.6, corner: 0.661, shadowMargin: 0.947, shadowDist: 11.3, flickNear: 4.92, roles: 1, daring: 0, popDist: 171, demo: 1, demoBoost: 55, speedflip: 1 };
+const AIP = { offK: 0.282, offMax: 13.2, setupDist: 84, steer: 4.18, aerialA: 0.643, aerialBoost: 36.1, rot2: 8.75, rot2min: 10.7, rot3: 25.8, supportDist: 113, boostLow: 26.1, padRange: 104, halfAng: 2.3, halfDist: 12.8, halfCd: 1.6, corner: 0.661, shadowMargin: 0.947, shadowDist: 11.3, flickNear: 4.92, roles: 1, daring: 0, popDist: 171, demo: 1, demoBoost: 55, speedflip: 1 };
 // Chaque IA a sa personnalité (réglages tirés autour des meilleurs) et change de style au fil du match
-const GOD = () => ({ ...AIP, daring: 0.3, aerialA: 0.85, aerialBoost: 14 });   // niveau « Dieu »
+const GOD = () => ({ ...AIP, daring: 0.3, aerialA: 0.85, aerialBoost: 14, padRange: 110, boostLow: 35 });   // niveau « Dieu »
 function personalize(base) {
   const P = { ...base };
   for (const k in P) if (k !== 'demo' && k !== 'speedflip') P[k] *= Math.exp((Math.random() + Math.random() + Math.random() - 1.5) * 0.25);
