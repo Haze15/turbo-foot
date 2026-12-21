@@ -674,19 +674,18 @@ function carBall(car, b = ball) {
   _cw.copy(car.v);
   if (car.w && car.w.lengthSq() > 1e-6) _cw.add(_cr.copy(car.w).applyQuaternion(car.q).cross(_ct.subVectors(_cc, car.p)));
   const vn = _ct.subVectors(b.v, _cw).dot(_cn);
-  if (vn > -4 && _cn.dot(_cy) > 0.6) {   // balle posée sur le toit : elle suit le joueur et revient doucement au centre (dribble)
-    b.v.addScaledVector(_ct.addScaledVector(_cn, -vn), -0.45);
-    _ct.subVectors(b.p, car.p);
-    b.v.addScaledVector(_cx, -_ct.dot(_cx) * 0.08).addScaledVector(_cz, -_ct.dot(_cz) * 0.05);
-  }
   if (vn < 0) {
     b.last = car.team; b.lastId = car.id;
     if (vn < -1) b.heatV = Math.min(75, b.heatV + 4);
-    const roof = _cn.dot(_cy) > 0.6 && vn > -22;           // balle qui tombe sur le toit : amortie (dribble)
-    const e = vn > -4 ? 0.05 : roof ? 0.1 : 0.55;
+    const roof = _cn.dot(_cy) > 0.6 && vn > -12;           // toit : un peu amorti, mais la balle rebondit comme dans RL
+    const e = roof ? 0.35 : 0.55;
     b.v.addScaledVector(_cn, -(1 + e) * vn * 0.72);
-    if (vn < -3 && !roof) { _ct.copy(_cn); _ct.y *= 0.35; _ct.normalize(); b.v.addScaledVector(_ct, Math.min(-vn, 40) * 0.15); }
-    if (b.v.length() > 105) b.v.setLength(105);
+    if (-vn > 1) {   // impulsion RL en plus : vitesse relative x (0.65 -> 0.4), direction centre-voiture -> balle aplatie (y x0.6)
+      _ct.subVectors(b.p, car.p); _ct.y *= 0.6; _ct.normalize();
+      const rs = Math.min(-vn, 60);
+      b.v.addScaledVector(_ct, rs * (0.65 - 0.25 * Math.min(1, rs / 48)));
+    }
+    if (b.v.length() > 120) b.v.setLength(120);
   }
 }
 function stepBall(dt, b = ball, sim = false) {
