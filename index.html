@@ -872,9 +872,22 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   const shot = _s2.subVectors(goal, T).setY(0).normalize();
   const align = _s4.subVectors(T, c.p).setY(0).normalize().dot(shot);
   A.t += dt;
+  // Dieu : compensation de la vitesse de la balle -> on choisit l'angle d'attaque qui envoie VRAIMENT la balle vers la cible
+  if (GODL && ti + 1 < PRED.length) {
+    const bvx = (PRED[ti + 1].x - T.x) * 60, bvz = (PRED[ti + 1].z - T.z) * 60, vc = Math.min(MAXV, Math.max(c.v.length(), 25));
+    let nx = shot.x, nz = shot.z;
+    for (let it = 0; it < 3; it++) {
+      const rel = Math.max(5, vc - (bvx * nx + bvz * nz)), k = 1.12 * rel + 0.15 * Math.min(rel, 40);
+      const db = shot.x * bvx + shot.z * bvz, disc = db * db - (bvx * bvx + bvz * bvz) + k * k;
+      if (disc < 0) break;
+      const lam = db + Math.sqrt(disc); nx = (lam * shot.x - bvx) / k; nz = (lam * shot.z - bvz) / k;
+      const m = Math.hypot(nx, nz) || 1; nx /= m; nz /= m;
+    }
+    if (nx * shot.x + nz * shot.z > 0.3) shot.set(nx, 0, nz);
+  }
   // danger : la balle finit dans notre but -> on dégage vers les côtés / l'avant
-  let danger = false;
-  for (let i = 0; i < PRED.length; i += 3) if (PRED[i].z * own > FL - 1 && Math.abs(PRED[i].x) < GW + 2) { danger = true; break; }
+  let danger = false, dangerI = -1;
+  for (let i = 0; i < PRED.length; i += 3) if (PRED[i].z * own > FL - 1 && Math.abs(PRED[i].x) < GW + 2) { danger = true; dangerI = i; break; }
   const shotTo = danger ? _s4.set(T.x >= 0 ? FW : -FW, 10, T.z - own * 40) : goal;
 
   if (c.surf && A.mode !== 'jump') {
@@ -938,6 +951,10 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     if (align < -0.1) A.setup = true; else if (align > 0.5) A.setup = false;
     const aim = _s3.copy(T).addScaledVector(shot, A.setup && !danger ? -P.setupDist : -clamp(distH * P.offK, BR + 0.6, P.offMax));
     if (danger) { _o1.set(0, 0, own * (FL + 10)); _o2.subVectors(T, _o1).setY(0).normalize(); aim.copy(T).addScaledVector(_o2, -(BR + 0.5)); }
+    // Dieu : trop tard pour intercepter devant -> sprint vers le point d'entrée dans le but (arrêt sur la ligne)
+    if (GODL && danger && ti >= dangerI - 6 && !mates.length) {   // seulement en 1v1 (en équipe, les rôles gèrent mieux)
+      const E = PRED[dangerI]; aim.set(clamp(E.x, -GW + 2, GW - 2), HY, own * (FL - 3)); A.lineSave = true;
+    } else A.lineSave = false;
     let support = false;
     if (kickoff) {
       // kickoff : plein turbo tout droit, salto dans la balle au dernier moment (le plus proche de l'équipe y va)
