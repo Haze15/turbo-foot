@@ -117,6 +117,18 @@
   .stats .learnRow { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
   .stats .learnRow b { font-size: 15px; display: inline; }
   .learnReset { grid-column: 1 / -1; margin-top: 10px; justify-self: start; }
+  .admin { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(5,8,20,.55); }
+  .admin[hidden], #aBody[hidden] { display: none; }
+  .abox { width: min(460px, 92vw); background: var(--navy2, #142046); border-left: 4px solid #ffb21e; padding: 18px 20px; color: #fff; font: 14px system-ui; }
+  .ahead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 18px; }
+  .aclose { background: none; border: 0; color: #fff; font-size: 24px; cursor: pointer; }
+  .abox label { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .abox input[type=number], .abox input[type=password] { padding: 8px; background: #0b1230; border: 1px solid #33406e; color: #fff; font-size: 15px; }
+  .arow { display: flex; gap: 8px; align-items: flex-end; margin: 10px 0; flex-wrap: wrap; }
+  .abox .achk { flex-direction: row; align-items: center; gap: 6px; }
+  .aerr { color: #ff6b6b; min-height: 1em; margin: 6px 0 0; }
+  .anote { opacity: .6; font-size: 12px; margin: 8px 0 0; }
+  #fps { position: fixed; top: 6px; right: 8px; z-index: 40; font: 12px monospace; color: #9fe4ff; background: #000a; padding: 2px 6px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -151,11 +163,11 @@
   <select id="mode" class="hidden"><option value="classic">c</option><option value="heat">h</option><option value="moon">m</option><option value="giant">g</option><option value="crazy">t</option></select>
   <select id="size" class="hidden"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
   <select id="map" class="hidden"><option value="night">n</option><option value="sunset">s</option><option value="neon">x</option><option value="snow">w</option><option value="desert">d</option></select>
-  <select id="boostSel" class="hidden"><option value="fire">f</option><option value="plasma">p</option><option value="toxic">t</option><option value="galaxy">g</option><option value="rainbow">r</option><option value="gold">o</option></select>
+  <select id="boostSel" class="hidden"><option value="fire">f</option><option value="plasma">p</option><option value="toxic">t</option><option value="galaxy">g</option><option value="rainbow">r</option><option value="gold">o</option><option value="ice">i</option><option value="shadow">s</option><option value="sakura">k</option></select>
 
   <button class="go" id="btnMM"><b>Trouver une partie<small>Avec des joueurs en ligne. Des bots jouent en attendant qu'ils arrivent.</small></b></button>
   <div class="alt">
-    <button id="btnHost"><b>Partie privée</b></button><button id="btnBots"><b>Contre des bots</b></button><button id="btnSolo"><b>Entraînement libre</b></button>
+    <button id="btnHost"><b>Partie privée</b></button><button id="btnBots"><b>Contre des bots</b></button><button id="btnSolo"><b>Entraînement libre</b></button><button id="btnSpec"><b>Mode spectateur</b></button>
   </div>
   <div class="field" style="margin-top:16px"><span>Un ami t'a donné un code ?</span>
     <div class="join"><input id="code" maxlength="5" placeholder="ABCDE" aria-label="Code de la partie"><button id="btnJoin"><b>Rejoindre</b></button></div></div>
@@ -192,6 +204,22 @@
 </div>
 <div class="edge"><i></i><i></i></div></div>
 
+<div id="admin" class="admin" hidden>
+  <div class="abox">
+    <div class="ahead"><b>Panneau admin</b><button class="aclose" title="Fermer">×</button></div>
+    <form id="aLogin"><label>Mot de passe<input id="aPass" type="password" autocomplete="off"></label><button class="go"><b>Entrer</b></button><p id="aErr" class="aerr"></p></form>
+    <div id="aBody" hidden>
+      <div class="arow"><label>Crédits<input id="aCred" type="number" value="10000" step="100"></label><button id="aGive"><b>Ajouter</b></button><button id="aSet"><b>Fixer</b></button></div>
+      <div class="arow"><button id="aUnlock"><b>Tout débloquer</b></button><button id="aRelock"><b>Re-verrouiller les achats</b></button></div>
+      <div class="arow"><label class="achk"><input id="aInfBoost" type="checkbox"> Turbo infini</label><label class="achk"><input id="aFps" type="checkbox"> Compteur FPS</label></div>
+      <div class="arow"><label>Vitesse du jeu<input id="aSpeed" type="range" min="0.25" max="2" step="0.25" value="1"></label><span id="aSpeedV">×1</span></div>
+      <div class="arow"><button id="aGoal0"><b>+1 but Bleus</b></button><button id="aGoal1"><b>+1 but Orange</b></button><button id="aTime"><b>+1 min</b></button></div>
+      <div class="arow"><button id="aLearn"><b>Effacer la mémoire des bots</b></button><button id="aStats"><b>Remettre les stats à zéro</b></button></div>
+      <p class="anote">Insert pour ouvrir / fermer.</p>
+    </div>
+  </div>
+</div>
+<div id="fps" hidden></div>
 <div id="hud">
   <div id="score"><div class="team tb"><span>Bleus</span></div><div id="sb"><span>0</span></div><div id="tm"><span>5:00</span></div><div id="so"><span>0</span></div><div class="team to"><span>Orange</span></div></div>
   <div id="modeTag"></div>
@@ -247,16 +275,17 @@ const UP = new V3(0, 1, 0);
 const BOOSTS = {
   fire: [0xff9a2e, 0xffd060, 0xff5a1a], plasma: [0x3da0ff, 0xa8e4ff, 0x2a5cff], toxic: [0x5cff3d, 0xd2ff70, 0x1fae2a],
   galaxy: [0xb04dff, 0xff66e0, 0x6a2bff], rainbow: [0xff4040, 0x40ff80, 0x4080ff], gold: [0xffd34d, 0xfff2b0, 0xffa000],
+  ice: [0x8fe8ff, 0xffffff, 0x3fb6ff], shadow: [0x6a1bff, 0x2a0050, 0x000000], sakura: [0xff8fc8, 0xffe1f0, 0xff4fa0],
 };
 const boostKey = k => BOOSTS[k] ? k : 'fire';
 // Skins (garage) : une chaîne courte "chassis|motif|roues|tête|explosion", partagée en ligne
 const SKIN_OPTS = {
-  frame: [['carbon', 'Carbone'], ['chrome', 'Chrome'], ['gold', 'Or'], ['neon', 'Néon']],
-  pattern: [['plain', 'Uni'], ['bands', 'Bandes'], ['bolt', 'Éclair'], ['check', 'Damier']],
-  wheel: [['classic', 'Rayons'], ['turbine', 'Turbine'], ['star', 'Étoile'], ['glow', 'Lumineuses']],
-  head: [['hair', 'Cheveux'], ['cap', 'Casquette'], ['helmet', 'Casque'], ['mohawk', 'Crête']],
-  goal: [['classic', 'Onde de choc'], ['fireworks', "Feu d'artifice"], ['confetti', 'Confettis'], ['electric', 'Électrique'], ['blackhole', 'Horizon des événements']],
-  body: [['rugby', 'Rugby'], ['racer', 'Course'], ['tank', 'Bélier'], ['hover', 'Hover'], ['throne', 'Trône']],
+  frame: [['carbon', 'Carbone'], ['chrome', 'Chrome'], ['gold', 'Or'], ['neon', 'Néon'], ['camo', 'Camouflage'], ['pearl', 'Nacre'], ['lava', 'Lave']],
+  pattern: [['plain', 'Uni'], ['bands', 'Bandes'], ['bolt', 'Éclair'], ['check', 'Damier'], ['stars', 'Étoiles'], ['flames', 'Flammes'], ['split', 'Bicolore']],
+  wheel: [['classic', 'Rayons'], ['turbine', 'Turbine'], ['star', 'Étoile'], ['glow', 'Lumineuses'], ['blade', 'Lames'], ['target', 'Cible']],
+  head: [['hair', 'Cheveux'], ['cap', 'Casquette'], ['helmet', 'Casque'], ['mohawk', 'Crête'], ['crown', 'Couronne'], ['viking', 'Viking'], ['afro', 'Afro']],
+  goal: [['classic', 'Onde de choc'], ['fireworks', "Feu d'artifice"], ['confetti', 'Confettis'], ['electric', 'Électrique'], ['blackhole', 'Horizon des événements'], ['ice', 'Blizzard'], ['meteor', 'Pluie de météores'], ['disco', 'Disco']],
+  body: [['rugby', 'Rugby'], ['racer', 'Course'], ['tank', 'Bélier'], ['hover', 'Hover'], ['throne', 'Trône'], ['buggy', 'Buggy'], ['jet', 'Jet']],
 };
 const SKIN_KEYS = Object.keys(SKIN_OPTS);
 const parseSkin = str => { const a = String(str || '').split('|'), o = {}; SKIN_KEYS.forEach((k, i) => o[k] = SKIN_OPTS[k].some(x => x[0] === a[i]) ? a[i] : SKIN_OPTS[k][0][0]); return o; };
@@ -314,7 +343,7 @@ const padT = PADS.map(() => 0);   // (hôte) temps avant réapparition
 
 /* ===== État ===== */
 let mode = null, myId = null, myName = 'Joueur', myTeam = 0, myBoost = 'fire';
-let peer = null, hostConn = null, roomCode = '', isPublic = false, useBots = false;
+let peer = null, hostConn = null, roomCode = '', isPublic = false, useBots = false, spectate = false, specIdx = -1;
 const conns = new Map();     // (hôte) connexions
 const remotes = new Map();   // (hôte) autres joueurs + bots
 let ball = { p: new V3(0, 2.3, 0), v: new V3(), hidden: false, last: -1, heatV: 28 };
@@ -565,7 +594,7 @@ const SLOTS = [[-45, -64], [45, -64], [0, -100]];
 function kickoff() {
   if (botsIn() && humanCars().length) { LEARN.vs = humanCars()[0].team; learnPick(); } else LEARN.cur = null;   // pas d'humain (xlockx aux commandes) : bots sans style appris, duel à armes égales   // les bots adverses choisissent le style à essayer pour cet engagement
   ball.p.set(0, BR, 0); ball.v.set(0, 0, 0); ball.hidden = false; ball.last = -1; ball.heatV = 28;
-  const teams = [[{ id: myId }], []];
+  const teams = [spectate ? [] : [{ id: myId }], []];
   remotes.forEach(r => teams[r.team].push(r));
   teams.forEach((arr, team) => arr.forEach((pl, i) => {
     let [x, z] = SLOTS[i % 3]; if (i >= 3) x += 10;
@@ -575,6 +604,7 @@ function kickoff() {
     else { pl.p.set(x, HY, z); pl.v.set(0, 0, 0); const c = conns.get(pl.id); if (c && c.open) c.send({ t: 'ko', x, z }); }
   }));
   for (let i = 0; i < PADS.length; i++) padT[i] = 0;
+  if (spectate) { local.dead = 1e9; local.p.set(0, -100, 0); local.v.set(0, 0, 0); }   // spectateur : pas de joueur sur le terrain
   game.freeze = 3;
 }
 function resetMatch() {
@@ -583,8 +613,8 @@ function resetMatch() {
 }
 /* les bots apprennent des humains (seulement dans les parties avec des bots, sur la machine hôte) */
 const botsIn = () => [...remotes.values()].some(r => r.bot);
-const isHuman = id => (id === local.id && !autopilot) || (remotes.get(id) && !remotes.get(id).bot);
-const humanCars = () => [...(autopilot ? [] : [local]), ...[...remotes.values()].filter(r => !r.bot)];
+const isHuman = id => (id === local.id && !autopilot && !spectate) || (remotes.get(id) && !remotes.get(id).bot);
+const humanCars = () => [...(autopilot || spectate ? [] : [local]), ...[...remotes.values()].filter(r => !r.bot)];
 function learnGoal(scorer, b) {
   if (!botsIn()) return;
   if (LEARN.vs !== undefined && [...remotes.values()].some(r => r.bot && r.team !== LEARN.vs)) learnReward(scorer !== LEARN.vs ? 1 : -1);
@@ -675,13 +705,14 @@ function snapshot() {
 }
 
 /* ===== Bots (simulés par l'hôte) ===== */
-const BOT_NAMES = ['Max', 'Léa', 'Sam', 'Nina', 'Tom', 'Zoé', 'Yanis', 'Inès'];
+const BOT_NAMES = ['Leo', 'Hugo', 'Antoine', 'Julien', 'Nathan', 'Malo'];
+const botName = () => { const used = new Set([...remotes.values()].map(r => r.name)); return BOT_NAMES.find(n => !used.has(n)) || BOT_NAMES[botN % BOT_NAMES.length]; };
 let botN = 0, botLevel = 'pro';
 const alive = c => !(c.dead > 0) && c.p.y > -10;
 const matesOf = (car, team) => { const m = []; if (car !== local && myTeam === team && alive(local)) m.push(local); remotes.forEach(r => { if (r !== car && r.team === team && alive(r)) m.push(r); }); return m; };
 const oppsOf = team => { const m = []; if (myTeam !== team && alive(local)) m.push(local); remotes.forEach(r => { if (r.team !== team && alive(r)) m.push(r); }); return m; };
 function makeBot(team) {
-  const b = Object.assign(newCar(), { ai: { jc: 0, mode: 'ground', t: 0, kind: '' }, aiP: botLevel === 'god' ? GOD() : botLevel === 'legend' ? { ...AIP } : personalize(AIP), id: 'bot' + (++botN), name: 'Bot ' + BOT_NAMES[botN % BOT_NAMES.length], team, bot: true, bs: Object.keys(BOOSTS)[botN % 6], sk: randomSkin(), bjc: 0, bt: 0, bflip: 0 });
+  const b = Object.assign(newCar(), { ai: { jc: 0, mode: 'ground', t: 0, kind: '' }, aiP: botLevel === 'god' ? GOD() : botLevel === 'legend' ? { ...AIP } : personalize(AIP), id: 'bot' + (++botN), name: botName(), team, bot: true, bs: Object.keys(BOOSTS)[botN % 6], sk: randomSkin(), bjc: 0, bt: 0, bflip: 0 });
   placeCar(b, (Math.random() - 0.5) * 30, team ? 110 : -110);
   return b;
 }
@@ -1318,6 +1349,7 @@ addEventListener('keydown', e => {
   if (/^Digit[1-4]$/.test(e.code) && !e.repeat) sendChat(+e.code[5] - 1);
   if (e.code === 'Space' && !e.repeat) jc++;
   if (e.code === 'KeyC' && !e.repeat) ballCam = !ballCam;
+  if (spectate && (e.code === 'ArrowRight' || e.code === 'ArrowLeft') && !e.repeat) { const n = [...remotes.values()].filter(r => !(r.dead > 0)).length; specIdx = ((specIdx + 1 + (e.code === 'ArrowRight' ? 1 : -1)) % (n + 1) + n + 1) % (n + 1) - 1; showToast(specIdx < 0 ? 'Vue télé' : 'Caméra : ' + [...remotes.values()].filter(r => !(r.dead > 0))[specIdx].name); }
   if (e.code === 'KeyM' && !e.repeat && master) master.gain.value = master.gain.value ? 0 : 0.5;
   if (e.code === 'KeyG' && !e.repeat) setQuality(!hiQ);
   if (e.code === 'KeyR' && mode === 'host' && game.over) resetMatch();
@@ -1385,7 +1417,7 @@ const fin = a => Array.isArray(a) && a.every(Number.isFinite);
 const wait = (p, ev) => new Promise(r => p.once(ev, r));
 
 function startHost(hostPeer) {
-  mode = 'host'; myId = 'host'; myTeam = 0; local.id = myId;
+  mode = 'host'; myId = 'host'; myTeam = spectate ? 2 : 0; local.id = myId;
   remotes.clear(); fillBots(); resetMatch();
   if (hostPeer) setupHostPeer(hostPeer);
   enterGame();
@@ -1969,7 +2001,37 @@ function explosion(kind, team, at) {
     });
   }
 }
+function explosion2(kind, team, at) {
+  const P = at.clone();
+  if (kind === 'ice') {   // blizzard : éclats de glace, anneau de givre, neige qui retombe
+    for (let i = 0; i < 500; i++) emit(P, _t2.randomDirection().multiplyScalar(12 + Math.random() * 30), [0xffffff, 0x9fe8ff, 0x5fc8ff][i % 3], 1.8, 3);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.25, 8, 64), new THREE.MeshBasicMaterial({ color: 0xbff4ff, transparent: true, toneMapped: false })); ring.position.copy(P); ring.rotation.x = Math.PI / 2; noOutline(ring); scene.add(ring);
+    let t = 0;
+    fxList.push(dt => { t += dt; ring.scale.setScalar(1 + t * 40); ring.material.opacity = Math.max(0, 1 - t / 1.2);
+      for (let i = 0; i < 12; i++) emit(_t3.set(P.x + (Math.random() - 0.5) * 60, P.y + 30, P.z + (Math.random() - 0.5) * 40), _t2.set(0, -6, 0), 0xffffff, 3, 2);
+      if (t > 1.6) { scene.remove(ring); ring.geometry.dispose(); return false; } return true; });
+  } else if (kind === 'meteor') {   // météores qui tombent du ciel et s'écrasent devant le but
+    let t = 0, n = 0; const rocks = [];
+    fxList.push(dt => { t += dt;
+      while (n < 8 && t > n * 0.18) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2 + Math.random()), toonMat({ color: 0x3a2418, emissive: 0xff5a10, emissiveIntensity: 0.8 })); const tgt = P.clone().add(_t3.set((Math.random() - 0.5) * 40, 0, (Math.random() - 0.5) * 20)); tgt.y = 1; m.position.copy(tgt).add(_t3.set(-30, 70, -20)); scene.add(m); rocks.push({ m, tgt, v: tgt.clone().sub(m.position).normalize().multiplyScalar(70) }); n++; }
+      for (const r of rocks) { if (!r.m.parent) continue; r.m.position.addScaledVector(r.v, dt); r.m.rotation.x += dt * 6;
+        emit(r.m.position, _t2.set(0, 2, 0), Math.random() < 0.5 ? 0xff7a10 : 0xffd060, 0.6, 3);
+        if (r.m.position.y <= r.tgt.y + 0.5) { for (let i = 0; i < 160; i++) emit(r.tgt, _t2.randomDirection().multiplyScalar(10 + Math.random() * 20).setY(Math.random() * 25), i % 2 ? 0xff7a10 : 0x4a3020, 1.4, 4); scene.remove(r.m); r.m.geometry.dispose(); shakeT = Math.max(shakeT, 0.5); } }
+      return n < 8 || rocks.some(r => r.m.parent); });
+  } else if (kind === 'disco') {   // boule à facettes et faisceaux de couleur
+    const grp = new THREE.Group(); grp.position.copy(P); grp.position.y = Math.max(P.y, 10) + 6; scene.add(grp);
+    grp.add(new THREE.Mesh(new THREE.IcosahedronGeometry(2.2, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.05, flatShading: true })));
+    const beams = [];
+    for (let i = 0; i < 10; i++) { const b = new THREE.Mesh(new THREE.ConeGeometry(2.2, 40, 16, 1, true), new THREE.MeshBasicMaterial({ color: RAINBOW[i % RAINBOW.length], transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); b.geometry.translate(0, -20, 0); grp.add(b); beams.push(b); }
+    noOutline(grp); let t = 0;
+    fxList.push(dt => { t += dt; grp.rotation.y += dt * 2;
+      beams.forEach((b, i) => { b.rotation.set(0.6 + Math.sin(t * 2 + i) * 0.4, i * 0.63, 0); b.material.opacity = 0.25 * Math.min(1, (2.6 - t) * 2); });
+      if (Math.random() < 0.5) emit(grp.position, _t2.randomDirection().multiplyScalar(20), RAINBOW[(Math.random() * 6) | 0], 1, 3);
+      if (t > 2.6) { scene.remove(grp); grp.traverse(o => o.geometry && o.geometry.dispose()); return false; } return true; });
+  }
+}
 function goalFx(team, kind = 'classic') {
+  explosion2(kind, team, lastBallVis);
   explosion(kind, team, lastBallVis);
   if (kind === 'classic') for (let i = 0; i < 400; i++) emit(lastBallVis, _t3.randomDirection().multiplyScalar(15 + Math.random() * 35), i % 3 ? TEAM_COL[team] : 0xffffff, 1.6, 4);
   if (kind === 'classic' || kind === 'electric') { shock.position.copy(lastBallVis); shock.rotation.set(0, 0, 0); shock.material.color.setHex(kind === 'electric' ? 0x9fe4ff : TEAM_COL[team]); shock.visible = true; shockT = 0; }
@@ -1997,6 +2059,10 @@ function wheelTex(t, style) {
       g.fillStyle = '#ffffffcc'; g.beginPath();
       for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 46 : 112; g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); }
       g.fill();
+    } else if (style === 'blade') {
+      g.fillStyle = '#ffffffbb'; for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; g.beginPath(); g.moveTo(128, 128); g.arc(128, 128, 118, a, a + 0.45); g.closePath(); g.fill(); }
+    } else if (style === 'target') {
+      for (let r = 118, k = 0; r > 20; r -= 22, k++) { g.fillStyle = k % 2 ? c : '#ffffff'; g.beginPath(); g.arc(128, 128, r, 0, Math.PI * 2); g.fill(); }
     } else {
       g.strokeStyle = c; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 112, 0, Math.PI * 2); g.stroke();
       g.lineWidth = 4; g.beginPath(); g.arc(128, 128, 70, 0, Math.PI * 2); g.stroke();
@@ -2014,6 +2080,9 @@ function jerseyTex(t, pattern) {
     if (pattern === 'bands') { for (let y = 40; y < 256; y += 70) g.fillRect(0, y, 256, 18); }
     else if (pattern === 'bolt') { g.beginPath(); [[150, 0], [90, 120], [140, 120], [100, 256], [190, 100], [140, 100], [180, 0]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.fill(); }
     else if (pattern === 'check') { for (let y = 0; y < 256; y += 32) for (let x = (y / 32) % 2 * 32; x < 256; x += 64) g.fillRect(x, y, 32, 32); }
+    else if (pattern === 'stars') { for (let k = 0; k < 14; k++) { const cx = (k * 73) % 256, cy = (k * 137) % 256, r = 10 + (k % 3) * 6; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.fill(); } }
+    else if (pattern === 'flames') { g.fillStyle = '#ffb21e'; g.beginPath(); g.moveTo(0, 256); for (let x = 0; x <= 256; x += 32) g.quadraticCurveTo(x + 8, 150 - (x / 32 % 2) * 60, x + 16, 256 - 40); g.lineTo(256, 256); g.fill(); g.fillStyle = '#ff4a10'; g.fillRect(0, 230, 256, 26); }
+    else if (pattern === 'split') { g.fillStyle = '#10131f'; g.fillRect(128, 0, 128, 256); g.fillStyle = '#ffffffd9'; g.fillRect(122, 0, 12, 256); }
   });
 }
 const SKIN = [0xf1c27d, 0xc68642, 0x8d5524, 0xe0ac69, 0xffdbac];
@@ -2024,8 +2093,8 @@ function makeCarMesh(team, id, bs, sk) {
   const col = TEAM_COL[team], h = hashId(id);
   const root = new THREE.Group(), model = new THREE.Group(); model.position.y = -0.35; root.add(model);
   const mJersey = toonMat({ color: col, roughness: 0.55, metalness: 0.05 });
-  const FR = { carbon: [0x15192a, 0], chrome: [0xd8dee9, 0], gold: [0xd9a520, 0], neon: [0x10131f, 0.9] }[SK.frame];
-  const mCarbon = toonMat({ color: FR[0], emissive: FR[1] ? col : 0x000000, emissiveIntensity: FR[1] });
+  const FR = { carbon: [0x15192a, 0], chrome: [0xd8dee9, 0], gold: [0xd9a520, 0], neon: [0x10131f, 0.9], camo: [0x4b5a2a, 0], pearl: [0xf3eee6, 0], lava: [0x2a0805, 0.9, 0xff4a10] }[SK.frame];
+  const mCarbon = toonMat({ color: FR[0], emissive: FR[1] ? (FR[2] || col) : 0x000000, emissiveIntensity: FR[1] });
   const mMetal = toonMat({ color: 0xc8d0de, metalness: 1, roughness: 0.18 });
   const mTire = toonMat({ color: 0x0d0d0f, roughness: 0.85 });
   const mSkin = toonMat({ color: SKIN[h % SKIN.length], roughness: 0.65 });
@@ -2075,6 +2144,26 @@ function makeCarMesh(team, id, bs, sk) {
     add(model, new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshBasicMaterial({ color: 0xff3355 }), 0, 1.0, -0.77);
     add(model, new RoundedBoxGeometry(1.15, 0.2, 0.95, 3, 0.08), toonMat({ color: 0xb01530 }), 0, -0.33, -0.25);
   }
+  if (B === 'buggy') {   // buggy : arceau de sécurité, pneus avant à crampons, phares
+    [-1, 1].forEach(sd => {
+      add(model, new THREE.CylinderGeometry(0.05, 0.05, 1.7, 8), mMetal, sd * 0.62, 0.35, -0.55, 0.25);
+      const fw = new THREE.Group(); fw.position.set(sd * 0.85, -0.85, 1.35); model.add(fw); wheels.push(fw);
+      add(fw, new THREE.CylinderGeometry(0.38, 0.38, 0.34, 18), mTire, 0, 0, 0, 0, 0, Math.PI / 2);
+      for (let k = 0; k < 9; k++) { const a = k * Math.PI * 2 / 9; add(fw, new THREE.BoxGeometry(0.36, 0.08, 0.1), mTire, 0, Math.cos(a) * 0.38, Math.sin(a) * 0.38, a); }
+      add(model, new THREE.SphereGeometry(0.09, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff2b0 }), sd * 0.4, -0.45, 1.6);
+    });
+    add(model, new THREE.TorusGeometry(0.62, 0.05, 8, 24, Math.PI), mMetal, 0, 0.35, -0.75);
+    add(model, new THREE.BoxGeometry(1.5, 0.12, 0.7), mJersey, 0, -0.6, 1.45, -0.2);
+  } else if (B === 'jet') {   // jet : ailes en flèche, dérive et deux réacteurs lumineux
+    [-1, 1].forEach(sd => {
+      const wing = add(model, new THREE.BoxGeometry(1.4, 0.06, 0.8), mJersey, sd * 1.25, -0.45, -0.5, 0, sd * 0.45, sd * 0.12);
+      add(wing, new THREE.BoxGeometry(0.12, 0.08, 0.82), mGlow, sd * 0.66, 0, 0);
+      add(model, new THREE.CylinderGeometry(0.16, 0.2, 0.8, 16), mMetal, sd * 0.6, -0.55, -1.15, Math.PI / 2);
+      add(model, new THREE.CircleGeometry(0.15, 16), new THREE.MeshBasicMaterial({ color: BC[0], toneMapped: false }), sd * 0.6, -0.55, -1.56, 0, Math.PI);
+    });
+    add(model, new THREE.BoxGeometry(0.06, 0.7, 0.6), mJersey, 0, 0.25, -1.15, -0.3);
+    add(model, new THREE.ConeGeometry(0.4, 0.9, 4), mCarbon, 0, -0.7, 1.7, Math.PI / 2, Math.PI / 4);
+  }
   add(model, new THREE.BoxGeometry(1.2, 0.04, 2.0), mGlow, 0, -0.81, 0.25);
   [-1, 1].forEach(sd => {
     if (B === 'rugby' || B === 'tank' || B === 'throne') {
@@ -2111,6 +2200,18 @@ function makeCarMesh(team, id, bs, sk) {
   } else if (SK.head === 'cap') {
     const cap = add(model, new THREE.SphereGeometry(0.28, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), mJersey, 0, 1.02, -0.13); cap.rotation.x = -0.15;
     add(model, new THREE.CylinderGeometry(0.22, 0.24, 0.03, 24, 1, false, -Math.PI / 2, Math.PI), mJersey, 0, 1.04, 0.1, 0.1);
+  } else if (SK.head === 'crown') {   // couronne dorée à pierres
+    const gold = toonMat({ color: 0xe8c040, metalness: 0.6, roughness: 0.3 });
+    add(model, new THREE.SphereGeometry(0.272, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), mHair, 0, 1.0, -0.15).rotation.x = -0.3;
+    add(model, new THREE.CylinderGeometry(0.26, 0.24, 0.14, 24, 1, true), gold, 0, 1.2, -0.12);
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; add(model, new THREE.ConeGeometry(0.06, 0.16, 6), gold, Math.cos(a) * 0.25, 1.33, -0.12 + Math.sin(a) * 0.25); add(model, new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: [0xff3355, 0x33aaff, 0x33ff88][k % 3] }), Math.cos(a) * 0.26, 1.2, -0.12 + Math.sin(a) * 0.26); }
+  } else if (SK.head === 'viking') {   // casque viking à cornes
+    add(model, new THREE.SphereGeometry(0.3, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.55), toonMat({ color: 0x9aa3ad, metalness: 0.8, roughness: 0.3 }), 0, 1.0, -0.12);
+    add(model, new THREE.TorusGeometry(0.29, 0.04, 8, 32), toonMat({ color: 0x8a5a2b }), 0, 1.03, -0.12, Math.PI / 2);
+    [-1, 1].forEach(sd => { const horn = add(model, new THREE.ConeGeometry(0.07, 0.42, 10), toonMat({ color: 0xf2e6c8 }), sd * 0.36, 1.2, -0.12, 0, 0, -sd * 0.9); horn.position.y += 0.05; });
+  } else if (SK.head === 'afro') {
+    add(model, new THREE.SphereGeometry(0.42, 24, 18), mHair, 0, 1.1, -0.18);
+    add(model, new THREE.TorusGeometry(0.3, 0.045, 8, 32), mJersey, 0, 1.02, -0.1, Math.PI / 2 - 0.3);
   } else {   // casque de sport avec visière
     add(model, new THREE.SphereGeometry(0.31, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), mWhite, 0, 0.98, -0.12);
     add(model, new THREE.BoxGeometry(0.06, 0.04, 0.6), mJersey, 0, 1.28, -0.12);
@@ -2244,9 +2345,16 @@ function render(dt) {
   if (mode) updateBallMarkers(rf ? rf.b : vBall, rf ? rf.h : hidden); else ballMark.visible = false;
 
   // caméra
-  const me = local, myMesh = meshes.get(myId);
+  const specCars = spectate ? [...remotes.values()].filter(r => !(r.dead > 0)) : null;
+  if (spectate && specIdx >= (specCars.length || 1)) specIdx = -1;
+  const specTgt = spectate && specIdx >= 0 ? specCars[specIdx] : null;
+  const me = specTgt || local, myMesh = meshes.get(specTgt ? specTgt.id : myId);
   const mp = myMesh ? myMesh.root.position : me.p;
-  if (mode) {
+  if (mode && spectate && !specTgt && !rf) {   // vue télé : depuis la tribune, suit la balle
+    _cam.set(clamp(vBall.x * 0.35, -40, 40) - 150, 62, clamp(vBall.z * 0.8, -90, 90));
+    camPos.lerp(_cam, 1 - Math.exp(-3 * dt)); camLook.lerp(_t1.set(vBall.x * 0.8, Math.min(vBall.y, 20) * 0.5, vBall.z), 1 - Math.exp(-5 * dt));
+    camera.position.copy(camPos); camera.lookAt(camLook); camera.fov += (48 - camera.fov) * (1 - Math.exp(-3 * dt)); camera.updateProjectionMatrix();
+  } else if (mode) {
     if (ballCam && !hidden) { _t1.subVectors(mp, vBall); _t1.y = 0; }
     else { _t1.set(0, 0, -1).applyQuaternion(me.q); _t1.y = 0; if (_t1.lengthSq() < 0.05) _t1.set(-me.v.x, 0, -me.v.z); }
     if (_t1.lengthSq() > 0.01) { _t1.normalize(); camDir.lerp(_t1, 1 - Math.exp(-6 * dt)).normalize(); }
@@ -2392,7 +2500,8 @@ let acc = 0, last = performance.now(), tick = 0, lastStepT = 0;
 const DT = 1 / 60;
 setInterval(() => {
   if (!mode) return;
-  const now = performance.now(); acc += Math.min(0.25, (now - last) / 1000); last = now;
+  const now = performance.now(); acc += Math.min(0.25, (now - last) / 1000) * (mode === 'host' && !conns.size ? gameSpeed : 1); last = now;   // vitesse du jeu (admin), seulement hors ligne
+  if (infBoost) local.boost = 100;
   while (acc >= DT) {
     const bpN = mode === 'host' ? ball.p : cball.p, bvN = mode === 'host' ? ball.v : cball.v;
     const inp = autopilot ? superInput(local, myTeam, bpN, bvN, DT, mode === 'host' ? matesOf(local, myTeam) : snapOthers.filter(o => o.team === myTeam && o.p.y > -10), mode === 'host' ? oppsOf(myTeam) : snapOthers.filter(o => o.team !== myTeam && o.p.y > -10)) : getInput();
@@ -2420,7 +2529,10 @@ setInterval(() => {
   }
 }, 8);
 let lastR = performance.now();
-function frame(now) { const dt = Math.min(0.1, (now - lastR) / 1000); lastR = now; render(dt); requestAnimationFrame(frame); }
+let fpsAcc = 0, fpsN = 0;
+function frame(now) { const dt = Math.min(0.1, (now - lastR) / 1000); lastR = now; render(dt);
+  if (fpsOn) { fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' FPS'; fpsAcc = fpsN = 0; } }
+  requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 
 /* ===== Menu ===== */
@@ -2446,12 +2558,12 @@ $('btnMM').onclick = once(async () => { readMenu(); await findMatch(); });
 // ===== Portefeuille : crédits, objets possédés, statistiques (sauvegardés dans le navigateur) =====
 const CAT_LABELS = { body: 'Kart', frame: 'Châssis', pattern: 'Maillot', wheel: 'Roues', head: 'Tête', boost: 'Turbo', goal: 'Explosion de but' };
 const CATS = ['body', 'frame', 'pattern', 'wheel', 'head', 'boost', 'goal'];
-const BOOST_NAMES = { fire: 'Feu', plasma: 'Plasma', toxic: 'Toxique', galaxy: 'Galaxie', rainbow: 'Arc-en-ciel', gold: 'Or' };
+const BOOST_NAMES = { fire: 'Feu', plasma: 'Plasma', toxic: 'Toxique', galaxy: 'Galaxie', rainbow: 'Arc-en-ciel', gold: 'Or', ice: 'Glace', shadow: 'Ombre', sakura: 'Sakura' };
 const optionsOf = cat => cat === 'boost' ? Object.keys(BOOST_NAMES).map(k => [k, BOOST_NAMES[k]]) : SKIN_OPTS[cat];
 const PRICE = {
-  body: { racer: 1200, tank: 1500, hover: 2500, throne: 3000 }, frame: { chrome: 300, gold: 800, neon: 600 },
-  pattern: { bands: 150, bolt: 300, check: 250 }, wheel: { turbine: 350, star: 400, glow: 600 }, head: { cap: 150, helmet: 250, mohawk: 400 },
-  boost: { toxic: 300, galaxy: 600, rainbow: 900, gold: 1200 }, goal: { fireworks: 500, confetti: 400, electric: 700, blackhole: 2000 },
+  body: { racer: 1200, tank: 1500, hover: 2500, throne: 3000, buggy: 1800, jet: 3500 }, frame: { chrome: 300, gold: 800, neon: 600, camo: 350, pearl: 500, lava: 900 },
+  pattern: { bands: 150, bolt: 300, check: 250, stars: 300, flames: 450, split: 200 }, wheel: { turbine: 350, star: 400, glow: 600, blade: 500, target: 300 }, head: { cap: 150, helmet: 250, mohawk: 400, crown: 1500, viking: 700, afro: 350 },
+  boost: { toxic: 300, galaxy: 600, rainbow: 900, gold: 1200, ice: 700, shadow: 1000, sakura: 800 }, goal: { fireworks: 500, confetti: 400, electric: 700, blackhole: 2000, ice: 900, meteor: 1600, disco: 1200 },
 };
 const priceOf = (cat, v) => (PRICE[cat] || {})[v] || 0;
 let wallet = null;
@@ -2582,6 +2694,35 @@ function buildStats() {
   const r = document.createElement('button'); r.className = 'learnReset'; r.textContent = 'Effacer leur mémoire';
   r.onclick = () => { resetLearn(); buildStats(); }; box.appendChild(r);
 }
+/* ===== Panneau admin (touche Insert) =====
+   Le mot de passe n'est pas écrit en clair : on compare son empreinte SHA-256. Tout reste local (ton navigateur). */
+const ADMIN_HASH = 'a3a398e36211dcf57b50aca7baddbbe5b4d7bdab7a13dc69abbc18fa0bdd1c4d';
+let adminOk = sessionStorage.getItem('tf-admin') === '1', infBoost = false, gameSpeed = 1, fpsOn = false;
+const sha256 = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+function toggleAdmin(open = $('admin').hidden) {
+  $('admin').hidden = !open;
+  if (open) { $('aLogin').hidden = adminOk; $('aBody').hidden = !adminOk; (adminOk ? $('aCred') : $('aPass')).focus(); }
+}
+addEventListener('keydown', e => { if (e.code === 'Insert') { e.preventDefault(); toggleAdmin(); } }, true);
+$('admin').querySelector('.aclose').onclick = () => toggleAdmin(false);
+$('aLogin').onsubmit = async e => {
+  e.preventDefault();
+  if (await sha256($('aPass').value) === ADMIN_HASH) { adminOk = true; sessionStorage.setItem('tf-admin', '1'); $('aPass').value = ''; toggleAdmin(true); }
+  else { $('aErr').textContent = 'Mot de passe incorrect.'; $('aPass').select(); }
+};
+const aDo = (id, f) => { $(id).onclick = () => { if (adminOk) f(); }; };
+aDo('aGive', () => { const n = Math.round(+$('aCred').value || 0); wallet.cr = Math.max(0, wallet.cr + n); saveWallet(); showToast((n >= 0 ? '+' : '') + n + ' crédits'); });
+aDo('aSet', () => { wallet.cr = Math.max(0, Math.round(+$('aCred').value || 0)); saveWallet(); showToast('Crédits : ' + wallet.cr); });
+aDo('aUnlock', () => { CATS.forEach(c => optionsOf(c).forEach(([v]) => { if (!owns(c, v)) wallet.owned.push(c + ':' + v); })); saveWallet(); showToast('Tous les cosmétiques sont débloqués'); });
+aDo('aRelock', () => { wallet.owned = []; saveWallet(); showToast('Achats re-verrouillés'); });
+$('aInfBoost').onchange = () => { infBoost = adminOk && $('aInfBoost').checked; };
+$('aFps').onchange = () => { fpsOn = adminOk && $('aFps').checked; $('fps').hidden = !fpsOn; };
+$('aSpeed').oninput = () => { if (!adminOk) return; gameSpeed = +$('aSpeed').value; $('aSpeedV').textContent = '×' + gameSpeed; };
+aDo('aGoal0', () => { if (mode === 'host') { game.score[0]++; showToast('+1 but Bleus'); } });
+aDo('aGoal1', () => { if (mode === 'host') { game.score[1]++; showToast('+1 but Orange'); } });
+aDo('aTime', () => { if (mode === 'host') { game.time += 60; showToast('+1 minute'); } });
+aDo('aLearn', () => { resetLearn(); showToast('Mémoire des bots effacée'); });
+aDo('aStats', () => { wallet.stats = { m: 0, w: 0, g: 0, earned: 0 }; saveWallet(); showToast('Statistiques remises à zéro'); });
 $('btnResume').onclick = () => togglePause();
 $('btnQuit').onclick = () => { location.href = location.pathname; };
 $('name').addEventListener('input', updateTopbar);
@@ -2597,6 +2738,7 @@ document.querySelectorAll('.chips[data-for]').forEach(g => {
 });
 $('btnHost').onclick = once(async () => { readMenu(); useBots = true; isPublic = false; startHost(null); createPrivatePeer(); $('roomInfo').textContent = 'Connexion au serveur…'; });
 $('btnBots').onclick = once(async () => { readMenu(); useBots = true; startHost(null); $('roomInfo').textContent = 'Contre des bots'; });
+$('btnSpec').onclick = once(async () => { readMenu(); useBots = true; spectate = true; startHost(null); $('boost').style.display = 'none'; $('keys').textContent = '← → changer de caméra (vue télé ou un joueur), Échap pour quitter'; $('roomInfo').textContent = 'Spectateur'; showToast('Spectateur : ← → pour changer de caméra'); });
 $('btnSolo').onclick = once(async () => { readMenu(); useBots = false; teamSize = 1; startHost(null); $('roomInfo').textContent = 'Entraînement libre'; });
 $('btnJoin').onclick = once(async () => { readMenu(); await joinByCode($('code').value); });
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); });
