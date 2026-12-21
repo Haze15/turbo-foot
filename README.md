@@ -42,6 +42,25 @@ Rouler sur les murs et le plafond, double saut, saltos, vrilles, aériens, air d
 - **Pros** : IA complète, chaque bot a sa personnalité et change de style pendant le match (flicks avant, diagonaux ou musty, speed-flip ou kickoff droit, air dribble ou frappe directe).
 - **Légendes** : les meilleurs réglages trouvés par un tournoi automatique de milliers de matchs IA contre IA.
 
+## Garage
+
+Bouton « Garage » dans le menu : châssis (carbone, chrome, or, néon), motif du maillot, roues, tête (cheveux, casquette, casque, crête) et explosion de but (onde de choc, feu d'artifice, confettis, électrique, **Horizon des événements**). Tout est sauvegardé et visible par les autres joueurs.
+
+## Manette
+
+| Action | PlayStation | Xbox | Clavier |
+|---|---|---|---|
+| Avancer, reculer | R2, L2 | RT, LT | Z, S |
+| Sauter, salto | Croix | A | Espace |
+| Turbo | Rond | B | Shift |
+| Air roll libre | Carré | X | Ctrl |
+| Vrille | L1, R1 | LB, RB | A, E |
+| Caméra balle | Triangle | Y | C |
+| Regarder autour, derrière | Stick droit, R3 | Stick droit, RS | V |
+| Messages rapides | Croix directionnelle | Croix directionnelle | 1 à 4 |
+| Tableau des joueurs | Share | View | Tab |
+| Menu | Options | Menu | Échap |
+
 ## Jouer avec tes potes
 
 1. Ouvre le lien, mets ton pseudo, clique sur **Créer une partie en ligne**.
