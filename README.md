@@ -44,7 +44,9 @@ Rouler sur les murs et le plafond, double saut, saltos, vrilles, aériens, air d
 
 ## Garage
 
-Bouton « Garage » dans le menu : châssis (carbone, chrome, or, néon), motif du maillot, roues, tête (cheveux, casquette, casque, crête) et explosion de but (onde de choc, feu d'artifice, confettis, électrique, **Horizon des événements**). Tout est sauvegardé et visible par les autres joueurs.
+Bouton « Garage » dans le menu, une catégorie par onglet avec un aperçu 3D de chaque objet : **peinture du kart** (14 couleurs, gratuites), kart (rugby, course, bélier, hover, trône, buggy, jet), châssis, maillot, roues, tête, turbo et explosion de but (onde de choc, feu d'artifice, confettis, électrique, **Horizon des événements**, blizzard, pluie de météores, disco). Le maillot reste aux couleurs de l'équipe pour qu'on reconnaisse les camps. Tout est sauvegardé et visible par les autres joueurs. Les objets payants s'achètent dans la boutique avec les crédits gagnés en match.
+
+Les menus se pilotent aussi à la manette : croix ou stick pour se déplacer, A pour choisir, B pour revenir, LB / RB pour changer d'onglet.
 
 ## Manette
 
