@@ -22,7 +22,22 @@
   .edge i{position:absolute;inset:0}
   .edge i:first-child{background:var(--blue);clip-path:polygon(calc(100% - 16px) 0,calc(100% - 8px) 0,calc(86% - 8px) 100%,calc(86% - 16px) 100%)}
   .edge i:last-child{background:var(--orange);clip-path:polygon(calc(100% - 6px) 0,100% 0,86% 100%,calc(86% - 6px) 100%)}
-  .logo{display:block;width:100%;max-width:400px;margin:0 0 18px -6px}
+  /* logo : emblème (roue + ballon) et mot-symbole dessiné en CSS avec la police du jeu */
+  .brand{display:flex;align-items:center;gap:14px;margin:0 0 18px -4px}
+  .brand .emb{width:92px;height:92px;flex:none;filter:drop-shadow(0 6px 0 rgba(0,0,0,.35));animation:spin 14s linear infinite}
+  .brand .wm{display:flex;flex-wrap:wrap;align-items:baseline;transform:skewX(-10deg);line-height:.82}
+  .brand .w1,.brand .w2{font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:74px;letter-spacing:-.01em;-webkit-text-stroke:2px #0b1020;paint-order:stroke fill;
+    text-shadow:1px 1px 0 #0b1020,2px 2px 0 #0b1020,3px 3px 0 #0b1020,4px 4px 0 #0b1020,5px 5px 0 #0b1020,7px 8px 0 rgba(0,0,0,.3)}
+  .brand .w1{color:var(--blue)}
+  .brand .w2{color:var(--orange)}
+  .brand .tag{flex-basis:100%;font-family:Barlow;font-style:normal;font-weight:600;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-top:10px;transform:skewX(10deg)}
+  .brand.big{flex-direction:column;gap:18px;margin:0}
+  .brand.big .emb{width:150px;height:150px}
+  .brand.big .wm{justify-content:center}
+  .brand.big .w1,.brand.big .w2{font-size:clamp(70px,11vw,150px);-webkit-text-stroke-width:3px}
+  .brand.big .tag{text-align:center;font-size:16px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.brand .emb{animation:none}}
   .field{margin:0 0 14px}
   .field>span{display:block;font-weight:600;font-size:14px;color:var(--muted);margin-bottom:6px}
   #menu input[type=text],#menu input:not([type]){width:100%;max-width:330px;padding:10px 12px;background:var(--navy2);border:0;border-bottom:3px solid var(--line);font-size:18px;font-weight:600}
@@ -109,7 +124,7 @@
   #start{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;background:radial-gradient(ellipse at 50% 50%,rgba(19,34,77,.25),rgba(6,10,26,.85) 80%)}
   #start[hidden]{display:none}
   body:has(#start:not([hidden])) #menu,body:has(#start:not([hidden])) #topbar{visibility:hidden}
-  .slogo{width:min(760px,86vw);filter:drop-shadow(0 10px 0 rgba(0,0,0,.35));animation:sIn .9s cubic-bezier(.2,.9,.3,1)}
+  #start .brand{animation:sIn .9s cubic-bezier(.2,.9,.3,1)}
   .press{margin:26px 0 0;font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:30px;letter-spacing:.04em;background:var(--chalk);color:var(--navy);padding:6px 26px;transform:skewX(-10deg);animation:pulse 1.6s ease-in-out infinite}
   .credit{position:absolute;bottom:16px;font-family:Barlow;font-size:13px;color:var(--muted)}
   @keyframes pulse{50%{opacity:.45}}
@@ -151,6 +166,14 @@
   #chat{position:absolute;right:24px;top:24px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-family:Barlow;font-weight:600;font-size:16px}
   .chatline{background:rgba(19,34,77,.9);padding:5px 12px;transform:skewX(-10deg)}
   .chatline b{margin-right:4px}
+  .chatline.big{font-size:22px;background:var(--chalk);color:var(--navy)}
+  #qc{position:absolute;left:24px;bottom:120px;min-width:220px;background:rgba(19,34,77,.94);border-left:5px solid var(--boost);padding:8px 12px;font-family:"Barlow Condensed";font-weight:700;font-size:19px;display:flex;flex-direction:column;gap:3px}
+  #qc[hidden]{display:none}
+  #qc>b{font-size:14px;color:var(--boost);letter-spacing:.06em;text-transform:uppercase}
+  #qc kbd{margin-right:6px}
+  #mic{position:absolute;right:170px;bottom:40px;font-size:26px;background:rgba(19,34,77,.9);padding:4px 10px;border-radius:20px}
+  #mic[hidden]{display:none}
+  #talk{position:absolute;left:24px;bottom:170px;font-family:"Barlow Condensed";font-weight:700;font-size:18px;color:var(--boost);text-shadow:0 2px 0 rgba(0,0,0,.5)}
   #pause{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,18,44,.72);pointer-events:auto;z-index:20}
   .pbox{background:var(--navy);padding:26px 32px;max-width:560px;width:92vw;border-left:8px solid var(--orange);box-shadow:-8px 0 0 var(--blue)}
   .pbox h2{margin:0;font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:48px}
@@ -181,7 +204,7 @@
 </head>
 <body>
 <div id="start" role="button" tabindex="0" aria-label="Commencer">
-  <img class="slogo" src="logo.svg" alt="Disballed">
+  <div class="brand big" role="img" aria-label="Disballed"><svg class="emb" viewBox="-80 -80 160 160" aria-hidden="true"><defs><linearGradient id="rimG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d8bff"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient><radialGradient id="ballG" cx="0.38" cy="0.35" r="0.7"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c9d2e3"/></radialGradient></defs><circle r="76" fill="#0b1020"/><circle r="70" fill="none" stroke="#151a2b" stroke-width="14"/><circle r="70" fill="none" stroke="url(#rimG)" stroke-width="6"/><circle r="58" fill="none" stroke="#c8d0de" stroke-width="3"/><g stroke="#c8d0de" stroke-width="2.5" opacity=".75"><line x1="0" y1="-58" x2="0" y2="58"/><line x1="-58" y1="0" x2="58" y2="0"/><line x1="-41" y1="-41" x2="41" y2="41"/><line x1="-41" y1="41" x2="41" y2="-41"/></g><circle r="34" fill="url(#ballG)" stroke="#0b1020" stroke-width="3"/><polygon points="0,-13 12.4,-4 7.6,10.5 -7.6,10.5 -12.4,-4" fill="#15171f"/><g fill="#15171f"><polygon points="0,-34 9,-27 0,-22 -9,-27"/><polygon points="32,-10 28,2 21,-4 24,-13"/><polygon points="-32,-10 -28,2 -21,-4 -24,-13"/><polygon points="20,27 10,31 12,21 20,18"/><polygon points="-20,27 -10,31 -12,21 -20,18"/></g></svg><div class="wm"><span class="w1">DIS</span><span class="w2">BALLED</span><i class="tag">Foot en fauteuil, en arène</i></div></div>
   <p class="press">Appuie sur une touche</p>
   <p class="credit">Musique : SAY3AM &amp; CXSMPX, « Liar » [NCS Release]</p>
 </div>
@@ -194,7 +217,7 @@
 <div id="topbar"><span id="tbName"></span><span id="tbCred"></span></div>
 <div id="menu">
 <div class="panel" id="homePanel">
-  <img class="logo" src="logo.svg" alt="Disballed">
+  <div class="brand small" role="img" aria-label="Disballed"><svg class="emb" viewBox="-80 -80 160 160" aria-hidden="true"><defs><linearGradient id="rimG2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d8bff"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient><radialGradient id="ballG2" cx="0.38" cy="0.35" r="0.7"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c9d2e3"/></radialGradient></defs><circle r="76" fill="#0b1020"/><circle r="70" fill="none" stroke="#151a2b" stroke-width="14"/><circle r="70" fill="none" stroke="url(#rimG2)" stroke-width="6"/><circle r="58" fill="none" stroke="#c8d0de" stroke-width="3"/><g stroke="#c8d0de" stroke-width="2.5" opacity=".75"><line x1="0" y1="-58" x2="0" y2="58"/><line x1="-58" y1="0" x2="58" y2="0"/><line x1="-41" y1="-41" x2="41" y2="41"/><line x1="-41" y1="41" x2="41" y2="-41"/></g><circle r="34" fill="url(#ballG2)" stroke="#0b1020" stroke-width="3"/><polygon points="0,-13 12.4,-4 7.6,10.5 -7.6,10.5 -12.4,-4" fill="#15171f"/><g fill="#15171f"><polygon points="0,-34 9,-27 0,-22 -9,-27"/><polygon points="32,-10 28,2 21,-4 24,-13"/><polygon points="-32,-10 -28,2 -21,-4 -24,-13"/><polygon points="20,27 10,31 12,21 20,18"/><polygon points="-20,27 -10,31 -12,21 -20,18"/></g></svg><div class="wm"><span class="w1">DIS</span><span class="w2">BALLED</span><i class="tag">Foot en fauteuil, en arène</i></div></div>
   <label class="field"><span>Ton pseudo</span><input id="name" maxlength="14" placeholder="Pseudo" autocomplete="nickname"></label>
   <nav class="bigmenu">
     <button data-go="playPanel"><b>Jouer</b><small>En ligne, entre potes ou contre des bots</small></button>
@@ -287,11 +310,14 @@
   <div id="replay">Replay</div>
   <div id="toast"></div>
   <div id="chat"></div>
+  <div id="qc" hidden></div>
+  <div id="mic" hidden title="Micro ouvert">🎙</div>
+  <div id="talk"></div>
   <div id="pause"><div class="pbox">
     <h2>Pause</h2>
     <p>La partie continue en ligne pendant que ce menu est ouvert.</p>
     <button id="btnResume" class="go"><b>Reprendre</b></button>
-    <div class="alt"><button id="btnQuit"><b>Quitter la partie</b></button></div>
+    <div class="alt"><button id="btnVoice"><b>Chat vocal : désactivé</b></button><button id="btnQuit"><b>Quitter la partie</b></button></div>
     <table class="ctrl">
       <tr><th>Action</th><th>Manette</th><th>Clavier</th></tr>
       <tr><td>Avancer, reculer</td><td>R2, L2</td><td>Z, S</td></tr>
@@ -680,6 +706,7 @@ const botsIn = () => [...remotes.values()].some(r => r.bot);
 const isHuman = id => (id === local.id && !autopilot && !spectate) || (remotes.get(id) && !remotes.get(id).bot);
 const humanCars = () => [...(autopilot || spectate ? [] : [local]), ...[...remotes.values()].filter(r => !r.bot)];
 function learnGoal(scorer, b) {
+  chatterGoal(scorer);
   if (!botsIn()) return;
   if (LEARN.vs !== undefined && [...remotes.values()].some(r => r.bot && r.team !== LEARN.vs)) learnReward(scorer !== LEARN.vs ? 1 : -1);
   if (isHuman(b.lastId)) { LEARN.goalX[b.p.x < -7 ? 0 : b.p.x > 7 ? 2 : 1]++; LEARN.goals++; LEARN.caution += (1 - LEARN.caution) * 0.1; }
@@ -687,6 +714,35 @@ function learnGoal(scorer, b) {
   saveLearn();
 }
 const LW = { lastV: new V3(), pending: 0, lastOpp: -99, t: 0 };
+/* les bots parlent aussi : arrêts, buts encaissés ou marqués */
+const BC = { v: new V3(), cd: {} };
+function botSay(b, i) {
+  const now = performance.now(); if (!b || (BC.cd[b.id] || 0) > now) return; BC.cd[b.id] = now + 4000;
+  setTimeout(() => { showChat(b.name, b.team, i); conns.forEach(c => { if (c.open) c.send({ t: 'chat', n: b.name, tm: b.team, i }); }); }, 300 + Math.random() * 700);
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const botsOf = t => [...remotes.values()].filter(r => r.bot && r.team === t);
+function chatterObserve() {
+  if (!botsIn() || ball.hidden) { BC.v.copy(ball.v); return; }
+  if (ball.v.distanceTo(BC.v) > 8 && ball.lastId) {
+    const tch = ball.lastId === local.id ? local : remotes.get(ball.lastId);
+    if (tch) {
+      const own = tch.team === 0 ? -1 : 1;
+      if (ballIntoGoal(ball.p, BC.v) === own && ballIntoGoal(ball.p, ball.v) !== own) {   // arrêt !
+        const mates = botsOf(tch.team).filter(b => b !== tch), opps = botsOf(1 - tch.team);
+        if (mates.length && Math.random() < 0.8) botSay(pick(mates), CHATS.indexOf('What a save!'));
+        else if (opps.length && Math.random() < 0.5) botSay(pick(opps), CHATS.indexOf(pick(['OMG!', 'Wow!', 'Noooo!'])));
+      }
+    }
+  }
+  BC.v.copy(ball.v);
+}
+function chatterGoal(scorerTeam) {
+  if (!botsIn()) return;
+  const w = botsOf(scorerTeam), l = botsOf(1 - scorerTeam);
+  if (w.length && Math.random() < 0.7) botSay(pick(w), CHATS.indexOf(pick(['Nice shot!', 'Calculated.', 'Wow!', 'Great pass!'])));
+  if (l.length && Math.random() < 0.5) botSay(pick(l), CHATS.indexOf(pick(['Noooo!', '$#@%!', 'Whoops...', 'Sorry!'])));
+}
 function learnObserve(dt) {
   LW.t += dt;
   if (!botsIn() || ball.hidden) { LW.lastV.copy(ball.v); return; }
@@ -1372,12 +1428,32 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
 let autopilot = false, typed = '', paused = false;
 function togglePause() { if (!mode) return; paused = !paused; $('pause').style.display = paused ? 'flex' : 'none'; }
 function toggleBoard() { const r = $('room'); r.style.display = r.style.display === 'none' ? '' : 'none'; }
-const CHATS = ['Je prends !', 'Bien joué !', 'Merci !', 'Joli tir !'];
+// discussion rapide façon Rocket League : 4 catégories x 4 phrases (haut, gauche, droite, bas)
+const QC = [
+  ['Infos', ['I got it!', 'Need boost!', 'Take the shot!', 'Defending...']],
+  ['Compliments', ['Nice shot!', 'Great pass!', 'Thanks!', 'What a save!']],
+  ['Réactions', ['OMG!', 'Noooo!', 'Wow!', 'Calculated.']],
+  ['Excuses', ['$#@%!', 'No problem.', 'Whoops...', 'Sorry!']],
+];
+const CHATS = QC.flatMap(c => c[1]);
+let qcCat = -1, qcT = 0;
+function qcOpen(cat) {
+  if (qcCat < 0) { qcCat = cat; qcT = performance.now() + 2500; drawQC(); return; }
+  sendChat(qcCat * 4 + cat); qcClose();
+}
+function qcClose() { qcCat = -1; $('qc').hidden = true; }
+function drawQC() {
+  const el = $('qc'); el.innerHTML = ''; el.hidden = false;
+  const h = document.createElement('b'); h.textContent = QC[qcCat][0]; el.appendChild(h);
+  QC[qcCat][1].forEach((t, i) => { const d = document.createElement('div'); const k = document.createElement('kbd'); k.textContent = i + 1; d.append(k, ' ' + t); el.appendChild(d); });
+}
+setInterval(() => { if (qcCat >= 0 && performance.now() > qcT) qcClose(); }, 200);
 let chatCd = 0;
 function showChat(name, team, i) {
   const d = document.createElement('div'); d.className = 'chatline';
   const b = document.createElement('b'); b.textContent = name; b.style.color = hex(TEAM_COL[team] ?? 0xffffff);
   d.append(b, ' ' + (CHATS[i] || ''));
+  if (CHATS[i] === 'What a save!' || CHATS[i] === 'Calculated.') d.classList.add('big');
   $('chat').appendChild(d); setTimeout(() => d.remove(), 4500);
 }
 function sendChat(i) {
@@ -1410,7 +1486,8 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && !e.repeat) { togglePause(); return; }
   if (paused) return;
   if (e.code === 'Tab' && !e.repeat) toggleBoard();
-  if (/^Digit[1-4]$/.test(e.code) && !e.repeat) sendChat(+e.code[5] - 1);
+  if (/^Digit[1-4]$/.test(e.code) && !e.repeat) qcOpen(+e.code[5] - 1);
+  if (e.code === 'KeyV' && !e.repeat) voiceToggle();
   if (e.code === 'Space' && !e.repeat) jc++;
   if (e.code === 'KeyC' && !e.repeat) ballCam = !ballCam;
   if (spectate && (e.code === 'ArrowRight' || e.code === 'ArrowLeft') && !e.repeat) { const n = [...remotes.values()].filter(r => !(r.dead > 0)).length; specIdx = ((specIdx + 1 + (e.code === 'ArrowRight' ? 1 : -1)) % (n + 1) + n + 1) % (n + 1) - 1; showToast(specIdx < 0 ? 'Vue télé' : 'Caméra : ' + [...remotes.values()].filter(r => !(r.dead > 0))[specIdx].name); }
@@ -1444,7 +1521,7 @@ function getInput() {
       if (gpEdge(gp, 3)) ballCam = !ballCam;
       if (gpEdge(gp, 10)) SFX.horn();
       if (gpEdge(gp, 8)) toggleBoard();
-      [12, 15, 13, 14].forEach((bi, i) => { if (gpEdge(gp, bi)) sendChat(i); });   // haut, droite, bas, gauche
+      [12, 14, 15, 13].forEach((bi, i) => { if (gpEdge(gp, bi)) qcOpen(i); });   // croix : haut infos, gauche compliments, droite réactions, bas excuses (2 appuis)
     }
     const rx = gp.axes[2] || 0;
     camYaw = Math.abs(rx) > 0.25 ? -rx * Math.PI * 0.75 : 0;
@@ -2167,7 +2244,7 @@ const hashId = s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.ch
 function makeCarMesh(team, id, bs, sk) {
   const BC = BOOSTS[boostKey(bs)], SK = parseSkin(sk);
   const col = TEAM_COL[team], h = hashId(id);
-  const root = new THREE.Group(), model = new THREE.Group(); model.position.y = -0.35; root.add(model);
+  const root = new THREE.Group(), model = new THREE.Group(); model.position.y = 0.05; root.add(model);   // roues posées sur le sol (centre du fauteuil à HY au-dessus)
   const mJersey = toonMat({ color: col, roughness: 0.55, metalness: 0.05 });
   const pc = paintCol(SK, team), mPaint = toonMat({ color: pc, roughness: 0.35, metalness: 0.25 });   // peinture du kart (au choix), le maillot reste aux couleurs de l'équipe
   const FR = { carbon: [0x15192a, 0], chrome: [0xd8dee9, 0], gold: [0xd9a520, 0], neon: [0x10131f, 0.9], camo: [0x4b5a2a, 0], pearl: [0xf3eee6, 0], lava: [0x2a0805, 0.9, 0xff4a10] }[SK.frame];
@@ -2232,7 +2309,7 @@ function makeCarMesh(team, id, bs, sk) {
   if (B === 'buggy') {   // buggy : arceau de sécurité, pneus avant à crampons, phares
     [-1, 1].forEach(sd => {
       add(model, new THREE.CylinderGeometry(0.05, 0.05, 1.7, 8), mMetal, sd * 0.62, 0.35, -0.55, 0.25);
-      const fw = new THREE.Group(); fw.position.set(sd * 0.85, -0.85, 1.35); model.add(fw); wheels.push(fw);
+      const fw = new THREE.Group(); fw.position.set(sd * 0.85, -0.76, 1.35); model.add(fw); wheels.push(fw);
       add(fw, new THREE.CylinderGeometry(0.38, 0.38, 0.34, 18), mTire, 0, 0, 0, 0, 0, Math.PI / 2);
       for (let k = 0; k < 9; k++) { const a = k * Math.PI * 2 / 9; add(fw, new THREE.BoxGeometry(0.36, 0.08, 0.1), mTire, 0, Math.cos(a) * 0.38, Math.sin(a) * 0.38, a); }
       add(model, new THREE.SphereGeometry(0.09, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff2b0 }), sd * 0.4, -0.45, 1.6);
@@ -2465,7 +2542,7 @@ function render(dt) {
     }
     if (shakeT > 0) { shakeT -= dt; camera.position.x += (Math.random() - 0.5) * shakeT * 2; camera.position.y += (Math.random() - 0.5) * shakeT * 2; }
     hudBoost(Math.round(me.boost));
-    audioFrame(hidden); passBy(cars, dt);
+    audioFrame(hidden); passBy(cars, dt); voiceFrame(dt);
   } else {
     if (preview) {   // menu : le kart tourne sur son plateau (la caméra recule pour voir une explosion)
       garageZoomT = Math.max(0, garageZoomT - dt);
@@ -2631,7 +2708,7 @@ setInterval(() => {
         else if (frozen) b.lastJc = bi.jc; else { stepCar(b, bi, DT, [local, ...[...remotes.values()].filter(o => o !== b)]); flipReset(b, ball.p); }
         b.sfx.length = 0;
       });
-      hostUpdate(DT); learnObserve(DT); tick++;
+      hostUpdate(DT); learnObserve(DT); chatterObserve(); tick++;
       if (tick % 2 === 0 && conns.size) { const s = snapshot(); conns.forEach(c => { if (c.open) c.send(s); }); }
     }
     acc -= DT;
@@ -2981,6 +3058,69 @@ function showWin(s, cars) {
 function hideWin() { if ($('win').hidden) return; $('win').hidden = true; musicTo(0); }
 $('wAgain').onclick = () => { if (mode === 'host') resetMatch(); };
 $('wMenu').onclick = () => { location.href = location.pathname; };
+/* ===== Chat vocal de proximité : on entend les joueurs proches, de plus en plus fort, et du bon côté =====
+   Chaque joueur appelle les autres (PeerJS), le son passe par un PannerNode placé sur leur fauteuil. */
+const VOICE = { on: false, stream: null, peers: new Map() };   // id du joueur -> { call, panner, gain, an, el }
+const voiceIds = () => mode === 'host' ? [...remotes.values()].filter(r => !r.bot).map(r => r.id) : snapOthers.filter(o => !String(o.id).startsWith('bot')).map(o => o.id);
+const peerIdOf = id => id === 'host' && hostConn ? hostConn.peer : id;
+const gameIdOf = pid => hostConn && pid === hostConn.peer ? 'host' : pid;
+const carOf = id => mode === 'host' ? remotes.get(id) : snapOthers.find(o => o.id === id);
+function voiceAttach(id, call, stream) {
+  initAudio(); if (!AC) return;
+  const old = VOICE.peers.get(id); if (old) { try { old.src.disconnect(); old.el.srcObject = null; } catch (e) {} }
+  const el = new Audio(); el.srcObject = stream; el.muted = true; el.play().catch(() => {});   // Chrome ne lit un flux distant dans Web Audio que s'il est aussi branché sur un <audio>
+  const src = AC.createMediaStreamSource(stream), panner = AC.createPanner(), an = AC.createAnalyser();
+  Object.assign(panner, { panningModel: 'HRTF', distanceModel: 'linear', refDistance: 12, maxDistance: 140, rolloffFactor: 1 });
+  an.fftSize = 512; src.connect(an); src.connect(panner).connect(master);
+  VOICE.peers.set(id, { call, src, panner, an, el, buf: new Uint8Array(512) });
+}
+function voiceCall(id) {
+  if (!peer || !VOICE.stream || id === myId) return;
+  const call = peer.call(peerIdOf(id), VOICE.stream, { metadata: { v: 1 } });
+  if (!call) return;
+  call.on('stream', st => voiceAttach(id, call, st));
+  call.on('close', () => VOICE.peers.delete(id));
+}
+let voiceHooked = null;
+function voiceHook() {   // répondre aux appels des autres (même micro coupé : on les entend quand même)
+  if (!peer || voiceHooked === peer) return; voiceHooked = peer;
+  peer.on('call', call => {
+    const id = gameIdOf(call.peer);
+    call.answer(VOICE.stream || undefined);
+    call.on('stream', st => voiceAttach(id, call, st));
+    call.on('close', () => VOICE.peers.delete(id));
+  });
+}
+async function voiceToggle() {
+  if (!VOICE.on) {
+    if (!peer) { showToast('Chat vocal : seulement en ligne avec de vrais joueurs'); return; }
+    try { VOICE.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+    catch (e) { showToast('Micro refusé ou introuvable'); return; }
+    VOICE.on = true; voiceHook(); voiceIds().forEach(voiceCall);
+  } else {
+    VOICE.on = false; VOICE.stream?.getTracks().forEach(t => t.stop()); VOICE.stream = null;
+  }
+  $('mic').hidden = !VOICE.on; $('btnVoice').firstChild.textContent = 'Chat vocal : ' + (VOICE.on ? 'activé' : 'désactivé');
+  showToast(VOICE.on ? 'Micro activé (V pour couper)' : 'Micro coupé');
+}
+let voiceT = 0;
+function voiceFrame(dt) {
+  if (peer) voiceHook();
+  if (!AC || !VOICE.peers.size) { $('talk').textContent = ''; return; }
+  const L = AC.listener, t = AC.currentTime, f = _t1.set(0, 0, -1).applyQuaternion(camera.quaternion), u = _t2.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  if (L.positionX) { L.positionX.setValueAtTime(camera.position.x, t); L.positionY.setValueAtTime(camera.position.y, t); L.positionZ.setValueAtTime(camera.position.z, t);
+    L.forwardX.setValueAtTime(f.x, t); L.forwardY.setValueAtTime(f.y, t); L.forwardZ.setValueAtTime(f.z, t); L.upX.setValueAtTime(u.x, t); L.upY.setValueAtTime(u.y, t); L.upZ.setValueAtTime(u.z, t); }
+  voiceT -= dt; const talking = [];
+  VOICE.peers.forEach((v, id) => {
+    const c = carOf(id); if (!c) return;
+    if (v.panner.positionX) { v.panner.positionX.setValueAtTime(c.p.x, t); v.panner.positionY.setValueAtTime(c.p.y, t); v.panner.positionZ.setValueAtTime(c.p.z, t); }
+    if (voiceT <= 0) { v.an.getByteTimeDomainData(v.buf); let m = 0; for (const x of v.buf) m = Math.max(m, Math.abs(x - 128)); if (m > 18) talking.push(c.name || id); }
+  });
+  if (voiceT <= 0) { voiceT = 0.15; $('talk').textContent = talking.length ? '🔊 ' + talking.join(', ') : ''; }
+}
+// un nouveau joueur arrive : on l'appelle si notre micro est ouvert
+setInterval(() => { if (VOICE.on) voiceIds().forEach(id => { if (!VOICE.peers.has(id)) voiceCall(id); }); }, 3000);
+$('btnVoice').onclick = () => voiceToggle();
 $('btnResume').onclick = () => togglePause();
 $('btnQuit').onclick = () => { location.href = location.pathname; };
 $('name').addEventListener('input', updateTopbar);
