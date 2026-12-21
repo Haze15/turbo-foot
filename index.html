@@ -2338,6 +2338,7 @@ $('btnResume').onclick = () => togglePause();
 $('btnQuit').onclick = () => { location.href = location.pathname; };
 $('name').addEventListener('input', updateTopbar);
 updateTopbar();
+showPanel('homePanel');   // le kart du joueur s'affiche tout de suite sur son plateau
 
 // puces de choix -> champs cachés lus par le jeu
 document.querySelectorAll('.chips[data-for]').forEach(g => {
