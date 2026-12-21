@@ -2351,9 +2351,9 @@ function render(dt) {
   const me = specTgt || local, myMesh = meshes.get(specTgt ? specTgt.id : myId);
   const mp = myMesh ? myMesh.root.position : me.p;
   if (mode && spectate && !specTgt && !rf) {   // vue télé : depuis la tribune, suit la balle
-    _cam.set(clamp(vBall.x * 0.35, -40, 40) - 150, 62, clamp(vBall.z * 0.8, -90, 90));
+    _cam.set(-FW + 14, 38, clamp(vBall.z * 0.75, -85, 85));   // dans le stade, côté tribune, à hauteur du haut des murs
     camPos.lerp(_cam, 1 - Math.exp(-3 * dt)); camLook.lerp(_t1.set(vBall.x * 0.8, Math.min(vBall.y, 20) * 0.5, vBall.z), 1 - Math.exp(-5 * dt));
-    camera.position.copy(camPos); camera.lookAt(camLook); camera.fov += (48 - camera.fov) * (1 - Math.exp(-3 * dt)); camera.updateProjectionMatrix();
+    camera.position.copy(camPos); camera.lookAt(camLook); camera.fov += (60 - camera.fov) * (1 - Math.exp(-3 * dt)); camera.updateProjectionMatrix();
   } else if (mode) {
     if (ballCam && !hidden) { _t1.subVectors(mp, vBall); _t1.y = 0; }
     else { _t1.set(0, 0, -1).applyQuaternion(me.q); _t1.y = 0; if (_t1.lengthSq() < 0.05) _t1.set(-me.v.x, 0, -me.v.z); }
