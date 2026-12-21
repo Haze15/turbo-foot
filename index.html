@@ -113,6 +113,7 @@
   .ctrl th{text-align:left;color:var(--muted);font-weight:600;padding:4px 6px;border-bottom:2px solid var(--line)}
   .ctrl td{padding:4px 6px;border-bottom:1px solid var(--line)}
   @media (prefers-reduced-motion:reduce){#msg.pop{animation:none}}
+  .credits { margin-top: 18px; font-size: 11px; opacity: .55; line-height: 1.4; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -128,6 +129,7 @@
     <button data-go="garagePanel"><b>Garage</b><small>Ton kart, tes couleurs, ton explosion de but</small></button>
     <button data-go="shopPanel"><b>Boutique</b><small>Dépense tes crédits</small></button>
     <button data-go="statsPanel"><b>Statistiques</b><small>Tes matchs, tes buts</small></button>
+      <p class="credits">Musique : Tanner Helland (CC BY 4.0) · Sons : Kenney (CC0) · <b>M</b> = couper la musique</p>
   </nav>
 </div>
 <div class="panel hidden" id="playPanel">
@@ -1585,19 +1587,50 @@ const padMeshes = PADS.map(P => {
   scene.add(g); return { orb, ring, beam, big: P.big };
 });
 
-// balle : panneaux noirs, coutures lumineuses (couleur de la dernière équipe à l'avoir touchée)
+// balle : 42 panneaux bombés (12 pentagones sombres + 30 hexagones), coutures lumineuses à la couleur de la dernière équipe
 const ballMesh = new THREE.Group();
-const ballCore = new THREE.Mesh(new THREE.SphereGeometry(2.3, 48, 32), toonMat({ color: 0xf4f4f4, roughness: 0.3, metalness: 0.15 }));
-ballCore.castShadow = true; ballMesh.add(ballCore);
-const ico = new THREE.IcosahedronGeometry(1, 0), icoPos = ico.attributes.position, seen = new Set();
-for (let i = 0; i < icoPos.count; i++) {
-  const v = new V3().fromBufferAttribute(icoPos, i).normalize(), key = v.toArray().map(n => n.toFixed(2)).join();
-  if (seen.has(key)) continue; seen.add(key);
-  const patch = new THREE.Mesh(new THREE.CircleGeometry(2.3 * 0.34, 5), toonMat({ color: 0x15171f, roughness: 0.4, metalness: 0.3 }));
-  patch.position.copy(v).multiplyScalar(2.3 * 1.004); patch.lookAt(v.clone().multiplyScalar(5)); ballMesh.add(patch); noOutline(patch);
+const seamMat = new THREE.MeshBasicMaterial({ color: 0xbfd0ff, toneMapped: false });
+const ballCore = new THREE.Mesh(new THREE.SphereGeometry(2.3 * 0.985, 40, 28), seamMat);
+noOutline(ballCore); ballMesh.add(ballCore);
+{
+  const R = 2.3, geo = new THREE.IcosahedronGeometry(1, 1), P = geo.attributes.position, vs = [], idx = [], key = new Map();
+  for (let i = 0; i < P.count; i++) {
+    const v = new V3().fromBufferAttribute(P, i).normalize(), k = v.toArray().map(n => n.toFixed(3)).join();
+    if (!key.has(k)) { key.set(k, vs.length); vs.push(v); }
+    idx.push(key.get(k));
+  }
+  const adj = vs.map(() => []);
+  for (let f = 0; f < idx.length; f += 3) {
+    const c = new V3().add(vs[idx[f]]).add(vs[idx[f + 1]]).add(vs[idx[f + 2]]).normalize();
+    for (let k = 0; k < 3; k++) adj[idx[f + k]].push(c);
+  }
+  const build = pent => {
+    const pos = [], nor = [], push = (p, n) => { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); };
+    vs.forEach((v, i) => {
+      if ((adj[i].length === 5) !== pent) return;
+      const a = new V3(1, 0, 0); if (Math.abs(v.x) > 0.9) a.set(0, 1, 0);
+      const t1 = a.cross(v).normalize(), t2 = new V3().crossVectors(v, t1);
+      const ring = adj[i].map(c => c.clone().lerp(v, 0.13).normalize())
+        .sort((p, q) => Math.atan2(p.dot(t2), p.dot(t1)) - Math.atan2(q.dot(t2), q.dot(t1)));
+      const top = v.clone().multiplyScalar(R * 1.03);
+      ring.forEach((p, k) => {
+        const q = ring[(k + 1) % ring.length];
+        const pt = p.clone().multiplyScalar(R * 1.012), qt = q.clone().multiplyScalar(R * 1.012);
+        push(top, v); push(pt, p); push(qt, q);                         // dessus bombé
+        const pb = p.clone().multiplyScalar(R * 0.97), qb = q.clone().multiplyScalar(R * 0.97);
+        const sn = new V3().subVectors(pb, pt).cross(new V3().subVectors(qt, pt)).normalize();
+        push(pt, sn); push(pb, sn); push(qt, sn); push(qt, sn); push(pb, sn); push(qb, sn);   // flanc biseauté
+      });
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    return g;
+  };
+  const hex = new THREE.Mesh(build(false), toonMat({ color: 0xeef1f6, roughness: 0.35, metalness: 0.1 }));
+  const pen = new THREE.Mesh(build(true), toonMat({ color: 0x1b1f2c, roughness: 0.3, metalness: 0.4 }));
+  hex.castShadow = pen.castShadow = true; ballMesh.add(hex, pen);
 }
-const seamMat = new THREE.LineBasicMaterial({ color: 0xbfd0ff });
-ballMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(2.3 * 1.008, 1)), seamMat));
 scene.add(ballMesh);
 
 /* ----- repère sous la balle : rond blanc avec une croix, toujours juste en dessous ----- */
@@ -1658,6 +1691,7 @@ shock.visible = false; scene.add(shock); noOutline(shock);
 let shockT = 9, shakeT = 0, replay = null, lastRec = 0;
 const rec = [];
 function boomFx(p) {
+  if (p.distanceTo(local.p) < 120) SFX.demo();
   for (let i = 0; i < 180; i++) emit(p, _t3.randomDirection().multiplyScalar(8 + Math.random() * 22), [0xff7a10, 0xffd34d, 0xffffff, 0x222222][i % 4], 1.1, 3);
   if (AC) { burst(0.8, 300, 0.8, 0.5); tone(70, 0.5, 'sawtooth', 0.4, 0.4); }
 }
@@ -2092,7 +2126,34 @@ function initAudio() {
   engOsc.connect(engF).connect(engG).connect(master); engOsc.start();
   boostG = loop(900, 'bandpass', 0.7);
   loop(500, 'lowpass', 0.5).gain.value = 0.05;   // ambiance du public
+  // vrais sons (Kenney, CC0) ; tant qu'ils chargent, les sons synthétisés servent
+  ['hit', 'crunch', 'boom', 'sub', 'pad', 'jingle', 'boost', 'engine'].forEach(n => fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => {
+    BUF[n] = buf;
+    if (n === 'boost' || n === 'engine') { const s = AC.createBufferSource(); s.buffer = buf; s.loop = true; const g = AC.createGain(); g.gain.value = 0; s.connect(g).connect(master); s.start(); LOOPS[n] = { s, g }; }
+  }).catch(() => {}));
 }
+const BUF = {}, LOOPS = {};
+function play(n, vol = 1, rate = 1) {
+  if (!AC || !BUF[n]) return false;
+  const s = AC.createBufferSource(), g = AC.createGain();
+  s.buffer = BUF[n]; s.playbackRate.value = rate; g.gain.value = vol;
+  s.connect(g).connect(master); s.start(); return true;
+}
+/* musique : Tanner Helland (CC BY 4.0) — touche M pour couper */
+const TRACKS = ['Syntheticity', 'Defiance', 'Retribution', 'Thugs'];
+let music = null, musicOn = localStorage.getItem('tf-music') !== '0', trackI = Math.floor(Math.random() * TRACKS.length);
+function startMusic() {
+  if (music || !musicOn) return;
+  music = new Audio('https://cdn.jsdelivr.net/gh/tannerhelland/free-music@master/mp3/' + encodeURIComponent(TRACKS[trackI]) + '.mp3');
+  music.volume = 0.28; music.addEventListener('ended', () => { music = null; trackI = (trackI + 1) % TRACKS.length; startMusic(); });
+  music.play().catch(() => { music = null; });
+}
+function toggleMusic() {
+  musicOn = !musicOn; localStorage.setItem('tf-music', musicOn ? '1' : '0');
+  if (musicOn) startMusic(); else if (music) { music.pause(); music = null; }
+}
+addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) toggleMusic(); });
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { initAudio(); startMusic(); }, { once: true }));
 function tone(freq, dur, type, vol, slide) {
   if (!AC) return;
   const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
@@ -2109,14 +2170,15 @@ function burst(dur, freq, vol, q) {
   s.connect(f).connect(g).connect(master); s.start(t, Math.random() * 2); s.stop(t + dur + 0.05);
 }
 const SFX = {
-  hit: v => { const k = Math.min(1, v / 40); tone(80 + 70 * k, 0.2, 'sine', 0.3 + 0.5 * k, 0.5); burst(0.09, 1600, 0.2 + 0.4 * k, 0.8); },
+  hit: v => { const k = Math.min(1, v / 40); tone(80 + 70 * k, 0.2, 'sine', 0.3 + 0.5 * k, 0.5); if (!play('hit', 0.35 + 0.6 * k, 0.75 + 0.3 * Math.random())) burst(0.09, 1600, 0.2 + 0.4 * k, 0.8); if (k > 0.8) play('crunch', 0.35, 1.2); },
   jump: () => tone(200, 0.16, 'triangle', 0.2, 1.8),
   flip: () => burst(0.3, 1100, 0.25, 0.6),
-  pad: () => tone(900, 0.1, 'sine', 0.15, 1.3),
-  padBig: () => { tone(500, 0.35, 'sine', 0.2, 2); tone(750, 0.35, 'sine', 0.1, 2); },
+  pad: () => play('pad', 0.25, 1.6) || tone(900, 0.1, 'sine', 0.15, 1.3),
+  padBig: () => play('pad', 0.5, 1) || (tone(500, 0.35, 'sine', 0.2, 2), tone(750, 0.35, 'sine', 0.1, 2)),
   reset: () => { tone(1200, 0.12, 'sine', 0.2, 1.5); setTimeout(() => tone(1600, 0.15, 'sine', 0.2, 1.5), 80); },
   beep: hi => tone(hi ? 880 : 440, hi ? 0.5 : 0.18, 'square', 0.12),
-  goal: () => { burst(3.5, 450, 0.7, 0.4); [196, 262, 330].forEach((f, i) => setTimeout(() => tone(f, 1.4, 'sawtooth', 0.15), i * 120)); },
+  demo: () => { play('crunch', 0.9, 0.8) || burst(0.5, 300, 0.6, 0.5); play('sub', 0.6); },
+  goal: () => { if (play('boom', 1, 0.85)) { play('sub', 1); setTimeout(() => play('jingle', 0.7), 350); burst(3.5, 450, 0.35, 0.4); return; } burst(3.5, 450, 0.7, 0.4); [196, 262, 330].forEach((f, i) => setTimeout(() => tone(f, 1.4, 'sawtooth', 0.15), i * 120)); },
 };
 const prevBV = new V3(); let prevScore = null, prevMsg = '', prevSnapT = 0;
 function audioFrame(hidden) {
@@ -2138,8 +2200,10 @@ function audioFrame(hidden) {
   const t = AC.currentTime, sp = local.v.length();
   engOsc.frequency.setTargetAtTime(45 + sp * 2.4 + (local.boosting ? 25 : 0), t, 0.05);
   engF.frequency.setTargetAtTime(250 + sp * 18, t, 0.05);
-  engG.gain.setTargetAtTime(local.surf ? 0.04 + Math.min(0.08, sp / 500) : 0.02, t, 0.1);
-  boostG.gain.setTargetAtTime(local.boosting ? 0.3 : 0, t, 0.04);
+  engG.gain.setTargetAtTime((local.surf ? 0.04 + Math.min(0.08, sp / 500) : 0.02) * (LOOPS.engine ? 0.3 : 1), t, 0.1);
+  if (LOOPS.boost) { LOOPS.boost.g.gain.setTargetAtTime(local.boosting ? 0.45 : 0, t, 0.05); boostG.gain.setTargetAtTime(0, t, 0.05); }
+  else boostG.gain.setTargetAtTime(local.boosting ? 0.3 : 0, t, 0.04);
+  if (LOOPS.engine) { LOOPS.engine.g.gain.setTargetAtTime(0.06 + Math.min(0.16, sp / 300), t, 0.1); LOOPS.engine.s.playbackRate.setTargetAtTime(0.6 + sp / 60, t, 0.1); }
   while (local.sfx.length) SFX[local.sfx.shift()]();
   // choc sur la balle = changement brusque de sa vitesse
   let bv = null;

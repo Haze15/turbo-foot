@@ -87,3 +87,8 @@ Si un pote n'arrive pas à se connecter, c'est souvent le réseau (wifi d'école
 | Rejouer (hôte, fin de match) | R | – |
 
 Mécaniques : rouler sur les murs et le plafond (fonce dedans), double saut, saltos, vrilles, aériens, air dribble, flip reset (toucher la balle avec les roues en l'air redonne le salto), pads de boost. Terrain à la taille de Rocket League.
+
+## Crédits audio
+
+- Musique : [Tanner Helland – free-music](https://github.com/tannerhelland/free-music) (CC BY 4.0) — « Syntheticity », « Defiance », « Retribution », « Thugs ». Touche **M** pour couper.
+- Bruitages : packs de [Kenney](https://kenney.nl) (CC0), dossier `sfx/`.
