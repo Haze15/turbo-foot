@@ -215,6 +215,11 @@
   #qc[hidden]{display:none}
   #qc>b{font-size:14px;color:var(--boost);letter-spacing:.06em;text-transform:uppercase}
   #qc kbd{margin-right:6px}
+  #emw{position:absolute;left:24px;bottom:120px;background:rgba(19,34,77,.94);border-left:5px solid var(--boost);padding:8px 10px;display:grid;grid-template-columns:repeat(4,68px);gap:6px;font-family:"Barlow Condensed";font-weight:700}
+  #emw[hidden]{display:none}
+  #emw div{position:relative;text-align:center;font-size:13px;line-height:1.1}
+  #emw img{width:60px;height:60px;display:block;margin:0 auto}
+  #emw kbd{position:absolute;left:0;top:0;background:var(--boost);color:var(--navy);font-size:12px;padding:0 5px}
   #mic{position:absolute;right:170px;bottom:40px;font-size:26px;background:rgba(19,34,77,.9);padding:4px 10px;border-radius:20px}
   #mic[hidden]{display:none}
   #talk{position:absolute;left:24px;bottom:170px;font-family:"Barlow Condensed";font-weight:700;font-size:18px;color:var(--boost);text-shadow:0 2px 0 rgba(0,0,0,.5)}
@@ -363,6 +368,7 @@
   <div id="toast"></div>
   <div id="chat"></div>
   <div id="qc" hidden></div>
+  <div id="emw" hidden></div>
   <div id="mic" hidden title="Micro ouvert">🎙</div>
   <div id="talk"></div>
   <div id="pause"><div class="pbox">
@@ -758,7 +764,8 @@ const LW = { lastV: new V3(), pending: 0, lastOpp: -99, t: 0 };
 const BC = { v: new V3(), cd: {} };
 function botSay(b, i) {
   const now = performance.now(); if (!b || (BC.cd[b.id] || 0) > now) return; BC.cd[b.id] = now + 4000;
-  setTimeout(() => { showChat(b.name, b.team, i); conns.forEach(c => { if (c.open) c.send({ t: 'chat', n: b.name, tm: b.team, i }); }); }, 300 + Math.random() * 700);
+  setTimeout(() => { showChat(b.name, b.team, i); conns.forEach(c => { if (c.open) c.send({ t: 'chat', n: b.name, tm: b.team, i }); });
+    if (Math.random() < 0.5) { const e = [0, 2, 3, 6, 7][Math.floor(Math.random() * 5)]; showEmote(b.id, e); conns.forEach(c => { if (c.open) c.send({ t: 'emote', id: b.id, e }); }); } }, 300 + Math.random() * 700);
 }
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const botsOf = t => [...remotes.values()].filter(r => r.bot && r.team === t);
@@ -1507,6 +1514,93 @@ function showChat(name, team, i) {
   if (CHATS[i] === 'What a save!' || CHATS[i] === 'Calculated.') d.classList.add('big');
   $('chat').appendChild(d); setTimeout(() => d.remove(), 4500);
 }
+
+/* ===== Émotes dessinées maison : touche X puis 1-8, affichées au-dessus du fauteuil ===== */
+const EMOTES = ['GG', 'Amour', 'Mort de rire', 'Cool', 'Colère', 'Snif', 'Wow', 'En feu'];
+const EMO = new Map(), emoCache = [];
+function drawEmote(e) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+  const face = (c1, c2) => { const r = g.createRadialGradient(50, 44, 6, 64, 64, 58); r.addColorStop(0, c1); r.addColorStop(1, c2); g.fillStyle = r; g.beginPath(); g.arc(64, 64, 56, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = '#13224d'; g.stroke(); };
+  const eye = (x, y, r = 7) => { g.fillStyle = '#13224d'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#13224d'; g.lineWidth = 6;
+  if (e === 0) {   // GG
+    g.fillStyle = '#ffb21e'; g.beginPath(); g.roundRect(6, 22, 116, 84, 18); g.fill(); g.lineWidth = 5; g.stroke();
+    g.fillStyle = '#13224d'; g.font = '900 62px "Barlow Condensed", Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('GG', 64, 66);
+  } else if (e === 1) {   // cœur
+    g.fillStyle = '#ff2d55'; g.beginPath(); g.moveTo(64, 112); g.bezierCurveTo(-10, 66, 14, 8, 64, 38); g.bezierCurveTo(114, 8, 138, 66, 64, 112); g.fill(); g.lineWidth = 5; g.stroke();
+    g.fillStyle = '#ffffff99'; g.beginPath(); g.ellipse(38, 40, 10, 6, -0.7, 0, 7); g.fill();
+  } else if (e === 2) {   // mort de rire
+    face('#ffe27a', '#ffb21e'); g.lineWidth = 6; g.beginPath(); g.arc(40, 52, 9, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.beginPath(); g.arc(88, 52, 9, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+    g.fillStyle = '#13224d'; g.beginPath(); g.moveTo(30, 72); g.quadraticCurveTo(64, 126, 98, 72); g.closePath(); g.fill(); g.fillStyle = '#ff5a6e'; g.beginPath(); g.ellipse(64, 96, 16, 8, 0, 0, 7); g.fill();
+    g.fillStyle = '#5ac8ff'; [[16, 62], [112, 62]].forEach(([x, y]) => { g.beginPath(); g.ellipse(x, y, 5, 8, 0, 0, 7); g.fill(); });
+  } else if (e === 3) {   // cool
+    face('#ffe27a', '#ffb21e'); g.fillStyle = '#13224d'; g.beginPath(); g.roundRect(18, 40, 40, 26, 8); g.roundRect(70, 40, 40, 26, 8); g.fill(); g.fillRect(56, 46, 16, 7);
+    g.fillStyle = '#ffffff55'; g.fillRect(24, 44, 14, 5); g.fillRect(76, 44, 14, 5); g.lineWidth = 6; g.beginPath(); g.arc(64, 78, 24, 0.25, Math.PI - 0.25); g.stroke();
+  } else if (e === 4) {   // colère
+    face('#ff8a6a', '#e0301f'); g.lineWidth = 8; g.beginPath(); g.moveTo(24, 38); g.lineTo(54, 52); g.moveTo(104, 38); g.lineTo(74, 52); g.stroke(); eye(42, 64, 6); eye(86, 64, 6);
+    g.lineWidth = 6; g.beginPath(); g.arc(64, 108, 22, Math.PI * 1.2, Math.PI * 1.8); g.stroke();
+  } else if (e === 5) {   // snif
+    face('#ffe27a', '#ffb21e'); eye(42, 56); eye(86, 56); g.lineWidth = 5; g.beginPath(); g.moveTo(28, 40); g.lineTo(54, 34); g.moveTo(100, 40); g.lineTo(74, 34); g.stroke();
+    g.beginPath(); g.arc(64, 108, 20, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); g.fillStyle = '#5ac8ff'; g.strokeStyle = '#13224d'; g.lineWidth = 3;
+    [[42, 84], [88, 84]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x, y - 12); g.quadraticCurveTo(x + 10, y + 6, x, y + 12); g.quadraticCurveTo(x - 10, y + 6, x, y - 12); g.fill(); g.stroke(); });
+  } else if (e === 6) {   // wow
+    face('#ffe27a', '#ffb21e'); [[42, 52], [86, 52]].forEach(([x, y]) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill(); g.lineWidth = 4; g.stroke(); eye(x, y, 6); });
+    g.lineWidth = 5; g.beginPath(); g.moveTo(26, 26); g.quadraticCurveTo(42, 18, 58, 26); g.moveTo(70, 26); g.quadraticCurveTo(86, 18, 102, 26); g.stroke();
+    g.fillStyle = '#13224d'; g.beginPath(); g.ellipse(64, 96, 12, 17, 0, 0, 7); g.fill();
+  } else {   // en feu
+    const r = g.createLinearGradient(0, 120, 0, 8); r.addColorStop(0, '#ff3a1a'); r.addColorStop(0.6, '#ff9a2e'); r.addColorStop(1, '#ffe27a'); g.fillStyle = r;
+    g.beginPath(); g.moveTo(64, 6); g.bezierCurveTo(70, 30, 108, 44, 104, 82); g.bezierCurveTo(102, 108, 84, 122, 64, 122); g.bezierCurveTo(40, 122, 22, 106, 24, 82); g.bezierCurveTo(26, 64, 40, 58, 44, 40); g.bezierCurveTo(52, 52, 56, 56, 58, 60); g.bezierCurveTo(62, 44, 60, 26, 64, 6); g.fill(); g.lineWidth = 5; g.stroke();
+    g.fillStyle = '#ffe27a'; g.beginPath(); g.moveTo(64, 70); g.bezierCurveTo(80, 84, 84, 102, 64, 112); g.bezierCurveTo(46, 102, 50, 84, 64, 70); g.fill();
+  }
+  return cv;
+}
+const emoCanvas = e => emoCache[e] || (emoCache[e] = drawEmote(e));
+const emoSprites = new Map();
+function makeOverSprite(cv) {
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); sp.renderOrder = 20; sp.visible = false; scene.add(sp); return sp;
+}
+let _spkCv = null;
+function speakerCanvas() {
+  if (_spkCv) return _spkCv; const cv = _spkCv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+  g.fillStyle = 'rgba(19,34,77,.92)'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = '#ffb21e'; g.stroke();
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(30, 52); g.lineTo(48, 52); g.lineTo(68, 34); g.lineTo(68, 94); g.lineTo(48, 76); g.lineTo(30, 76); g.closePath(); g.fill();
+  g.strokeStyle = '#ffb21e'; g.lineWidth = 7; g.lineCap = 'round'; [[16, 0.9], [28, 0.9]].forEach(([r, a], i) => { g.beginPath(); g.arc(68, 64, 12 + i * 16, -a, a); g.stroke(); });
+  return cv;
+}
+function showEmote(id, e) { EMO.set(id, { e, t: performance.now() }); }
+let emCat = false, emT = 0, emCd = 0;
+function emClose() { emCat = false; $('emw').hidden = true; }
+function emToggle() {
+  if (emCat) { emClose(); return; }
+  const box = $('emw'); box.innerHTML = '';
+  EMOTES.forEach((n, i) => { const d = document.createElement('div'), im = document.createElement('img'), k = document.createElement('kbd'); im.src = emoCanvas(i).toDataURL(); k.textContent = i + 1; d.append(im, k, n); box.appendChild(d); });
+  box.hidden = false; emCat = true; emT = performance.now() + 4000; qcClose();
+}
+setInterval(() => { if (emCat && performance.now() > emT) emClose(); }, 200);
+function sendEmote(e) {
+  if (!mode || performance.now() < emCd || !(e >= 0 && e < EMOTES.length)) return; emCd = performance.now() + 1200;
+  showEmote(myId, e);
+  if (mode === 'host') conns.forEach(c => { if (c.open) c.send({ t: 'emote', id: myId, e }); });
+  else if (hostConn && hostConn.open) hostConn.send({ t: 'emote', e });
+}
+const TALKING = new Set();
+function overFx(m, id, now) {   // émote + haut-parleur au-dessus du fauteuil
+  const em = EMO.get(id), age = em ? (now - em.t) / 1000 : 9, me = id === myId;
+  const far = me ? 0.45 : Math.max(1, m.root.position.distanceTo(camera.position) / 30);   // la mienne discrète, celles de loin restent lisibles
+  if (em && age < 3) {
+    const sp = m.emo || (m.emo = makeOverSprite(emoCanvas(em.e)));
+    if (m.emoE !== em.e || m.emoT !== em.t) { m.emoE = em.e; m.emoT = em.t; sp.material.map.image = emoCanvas(em.e); sp.material.map.needsUpdate = true; }
+    const k = Math.min(1, age / 0.3), pop = 1 + 2.2 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2), sz = 3.6 * far * Math.max(0.01, pop) * (1 + 0.05 * Math.sin(age * 9));
+    sp.scale.set(sz, sz, 1); sp.position.copy(m.root.position).y += (me ? 3.4 : 4 + 1.6 * far) + Math.sin(age * 3) * 0.15; sp.material.opacity = age > 2.6 ? Math.max(0, (3 - age) / 0.4) : 1; sp.visible = true;
+  } else if (m.emo) m.emo.visible = false;
+  const tk = TALKING.has(id);
+  if (tk) {
+    const sp = m.spk || (m.spk = makeOverSprite(speakerCanvas()));
+    sp.scale.setScalar((1.7 + Math.sin(now / 120) * 0.12) * far); sp.position.copy(m.root.position).y += (m.emo && m.emo.visible ? 4 + 4.5 * far : 3.8 + 1.2 * far); sp.visible = true;
+  } else if (m.spk) m.spk.visible = false;
+}
+function dropOver(m) { if (m.emo) scene.remove(m.emo); if (m.spk) scene.remove(m.spk); }
 function sendChat(i) {
   if (!mode || performance.now() < chatCd || !(i >= 0 && i < CHATS.length)) return;
   chatCd = performance.now() + 900;
@@ -1526,12 +1620,12 @@ const K = {};
 const ACTIONS = [
   ['fwd', 'Avancer'], ['back', 'Reculer'], ['left', 'Tourner à gauche'], ['right', 'Tourner à droite'],
   ['jump', 'Sauter, salto'], ['boost', 'Turbo'], ['roll', 'Air roll libre / drift'], ['rollL', 'Vrille gauche'], ['rollR', 'Vrille droite'],
-  ['ballcam', 'Caméra balle'], ['rear', 'Regarder derrière'], ['horn', 'Klaxon'], ['voice', 'Micro (chat vocal)'], ['board', 'Tableau des joueurs'], ['pause', 'Pause'],
+  ['ballcam', 'Caméra balle'], ['rear', 'Regarder derrière'], ['horn', 'Klaxon'], ['emote', 'Émotes (puis 1-8)'], ['voice', 'Micro (chat vocal)'], ['board', 'Tableau des joueurs'], ['pause', 'Pause'],
 ];
 const DEF_BINDS = {
   k: { fwd: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], jump: ['Space'], boost: ['ShiftLeft', 'ShiftRight'], roll: ['ControlLeft'],
-    rollL: ['KeyQ'], rollR: ['KeyE'], ballcam: ['KeyC'], rear: ['KeyV'], horn: ['KeyH'], voice: ['KeyB'], board: ['Tab'], pause: ['Escape'] },
-  g: { fwd: 7, back: 6, left: -2, right: -2, jump: 0, boost: 1, roll: 2, rollL: 4, rollR: 5, ballcam: 3, rear: 11, horn: 10, voice: -1, board: 8, pause: 9 },
+    rollL: ['KeyQ'], rollR: ['KeyE'], ballcam: ['KeyC'], rear: ['KeyV'], horn: ['KeyH'], emote: ['KeyX'], voice: ['KeyB'], board: ['Tab'], pause: ['Escape'] },
+  g: { fwd: 7, back: 6, left: -2, right: -2, jump: 0, boost: 1, roll: 2, rollL: 4, rollR: 5, ballcam: 3, rear: 11, horn: 10, emote: -1, voice: -1, board: 8, pause: 9 },
 };
 let BINDS = JSON.parse(JSON.stringify(DEF_BINDS));
 try { const b = JSON.parse(localStorage.getItem('tf-binds')); if (b && b.k && b.g) { Object.assign(BINDS.k, b.k); Object.assign(BINDS.g, b.g); } } catch (e) {}
@@ -1555,7 +1649,9 @@ addEventListener('keydown', e => {
   if ((e.code === 'Escape' || kHas('pause', e.code)) && !e.repeat) { togglePause(); return; }
   if (paused) return;
   if (kHas('board', e.code) && !e.repeat) toggleBoard();
-  if (/^Digit[1-4]$/.test(e.code) && !e.repeat) qcOpen(+e.code[5] - 1);
+  if (kHas('emote', e.code) && !e.repeat) emToggle();
+  else if (emCat && /^Digit[1-8]$/.test(e.code) && !e.repeat) { sendEmote(+e.code[5] - 1); emClose(); }
+  else if (/^Digit[1-4]$/.test(e.code) && !e.repeat) qcOpen(+e.code[5] - 1);
   if (kHas('voice', e.code) && !e.repeat) voiceToggle();
   if (kHas('jump', e.code) && !e.repeat) jc++;
   if (kHas('ballcam', e.code) && !e.repeat) ballCam = !ballCam;
@@ -1665,6 +1761,9 @@ function setupHostPeer(p) {
         const r = remotes.get(conn.peer); if (!r || (r.chatCd || 0) > performance.now()) return;
         r.chatCd = performance.now() + 900;
         showChat(r.name, r.team, d.i); conns.forEach(c => { if (c.open) c.send({ t: 'chat', n: r.name, tm: r.team, i: d.i }); });
+      } else if (d.t === 'emote' && Number.isInteger(d.e) && d.e >= 0 && d.e < EMOTES.length) {
+        const r = remotes.get(conn.peer); if (!r || (r.emCd || 0) > performance.now()) return;
+        r.emCd = performance.now() + 1000; showEmote(r.id, d.e); conns.forEach(c => { if (c.open && c.peer !== conn.peer) c.send({ t: 'emote', id: r.id, e: d.e }); });
       } else if (d.t === 'pad' && Number.isInteger(d.i) && d.i >= 0 && d.i < PADS.length) {
         if (padT[d.i] <= 0) padT[d.i] = PADS[d.i].big ? 10 : 4;
       }
@@ -1721,6 +1820,7 @@ function clientData(d) {
   } else if (d.t === 'ko' && Number.isFinite(d.x) && Number.isFinite(d.z)) placeCar(local, d.x, d.z);
   else if (d.t === 'demo') { boomFx(local.p); local.dead = 3; rumble(1, 1, 500); }
   else if (d.t === 'chat' && Number.isInteger(d.i)) showChat(cleanName(d.n), d.tm === 1 ? 1 : 0, d.i);
+  else if (d.t === 'emote' && typeof d.id === 'string' && Number.isInteger(d.e) && d.e >= 0 && d.e < EMOTES.length) showEmote(d.id, d.e);
   if (d.t === 's' && Array.isArray(d.fx)) d.fx.forEach(f => { if (fin(f) && f.length === 3) boomFx(_sbp.set(f[0], f[1], f[2])); });
 }
 async function newProbe() {
@@ -2556,7 +2656,7 @@ function render(dt) {
     seenIds.add(c.id);
     let m = meshes.get(c.id);
     if (!m || m.team !== c.team || m.name !== c.name || m.bs !== c.bs || m.sk !== c.sk) {
-      if (m) { scene.remove(m.root); scene.remove(m.label); }
+      if (m) { scene.remove(m.root); scene.remove(m.label); dropOver(m); }
       m = makeCarMesh(c.team, c.id, c.bs, c.sk); m.team = c.team; m.name = c.name; m.bs = c.bs; m.sk = c.sk; m.label = makeLabel(c.name, TEAM_COL[c.team]);
       m.root.position.copy(c.p); m.root.quaternion.copy(c.q); m.prev.copy(c.p);
       meshes.set(c.id, m);
@@ -2590,8 +2690,9 @@ function render(dt) {
     if (spd > MAXV * 0.92 && spd < 300 && Math.random() < 0.7) { _t3.set((Math.random() - 0.5) * 1.6, -0.6, -1.8); m.root.localToWorld(_t3); emit(_t3, _t2.set(0, 0.5, 0), 0xffffff, 0.35, 0.5); }   // supersonique
     m.label.position.copy(m.root.position).y += 3.2;
     m.label.visible = !c.me && m.root.position.y > -10;
+    overFx(m, c.id, now);
   }
-  for (const [id, m] of meshes) if (!seenIds.has(id)) { scene.remove(m.root); scene.remove(m.label); meshes.delete(id); }
+  for (const [id, m] of meshes) if (!seenIds.has(id)) { scene.remove(m.root); scene.remove(m.label); dropOver(m); meshes.delete(id); }
 
   // balle
   let hidden = false;
@@ -3374,17 +3475,17 @@ async function voiceToggle() {
 let voiceT = 0;
 function voiceFrame(dt) {
   if (peer) voiceHook();
-  if (!AC || !VOICE.peers.size) { $('talk').textContent = ''; return; }
+  if (!AC || !VOICE.peers.size) { $('talk').textContent = ''; TALKING.clear(); return; }
   const L = AC.listener, t = AC.currentTime, f = _t1.set(0, 0, -1).applyQuaternion(camera.quaternion), u = _t2.set(0, 1, 0).applyQuaternion(camera.quaternion);
   if (L.positionX) { L.positionX.setValueAtTime(camera.position.x, t); L.positionY.setValueAtTime(camera.position.y, t); L.positionZ.setValueAtTime(camera.position.z, t);
     L.forwardX.setValueAtTime(f.x, t); L.forwardY.setValueAtTime(f.y, t); L.forwardZ.setValueAtTime(f.z, t); L.upX.setValueAtTime(u.x, t); L.upY.setValueAtTime(u.y, t); L.upZ.setValueAtTime(u.z, t); }
-  voiceT -= dt; const talking = [];
+  voiceT -= dt; const talking = [], tIds = [];
   VOICE.peers.forEach((v, id) => {
     const c = carOf(id); if (!c) return;
     if (v.panner.positionX) { v.panner.positionX.setValueAtTime(c.p.x, t); v.panner.positionY.setValueAtTime(c.p.y, t); v.panner.positionZ.setValueAtTime(c.p.z, t); }
-    if (voiceT <= 0) { v.an.getByteTimeDomainData(v.buf); let m = 0; for (const x of v.buf) m = Math.max(m, Math.abs(x - 128)); if (m > 18) talking.push(c.name || id); }
+    if (voiceT <= 0) { v.an.getByteTimeDomainData(v.buf); let m = 0; for (const x of v.buf) m = Math.max(m, Math.abs(x - 128)); if (m > 18) { talking.push(c.name || id); tIds.push(id); } }
   });
-  if (voiceT <= 0) { voiceT = 0.15; $('talk').textContent = talking.length ? '🔊 ' + talking.join(', ') : ''; }
+  if (voiceT <= 0) { voiceT = 0.15; TALKING.clear(); tIds.forEach(x => TALKING.add(x)); $('talk').textContent = talking.length ? '🔊 ' + talking.join(', ') : ''; }
 }
 // un nouveau joueur arrive : on l'appelle si notre micro est ouvert
 setInterval(() => { if (VOICE.on) voiceIds().forEach(id => { if (!VOICE.peers.has(id)) voiceCall(id); }); }, 3000);
@@ -3410,7 +3511,7 @@ $('btnJoin').onclick = once(async () => { readMenu(); await joinByCode($('code')
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); });
 
 // accès debug pour tester depuis la console
-window.__tf = { stepCar, newCar, placeCar, sdf, local, ball, carBall, stepBall, remotes, applyMode, camera, scene, get game() { return game; } };
+window.__tf = { EMO, TALKING, showEmote, myIdGet: () => myId, stepCar, newCar, placeCar, sdf, local, ball, carBall, stepBall, remotes, applyMode, camera, scene, get game() { return game; } };
 </script>
 </body>
 </html>
