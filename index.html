@@ -355,6 +355,13 @@
       <div class="arow"><label>Vitesse du jeu<input id="aSpeed" type="range" min="0.25" max="2" step="0.25" value="1"></label><span id="aSpeedV">×1</span></div>
       <div class="arow"><button id="aGoal0"><b>+1 but Bleus</b></button><button id="aGoal1"><b>+1 but Orange</b></button><button id="aTime"><b>+1 min</b></button></div>
       <div class="arow"><button id="aLearn"><b>Effacer la mémoire des bots</b></button><button id="aStats"><b>Remettre les stats à zéro</b></button></div>
+      <div class="arow"><label class="achk"><input id="aMacro" type="checkbox"> Mécaniques auto (triche)</label><span class="anote" id="aMacroKeys"></span></div>
+      <div id="aMacroBox" hidden>
+        <div class="arow"><label>Zap dash : nez relevé<input data-mp="zapTilt" type="range" min="0.02" max="0.25" step="0.01"></label><label>Hauteur du salto<input data-mp="zapH" type="range" min="0.05" max="0.6" step="0.05"></label></div>
+        <div class="arow"><label>Horse dash : nombre<input data-mp="horseN" type="range" min="2" max="12" step="1"></label><label>Coin posé<input data-mp="horseTilt" type="range" min="0" max="1" step="0.1"></label></div>
+        <div class="arow"><label>Musty : bascule<input data-mp="mustyAng" type="range" min="0.4" max="1" step="0.05"></label><label>Hauteur<input data-mp="mustyHold" type="range" min="0" max="0.2" step="0.02"></label><label>Direction<input data-mp="mustyDir" type="range" min="-1" max="1" step="0.25"></label></div>
+        <div class="arow"><button id="aMacroReset"><b>Réglages par défaut</b></button></div>
+      </div>
       <p class="anote">Insert pour ouvrir / fermer.</p>
     </div>
   </div>
@@ -1620,12 +1627,12 @@ const K = {};
 const ACTIONS = [
   ['fwd', 'Avancer'], ['back', 'Reculer'], ['left', 'Tourner à gauche'], ['right', 'Tourner à droite'],
   ['jump', 'Sauter, salto'], ['boost', 'Turbo'], ['roll', 'Air roll libre / drift'], ['rollL', 'Vrille gauche'], ['rollR', 'Vrille droite'],
-  ['ballcam', 'Caméra balle'], ['rear', 'Regarder derrière'], ['horn', 'Klaxon'], ['emote', 'Émotes (puis 1-8)'], ['voice', 'Micro (chat vocal)'], ['board', 'Tableau des joueurs'], ['pause', 'Pause'],
+  ['ballcam', 'Caméra balle'], ['rear', 'Regarder derrière'], ['horn', 'Klaxon'], ['emote', 'Émotes (puis 1-8)'], ['mZap', 'Zap dash auto (admin)'], ['mHorse', 'Horse dash auto (admin)'], ['mMusty', 'Musty flick auto (admin)'], ['voice', 'Micro (chat vocal)'], ['board', 'Tableau des joueurs'], ['pause', 'Pause'],
 ];
 const DEF_BINDS = {
   k: { fwd: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], jump: ['Space'], boost: ['ShiftLeft', 'ShiftRight'], roll: ['ControlLeft'],
-    rollL: ['KeyQ'], rollR: ['KeyE'], ballcam: ['KeyC'], rear: ['KeyV'], horn: ['KeyH'], emote: ['KeyX'], voice: ['KeyB'], board: ['Tab'], pause: ['Escape'] },
-  g: { fwd: 7, back: 6, left: -2, right: -2, jump: 0, boost: 1, roll: 2, rollL: 4, rollR: 5, ballcam: 3, rear: 11, horn: 10, emote: -1, voice: -1, board: 8, pause: 9 },
+    rollL: ['KeyQ'], rollR: ['KeyE'], ballcam: ['KeyC'], rear: ['KeyV'], horn: ['KeyH'], emote: ['KeyX'], mZap: ['KeyF'], mHorse: ['KeyT'], mMusty: ['KeyY'], voice: ['KeyB'], board: ['Tab'], pause: ['Escape'] },
+  g: { fwd: 7, back: 6, left: -2, right: -2, jump: 0, boost: 1, roll: 2, rollL: 4, rollR: 5, ballcam: 3, rear: 11, horn: 10, emote: -1, mZap: -1, mHorse: -1, mMusty: -1, voice: -1, board: 8, pause: 9 },
 };
 let BINDS = JSON.parse(JSON.stringify(DEF_BINDS));
 try { const b = JSON.parse(localStorage.getItem('tf-binds')); if (b && b.k && b.g) { Object.assign(BINDS.k, b.k); Object.assign(BINDS.g, b.g); } } catch (e) {}
@@ -1649,6 +1656,7 @@ addEventListener('keydown', e => {
   if ((e.code === 'Escape' || kHas('pause', e.code)) && !e.repeat) { togglePause(); return; }
   if (paused) return;
   if (kHas('board', e.code) && !e.repeat) toggleBoard();
+  if (!e.repeat) ['mZap', 'mHorse', 'mMusty'].forEach(a => { if (kHas(a, e.code)) macroStart(a); });
   if (kHas('emote', e.code) && !e.repeat) emToggle();
   else if (emCat && /^Digit[1-8]$/.test(e.code) && !e.repeat) { sendEmote(+e.code[5] - 1); emClose(); }
   else if (/^Digit[1-4]$/.test(e.code) && !e.repeat) qcOpen(+e.code[5] - 1);
@@ -1688,6 +1696,7 @@ function getInput() {
       if (ge('horn')) SFX.horn();
       if (ge('voice')) voiceToggle();
       if (ge('board')) toggleBoard();
+      ['mZap', 'mHorse', 'mMusty'].forEach(a => { if (ge(a)) macroStart(a); });
       [12, 14, 15, 13].forEach((bi, i) => { if (gpEdge(gp, bi)) qcOpen(i); });   // croix : haut infos, gauche compliments, droite réactions, bas excuses (2 appuis)
     }
     const rx = gp.axes[2] || 0;
@@ -2909,6 +2918,55 @@ function audioFrame(hidden) {
   if (bv) { const dv = prevBV.distanceTo(bv); if (dv > 7 && !hidden) { SFX.hit(dv); if (local.p.distanceTo(vBall) < 7) rumble(0.25, 0.6, 90); } prevBV.copy(bv); }
 }
 
+
+/* ===== Mécaniques auto (admin + triche activée) : une touche = la mécanique complète =====
+   Conventions de la physique : inp.p > 0 = nez vers le bas (salto avant), inp.p < 0 = nez vers le haut. */
+const MPAR_DEF = { zapTilt: 0.1, zapH: 0.25, horseN: 6, horseTilt: 0.5, mustyAng: 0.75, mustyHold: 0, mustyDir: 0 };
+let MPAR = { ...MPAR_DEF }, macroOn = false, MAC = null;
+try { Object.assign(MPAR, JSON.parse(localStorage.getItem('tf-macro')) || {}); } catch (e) {}
+function macroStart(a) {
+  if (!adminOk || !macroOn || !mode || autopilot || paused) return;
+  if (MAC) { MAC = null; return; }   // rappuyer = arrêter (horse dash)
+  if (!local.surf && a !== 'mMusty') return;
+  MAC = { k: a, st: 0, t: 0, side: 1, n: 0 };
+}
+function groundGap(c) {   // distance entre le bas de la boîte (selon son inclinaison) et le sol
+  const d = sdf(c.p.x, c.p.y, c.p.z); sdfN(c.p, _mn); axes(c.q);
+  return d - (Math.abs(_mn.dot(_x)) * HX + Math.abs(_mn.dot(_y)) * HY + Math.abs(_mn.dot(_z)) * HZ);
+}
+const _mn = new V3();
+function macroApply(inp) {
+  const M = MAC; if (!M || !(adminOk && macroOn) || local.dead > 0) { MAC = null; return inp; }
+  const c = local, P = MPAR; M.t += DT;
+  const press = () => { jc++; inp.jc = jc; M.t = 0; M.st++; };
+  inp.t = 1; inp.d = 0;
+  if (M.k === 'mZap' || M.k === 'mHorse') {
+    const horse = M.k === 'mHorse';
+    if (M.st === 0) { if (!c.surf) { if (M.t > 1) MAC = null; return inp; } inp.jh = 1; inp.p = 0; inp.s = 0; press(); }   // petit saut (une seule image de saut)
+    else if (M.st === 1) {
+      inp.jh = 0; inp.s = 0;
+      inp.p = M.t < (horse ? P.zapTilt * 0.8 : P.zapTilt) ? -1 : 0;   // nez relevé
+      inp.r = horse ? M.side * P.horseTilt : 0;                   // horse dash : on pose un coin arrière
+      if (c.v.y < 0 && groundGap(c) < P.zapH) { inp.p = 1; inp.s = horse ? -M.side * 0.35 : 0; inp.r = 0; press(); }   // salto juste avant de toucher : wavedash
+      else if (c.surf || M.t > 1.6) MAC = null;
+    } else {
+      inp.p = 1; inp.s = horse ? -M.side * 0.35 : 0;
+      if (c.surf) {
+        if (horse && ++M.n < P.horseN) { M.st = 0; M.t = 0; M.side = -M.side; }
+        else MAC = null;
+      } else if (M.t > 1) MAC = null;
+    }
+  } else if (M.k === 'mMusty') {
+    if (M.st === 0) { if (c.surf) { inp.jh = 1; press(); } else if (!c.flipped) { M.st = 1; M.t = 0; } else MAC = null; }
+    else if (M.st === 1) {
+      inp.jh = M.t < P.mustyHold ? 1 : 0; inp.s = 0; axes(c.q);
+      inp.p = 1;                                                    // on bascule le nez vers le bas jusqu'à la verticale
+      if (_z.y < -P.mustyAng || M.t > 0.9) { inp.p = -1; inp.s = P.mustyDir; press(); }   // puis salto arrière : le nez fouette la balle
+    } else { inp.p = -1; inp.s = P.mustyDir; if (M.t > 0.55 || c.surf) MAC = null; }
+  }
+  return inp;
+}
+
 /* ===== Boucles ===== */
 let acc = 0, last = performance.now(), tick = 0, lastStepT = 0;
 const DT = 1 / 60;
@@ -2918,7 +2976,7 @@ setInterval(() => {
   if (infBoost) local.boost = 100;
   while (acc >= DT) {
     const bpN = mode === 'host' ? ball.p : cball.p, bvN = mode === 'host' ? ball.v : cball.v;
-    const inp = autopilot ? superInput(local, myTeam, bpN, bvN, DT, mode === 'host' ? matesOf(local, myTeam) : snapOthers.filter(o => o.team === myTeam && o.p.y > -10), mode === 'host' ? oppsOf(myTeam) : snapOthers.filter(o => o.team !== myTeam && o.p.y > -10)) : getInput();
+    const inp = autopilot ? superInput(local, myTeam, bpN, bvN, DT, mode === 'host' ? matesOf(local, myTeam) : snapOthers.filter(o => o.team === myTeam && o.p.y > -10), mode === 'host' ? oppsOf(myTeam) : snapOthers.filter(o => o.team !== myTeam && o.p.y > -10)) : macroApply(getInput());
     const frozen = mode === 'host' ? game.freeze > 0 : !!(lastSnap && lastSnap.fr);
     local.pp.copy(local.p); local.pq.copy(local.q); lastStepT = performance.now();
     const others = mode === 'host' ? [...remotes.values()] : snapOthers;
@@ -3263,6 +3321,11 @@ aDo('aGoal0', () => { if (mode === 'host') { game.score[0]++; showToast('+1 but 
 aDo('aGoal1', () => { if (mode === 'host') { game.score[1]++; showToast('+1 but Orange'); } });
 aDo('aTime', () => { if (mode === 'host') { game.time += 60; showToast('+1 minute'); } });
 aDo('aLearn', () => { resetLearn(); showToast('Mémoire des bots effacée'); });
+const macroKeys = () => { $('aMacroKeys').textContent = ['mZap', 'mHorse', 'mMusty'].map((a, i) => ['Zap', 'Horse', 'Musty'][i] + ' : ' + keyLabel((BINDS.k[a] || [])[0] || '')).join(' · '); };
+function macroUI() { document.querySelectorAll('[data-mp]').forEach(el => { el.value = MPAR[el.dataset.mp]; el.title = String(MPAR[el.dataset.mp]); }); macroKeys(); }
+$('aMacro').onchange = () => { macroOn = adminOk && $('aMacro').checked; MAC = null; $('aMacroBox').hidden = !macroOn; macroUI(); showToast(macroOn ? 'Mécaniques auto activées' : 'Mécaniques auto coupées'); };
+document.querySelectorAll('[data-mp]').forEach(el => el.oninput = () => { if (!adminOk) return; MPAR[el.dataset.mp] = +el.value; el.title = el.value; try { localStorage.setItem('tf-macro', JSON.stringify(MPAR)); } catch (e) {} });
+aDo('aMacroReset', () => { MPAR = { ...MPAR_DEF }; try { localStorage.removeItem('tf-macro'); } catch (e) {} macroUI(); });
 aDo('aStats', () => { wallet.stats = { m: 0, w: 0, g: 0, earned: 0 }; saveWallet(); showToast('Statistiques remises à zéro'); });
 /* ===== Manette dans les menus : croix / stick = déplacer, A = valider, B = retour, LB/RB = catégorie ===== */
 const focusables = () => {
