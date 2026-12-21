@@ -2766,7 +2766,7 @@ function earn(n, why) { wallet.cr += n; wallet.stats.earned += n; saveWallet(); 
 
 // ===== Navigation du menu =====
 let previewTeam = 0, preview = null, garageZoomT = 0, tryOn = null, showFlame = false;
-const previewPos = new V3(0, HY, -62);
+const previewPos = new V3(0, HY + 0.15, -62);   // posé sur le dessus du plateau
 try { const k = localStorage.getItem('tf-skin'); if (k) mySkin = skinStr(parseSkin(k)); } catch (e) {}
 // plateau tournant sous le kart du menu
 const platform = new THREE.Group(); platform.position.set(previewPos.x, 0, previewPos.z);
