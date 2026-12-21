@@ -55,6 +55,10 @@ jobs:
           cp ../icon.png assets/icon-only.png
           cp ../icon.png assets/icon-foreground.png
           npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#13224d' --splashBackgroundColor '#13224d'
+          # l'icône adaptative pointe vers une image de fond absente : on la remplace par une couleur
+          cd android/app/src/main/res
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="disballed_bg">#13224D</color></resources>\n' > values/disballed_bg.xml
+          sed -i 's|@mipmap/ic_launcher_background|@color/disballed_bg|; s|@color/ic_launcher_background|@color/disballed_bg|' mipmap-anydpi-v26/*.xml
 
       - name: Paysage, plein écran, micro (chat vocal)
         run: |
