@@ -32,6 +32,16 @@ Les boutons GitHub sont en anglais, la traduction est entre parenthèses.
 - Boost personnalisé : Feu, Plasma, Toxique, Galaxie, Arc-en-ciel, Or (les autres joueurs le voient).
 - Replay automatique après chaque but.
 
+## Mécaniques
+
+Rouler sur les murs et le plafond, double saut, saltos, vrilles, aériens, air dribble, flip reset (toucher la balle avec les roues en l'air redonne le salto), **half-flip** (pendant un salto, tirer dans l'autre sens l'annule), **wavedash** (retomber pendant un salto donne un petit coup de vitesse), **démolitions** (percuter un adversaire à pleine vitesse l'élimine 3 secondes).
+
+## Bots
+
+- **Débutants** : simples.
+- **Pros** : IA complète, chaque bot a sa personnalité et change de style pendant le match (flicks avant, diagonaux ou musty, speed-flip ou kickoff droit, air dribble ou frappe directe).
+- **Légendes** : les meilleurs réglages trouvés par un tournoi automatique de milliers de matchs IA contre IA.
+
 ## Jouer avec tes potes
 
 1. Ouvre le lien, mets ton pseudo, clique sur **Créer une partie en ligne**.

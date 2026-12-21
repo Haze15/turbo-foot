@@ -99,8 +99,8 @@
     <button class="chip" data-v="toxic"><b><i class="sw" style="background:#5cff3d"></i>Toxique</b></button><button class="chip" data-v="galaxy"><b><i class="sw" style="background:#b04dff"></i>Galaxie</b></button>
     <button class="chip" data-v="rainbow"><b><i class="sw" style="background:linear-gradient(90deg,#f44,#4f8,#48f)"></i>Arc-en-ciel</b></button><button class="chip" data-v="gold"><b><i class="sw" style="background:#ffd34d"></i>Or</b></button></div></div>
   <div class="field"><span>Niveau des bots</span><div class="chips" data-for="botLvl">
-    <button class="chip" data-v="normal"><b>Normaux</b></button><button class="chip" data-v="pro"><b>Pros (IA complète)</b></button></div></div>
-  <select id="botLvl" class="hidden"><option value="normal">n</option><option value="pro" selected>p</option></select>
+    <button class="chip" data-v="normal"><b>Débutants</b></button><button class="chip" data-v="pro"><b>Pros, chacun son style</b></button><button class="chip" data-v="legend"><b>Légendes</b></button></div></div>
+  <select id="botLvl" class="hidden"><option value="normal">n</option><option value="pro" selected>p</option><option value="legend">l</option></select>
   <select id="mode" class="hidden"><option value="classic">c</option><option value="heat">h</option><option value="moon">m</option><option value="giant">g</option><option value="crazy">t</option></select>
   <select id="size" class="hidden"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
   <select id="map" class="hidden"><option value="night">n</option><option value="sunset">s</option><option value="neon">x</option><option value="snow">w</option><option value="desert">d</option></select>
@@ -390,8 +390,8 @@ function predictBall(p, v) {
 
 /* ===== Balle (simulée par l'hôte) ===== */
 const _cw = new V3(), _cr = new V3(), _bn = new V3(), _cx = new V3(), _cy = new V3(), _cz = new V3(), _cc = new V3(), _cn = new V3(), _ct = new V3();
-function carBall(car) {
-  const b = ball; if (b.hidden) return;
+function carBall(car, b = ball) {
+  if (b.hidden) return;
   _cx.set(1, 0, 0).applyQuaternion(car.q); _cy.set(0, 1, 0).applyQuaternion(car.q); _cz.set(0, 0, 1).applyQuaternion(car.q);
   _ct.subVectors(b.p, car.p);
   _cc.copy(car.p)
@@ -421,8 +421,8 @@ function carBall(car) {
     if (b.v.length() > 150) b.v.setLength(150);
   }
 }
-function stepBall(dt) {
-  const b = ball; if (b.hidden) return;
+function stepBall(dt, b = ball, sim = false) {
+  if (b.hidden) return;
   b.v.y -= G * dt; b.v.multiplyScalar(Math.exp(-0.03 * dt));
   if (MODE.heat && b.last >= 0) {   // Heatseeker : la balle file vers le but adverse du dernier qui l'a touchée
     _bn.set(0, 6, b.last === 0 ? FL + 4 : -(FL + 4)).sub(b.p).normalize().multiplyScalar(b.heatV);
@@ -437,7 +437,7 @@ function stepBall(dt) {
     if (vn < -1) b.v.addScaledVector(_bn, -vn * 1.6); else if (vn < 0) b.v.addScaledVector(_bn, -vn);
     const f = Math.exp(-0.25 * dt); b.v.multiplyScalar(f);
   }
-  if (Math.abs(b.p.z) > FL + BR) {
+  if (!sim && Math.abs(b.p.z) > FL + BR) {
     const scorer = b.p.z > 0 ? 0 : 1;
     game.score[scorer]++;
     setMsg('But des ' + TEAM_NAME[scorer] + ' !', 3);
@@ -476,7 +476,7 @@ function endMatch() {
 function hostUpdate(dt) {
   if (game.msgT > 0) { game.msgT -= dt; if (game.msgT <= 0 && !game.over) game.msg = ''; }
   for (let i = 0; i < PADS.length; i++) if (padT[i] > 0) padT[i] -= dt;
-  remotes.forEach(r => { if (!r.bot && performance.now() - r.last < 300) r.p.addScaledVector(r.v, dt); });
+  remotes.forEach(r => { if (!r.bot && r.dead > 0) r.dead -= dt; if (!r.bot && performance.now() - r.last < 300 && r.p.y > -10) r.p.addScaledVector(r.v, dt); });
   if (game.goalPause > 0) {
     game.goalPause -= dt;
     if (game.goalPause <= 0) { if (game.ot || (game.time <= 0 && game.score[0] !== game.score[1])) endMatch(); else kickoff(); }
@@ -489,11 +489,33 @@ function hostUpdate(dt) {
   }
   if (!game.over && !game.ot) game.time -= dt;
   stepBall(dt);
-  local.team = myTeam; carBall(local); remotes.forEach(carBall);
+  local.team = myTeam; carBall(local); remotes.forEach(r => { if (!(r.dead > 0)) carBall(r); });
+  checkDemos();
   if (!game.over && !game.ot && game.time <= 0 && game.goalPause <= 0) {
     game.time = 0;
     if (game.score[0] === game.score[1]) { game.ot = true; setMsg('Prolongation\nLe prochain but gagne', 3); }
     else endMatch();
+  }
+}
+// Démolition : percuter un adversaire en supersonique l'élimine 3 secondes
+const pendingFx = [];
+function respawnSpot(team) { return [(Math.random() - 0.5) * 40, team ? 110 : -110]; }
+function demolish(v) {
+  pendingFx.push([r2(v.p.x), r2(v.p.y), r2(v.p.z)]); boomFx(v.p);
+  if (v === local) { local.dead = 3; }
+  else if (v.bot) { v.dead = 3; }
+  else { const c = conns.get(v.id); if (c && c.open) c.send({ t: 'demo' }); v.dead = 3; }
+}
+function checkDemos() {
+  local.team = myTeam;
+  const all = [local, ...remotes.values()];
+  for (const a of all) {
+    if (a.dead > 0 || a.v.length() < MAXV * 0.9) continue;
+    for (const b of all) {
+      if (b === a || b.team === a.team || b.dead > 0 || b.p.y < -10) continue;
+      _a.subVectors(b.p, a.p);
+      if (_a.length() < 2.9 && _a.dot(a.v) > 0) demolish(b);
+    }
   }
 }
 function claimPad(i) {
@@ -507,15 +529,17 @@ function snapshot() {
   remotes.forEach(r => add(r.id, r.name, r.team, r));
   return { t: 's', c, b: [r2(ball.p.x), r2(ball.p.y), r2(ball.p.z), r2(ball.v.x), r2(ball.v.y), r2(ball.v.z), ball.hidden ? 1 : 0, ball.last],
     pd: padT.map(t => t > 0 ? 0 : 1).join(''), sc: game.score, tm: Math.max(0, Math.ceil(game.time)),
-    ot: game.ot ? 1 : 0, msg: game.msg, over: game.over ? 1 : 0, fr: game.freeze > 0 ? 1 : 0 };
+    ot: game.ot ? 1 : 0, msg: game.msg, over: game.over ? 1 : 0, fr: game.freeze > 0 ? 1 : 0, fx: pendingFx.splice(0) };
 }
 
 /* ===== Bots (simulés par l'hôte) ===== */
 const BOT_NAMES = ['Max', 'Léa', 'Sam', 'Nina', 'Tom', 'Zoé', 'Yanis', 'Inès'];
 let botN = 0, botLevel = 'pro';
-const matesOf = (car, team) => { const m = []; if (car !== local && myTeam === team) m.push(local); remotes.forEach(r => { if (r !== car && r.team === team) m.push(r); }); return m; };
+const alive = c => !(c.dead > 0) && c.p.y > -10;
+const matesOf = (car, team) => { const m = []; if (car !== local && myTeam === team && alive(local)) m.push(local); remotes.forEach(r => { if (r !== car && r.team === team && alive(r)) m.push(r); }); return m; };
+const oppsOf = team => { const m = []; if (myTeam !== team && alive(local)) m.push(local); remotes.forEach(r => { if (r.team !== team && alive(r)) m.push(r); }); return m; };
 function makeBot(team) {
-  const b = Object.assign(newCar(), { ai: { jc: 0, mode: 'ground', t: 0, kind: '' }, id: 'bot' + (++botN), name: 'Bot ' + BOT_NAMES[botN % BOT_NAMES.length], team, bot: true, bs: Object.keys(BOOSTS)[botN % 6], bjc: 0, bt: 0, bflip: 0 });
+  const b = Object.assign(newCar(), { ai: { jc: 0, mode: 'ground', t: 0, kind: '' }, aiP: botLevel === 'legend' ? { ...AIP } : personalize(AIP), id: 'bot' + (++botN), name: 'Bot ' + BOT_NAMES[botN % BOT_NAMES.length], team, bot: true, bs: Object.keys(BOOSTS)[botN % 6], bjc: 0, bt: 0, bflip: 0 });
   placeCar(b, (Math.random() - 0.5) * 30, team ? 110 : -110);
   return b;
 }
@@ -597,6 +621,27 @@ const _acc = new V3(), _gn = new V3(), _lb = new V3();
 function localBall(c, bp) { return _lb.subVectors(bp, c.p).applyQuaternion(_qi.copy(c.q).invert()); }
 const onRoof = (c, bp) => { const l = localBall(c, bp); return l.y > HY && l.y < HY + BR + 1 && Math.abs(l.x) < 1.6 && Math.abs(l.z) < 2.2; };
 // Air dribble « toit » : fauteuil cabré ~45°, balle posée sur le toit, turbo dosé
+// Réglages de l'IA (valeurs trouvées par le tournoi automatique, voir README)
+const AIP = { offK: 0.282, offMax: 13.2, setupDist: 84, steer: 4.18, aerialA: 0.643, aerialBoost: 36.1, rot2: 8.75, rot2min: 10.7, rot3: 25.8, supportDist: 113, boostLow: 26.1, padRange: 92.3, halfAng: 2.3, halfDist: 12.8, halfCd: 1.6, corner: 0.661, shadowMargin: 0.947, shadowDist: 11.3, flickNear: 4.92, popDist: 171, demo: 1, demoBoost: 55, speedflip: 1 };
+// Chaque IA a sa personnalité (réglages tirés autour des meilleurs) et change de style au fil du match
+function personalize(base) {
+  const P = { ...base };
+  for (const k in P) if (k !== 'demo' && k !== 'speedflip') P[k] *= Math.exp((Math.random() + Math.random() + Math.random() - 1.5) * 0.25);
+  P.demo = Math.random() < 0.7 ? 1 : 0;
+  return P;
+}
+const FLICKS = [[1, 0], [1, 0.8], [1, -0.8], [-1, 0], [-1, 0.7], [-1, -0.7]];   // avant, diagonales, musty (arrière)
+function rollStyle(A) {
+  A.style = {
+    carry: Math.random() < 0.55,                 // tente de poser la balle sur le toit
+    kick: Math.random() < 0.7 ? 'sf' : 'straight',
+    side: Math.random() < 0.5 ? -1 : 1,
+    flick: FLICKS[Math.floor(Math.random() * FLICKS.length)],
+    diagShot: Math.random() < 0.4 ? (Math.random() < 0.5 ? -0.7 : 0.7) : 0,
+    aerial: 0.85 + Math.random() * 0.3,
+  };
+  A.styleT = 3 + Math.random() * 4;
+}
 let ballVelRef = new V3();
 function airCarry(c, A, bp, goal, inp) {
   // rester SOUS la balle, à sa vitesse, en la tirant doucement vers le but
@@ -615,12 +660,19 @@ function airCarry(c, A, bp, goal, inp) {
   inp.b = c.boost > 0 && _s4.dot(a) > BOOST_ACC * 0.4 ? 1 : 0;
   return dist;
 }
-function superInput(c, team, bp, bv, dt, mates = []) {
+function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   ballVelRef = bv;
-  const A = c.ai, own = team === 0 ? -1 : 1;
+  const P = c.aiP || AIP;
+  const A = c.ai;
+  if (!A.style || (A.styleT -= dt) <= 0) rollStyle(A);
+  const S = A.style, own = team === 0 ? -1 : 1;
   const inp = { t: 1, s: 0, p: 0, r: 0, b: 0, jh: 0, jc: A.jc };
   predictBall(bp, bv);
-  const goal = _s1.set(0, GH * 0.45, -own * (FL + 4));
+  // tir : vers le coin que le gardien adverse ne couvre pas
+  let gx = 0, gk = null, gkd = 1e9;
+  for (const o of opps) { const d = Math.hypot(o.p.x, o.p.z + own * FL); if (d < gkd) { gkd = d; gk = o; } }
+  if (gk && gkd < 40) gx = (gk.p.x > 0 ? -1 : 1) * GW * P.corner;
+  const goal = _s1.set(gx, GH * 0.45, -own * (FL + 4));
   // point d'interception au sol : premier moment où on peut arriver avant la balle
   const sp = Math.max(c.v.length(), 15);
   let ti = PRED.length - 1;
@@ -639,7 +691,7 @@ function superInput(c, team, bp, bv, dt, mates = []) {
   const shotTo = danger ? _s4.set(T.x >= 0 ? FW : -FW, 10, T.z - own * 40) : goal;
 
   if (c.surf && A.mode !== 'jump') {
-    A.mode = 'ground'; A.catching = false; A.dribble = false; A.roofCatch = false; if (A.kind === 'carry' || A.kind === 'half2') A.kind = '';
+    A.mode = 'ground'; A.catching = false; A.dribble = false; A.roofCatch = false; if (A.kind === 'carry' || A.kind === 'half2' || A.kind === 'sflip2') A.kind = '';
     sdfN(c.p, _gn);
     const gDist = Math.hypot(goal.x - c.p.x, goal.z - c.p.z);
     // 1) balle sur le toit : dribble au sol vers le but, puis « pop » en air dribble
@@ -651,12 +703,14 @@ function superInput(c, team, bp, bv, dt, mates = []) {
       const fs = c.v.dot(_s4.set(0, 0, 1).applyQuaternion(c.q));
       // la balle colle au toit : accélération douce, on ne réagit que si elle approche d'un bord
       inp.t = l.z < -1.4 ? 0 : l.z > 1.4 ? 1 : clamp((22 - fs) * 0.06, 0.1, 0.55);   // accélère si la balle glisse devant, freine si derrière
-      if (c.boost > 25 && gDist < 90 && gDist > 45 && Math.abs(l.z) < 1.7) { A.mode = 'jump'; A.t = 0; A.kind = 'carry'; A.jc++; inp.jh = 1; }
-      else if (gDist < 40 || (c.boost <= 25 && gDist < 70)) { A.mode = 'jump'; A.t = 0; A.kind = 'shot'; A.jc++; inp.jh = 1; }   // flick vers le but
+      const press = opps.some(o => Math.hypot(o.p.x - c.p.x, o.p.z - c.p.z) < P.flickNear);
+      if (press) { A.mode = 'jump'; A.t = 0; A.kind = 'shot'; A.fdir = S.flick; A.jc++; inp.jh = 1; inp.jc = A.jc; return inp; }   // adversaire au contact : flick (avant, diagonale ou musty)
+      if (c.boost > 25 && gDist < P.popDist && gDist > 45 && Math.abs(l.z) < 1.7) { A.mode = 'jump'; A.t = 0; A.kind = 'carry'; A.jc++; inp.jh = 1; }
+      else if (gDist < 40 || (c.boost <= 25 && gDist < 70)) { A.mode = 'jump'; A.t = 0; A.kind = 'shot'; A.fdir = S.flick; A.jc++; inp.jh = 1; }   // flick vers le but
       inp.jc = A.jc; return inp;
     }
     // 2) balle qui retombe : se placer dessous pour qu'elle atterrisse sur le toit
-    if (!danger && gDist > 50 && _gn.y > 0.9 && (bp.y > 5 || Math.abs(bv.y) > 3)) {
+    if (S.carry && !danger && gDist > 50 && _gn.y > 0.9 && (bp.y > 5 || Math.abs(bv.y) > 3)) {
       for (let i = 6; i < PRED.length; i += 2) {
         const P = PRED[i], Pn = PRED[Math.min(i + 1, PRED.length - 1)];
         if (P.y > HY * 2 + BR + 0.6 || Pn.y >= P.y) continue;
@@ -673,8 +727,8 @@ function superInput(c, team, bp, bv, dt, mates = []) {
       }
     }
     // aérien possible (depuis le sol OU depuis un mur) ?
-    const ai = aerialPick(c, _gn, shotTo, BOOST_ACC * 0.7);
-    if (ai >= 0 && (ai / 60 < tT || T.y > 4) && c.boost > 12 && !mates.some(m => m.p.distanceTo(PRED[ai]) < c.p.distanceTo(PRED[ai]) - 8)) { A.hitT = ai / 60;
+    const ai = aerialPick(c, _gn, shotTo, BOOST_ACC * Math.min(0.95, P.aerialA * S.aerial));
+    if (ai >= 0 && (ai / 60 < tT || T.y > 4) && c.boost > P.aerialBoost && !mates.some(m => m.p.distanceTo(PRED[ai]) < c.p.distanceTo(PRED[ai]) - 8)) { A.hitT = ai / 60;
       _s4.subVectors(PRED[ai], c.p).applyQuaternion(_qi.copy(c.q).invert());
       if (Math.abs(Math.atan2(_s4.x, _s4.z)) < 1.3 || _gn.y < 0.7) { A.mode = 'jump'; A.t = 0; A.kind = 'aerial'; A.jc++; inp.jc = A.jc; inp.jh = 1; return inp; }
     }
@@ -682,34 +736,54 @@ function superInput(c, team, bp, bv, dt, mates = []) {
     const distH = Math.hypot(T.x - c.p.x, T.z - c.p.z);
     const kickoff = bv.lengthSq() < 0.01 && Math.abs(bp.x) < 0.5 && Math.abs(bp.z) < 0.5;
     if (align < -0.1) A.setup = true; else if (align > 0.5) A.setup = false;
-    const aim = _s3.copy(T).addScaledVector(shot, A.setup && !danger ? -24 : -clamp(distH * 0.45, BR + 0.6, 18));
+    const aim = _s3.copy(T).addScaledVector(shot, A.setup && !danger ? -P.setupDist : -clamp(distH * P.offK, BR + 0.6, P.offMax));
     if (danger) { _o1.set(0, 0, own * (FL + 10)); _o2.subVectors(T, _o1).setY(0).normalize(); aim.copy(T).addScaledVector(_o2, -(BR + 0.5)); }
     let support = false;
     if (kickoff) {
       // kickoff : plein turbo tout droit, salto dans la balle au dernier moment (le plus proche de l'équipe y va)
       if (!mates.some(m => Math.hypot(m.p.x, m.p.z) < Math.hypot(c.p.x, c.p.z) - 2)) aim.set(0, HY, 0).addScaledVector(shot, -1.5);
       else { aim.set(c.p.x * 0.5, HY, own * 70); support = true; }
-    } else if (!danger && (mates.length >= 2 ? mates.some(m => m.p.distanceTo(T) < distH - 12) : mates.some(m => m.p.distanceTo(T) < distH - 25) && distH > 30)) {
+    } else if (!danger && (mates.length >= 2 ? mates.some(m => m.p.distanceTo(T) < distH - P.rot3) : mates.some(m => m.p.distanceTo(T) < distH - P.rot2) && distH > P.rot2min)) {
       // rotation : un coéquipier est mieux placé -> on se met en soutien entre la balle et notre but
       support = true;
-      aim.set(clamp(T.x * 0.5, -FW + 15, FW - 15), HY, clamp(T.z + own * 45, -FL + 15, FL - 15));
+      aim.set(clamp(T.x * 0.5, -FW + 15, FW - 15), HY, clamp(T.z + own * P.supportDist, -FL + 15, FL - 15));
+      // en soutien avec du turbo : on va démolir l'adversaire le plus proche devant nous
+      if (P.demo && c.boost > P.demoBoost) {
+        let tgt = null, td = 40;
+        for (const o of opps) { const d = o.p.distanceTo(c.p); if (d < td && o.p.y < 3 && (o.p.z - c.p.z) * -own > -5) { td = d; tgt = o; } }
+        if (tgt) aim.copy(tgt.p).addScaledVector(tgt.v, 0.3).setY(HY);
+      }
+    } else if (!danger && opps.length) {
+      // défense de l'ombre : un adversaire touchera la balle avant nous -> on se place entre la balle et notre but, sans plonger
+      const mySpeed = Math.max(c.v.length(), 20), myT = distH / mySpeed;
+      let oppT = 1e9; for (const o of opps) oppT = Math.min(oppT, Math.hypot(T.x - o.p.x, T.z - o.p.z) / Math.max(o.v.length(), 20));
+      if (oppT < myT - P.shadowMargin) {
+        support = true;
+        _o1.set(0, 0, own * FL).sub(T).setY(0).normalize();
+        aim.copy(T).addScaledVector(_o1, P.shadowDist).setY(HY);
+      }
     }
     // gestion du turbo : récupérer un gros pad quand on est à sec (si rien d'urgent)
-    if (c.boost < 30 && !danger && !kickoff && (support || distH > 45)) {
+    if (c.boost < P.boostLow && !danger && !kickoff && (support || distH > 45)) {
       let best = -1, bd = 1e9;
       for (let i = 0; i < PADS.length; i++) if (PADS[i].big && padOn[i]) { const d = Math.hypot(PADS[i].x - c.p.x, PADS[i].z - c.p.z) + Math.hypot(PADS[i].x - aim.x, PADS[i].z - aim.z) * 0.5; if (d < bd) { bd = d; best = i; } }
-      if (best >= 0 && bd < 120) aim.set(PADS[best].x, HY, PADS[best].z);
+      if (best >= 0 && bd < P.padRange) aim.set(PADS[best].x, HY, PADS[best].z);
     }
     if (T.y < 5 || support) aim.y = HY;
     _s4.subVectors(aim, c.p).applyQuaternion(_qi.copy(c.q).invert());
     const ang = Math.atan2(_s4.x, _s4.z), dist = Math.hypot(_s4.x, _s4.z);
-    inp.s = clamp(-ang * 3, -1, 1);
+    inp.s = clamp(-ang * P.steer, -1, 1);
     inp.t = Math.abs(ang) > 2.6 && dist < 12 ? -1 : 1;
     inp.b = Math.abs(ang) < 0.3 && c.boost > 0 && (dist > 8 || tT < 0.8 || kickoff) && !(support && dist < 15) ? 1 : 0;
     const hd = Math.hypot(bp.x - c.p.x, bp.z - c.p.z);
     // demi-tour rapide : half-flip (salto arrière annulé + vrille) quand la cible est loin derrière
     A.halfCd = (A.halfCd || 0) - dt;
-    if (Math.abs(ang) > 2.3 && dist > 25 && c.v.length() < 22 && _gn.y > 0.9 && !kickoff && !support && A.halfCd <= 0) { A.halfCd = 2.5; A.mode = 'jump'; A.t = 0; A.kind = 'half'; A.jc++; inp.jc = A.jc; inp.jh = 1; return inp; }
+    if (!kickoff) A.sfDone = false;
+    // speed-flip : salto diagonal annulé + turbo, le plus rapide pour arriver au kickoff
+    if (kickoff && !support && P.speedflip && S.kick === 'sf' && !A.sfDone && hd < 60 && hd > 28 && c.v.length() > 22 && Math.abs(ang) < 0.2) {
+      A.sfDone = true; A.mode = 'jump'; A.t = 0; A.kind = 'sflip'; A.sfSide = S.side; A.jc++; inp.jc = A.jc; inp.jh = 1; inp.b = 1; return inp;
+    }
+    if (Math.abs(ang) > P.halfAng && dist > P.halfDist && c.v.length() < 22 && _gn.y > 0.9 && !kickoff && !support && A.halfCd <= 0) { A.halfCd = P.halfCd; A.mode = 'jump'; A.t = 0; A.kind = 'half'; A.jc++; inp.jc = A.jc; inp.jh = 1; return inp; }
     if (Math.abs(ang) < 0.4 && _gn.y > 0.7 && !support) {
       if (bp.y > 3.5 && bp.y < 9 && hd < 7) { A.mode = 'jump'; A.t = 0; A.kind = 'pop'; A.jc++; }
       else if (bp.y < 4.5 && hd < BR + 3.5 && c.v.length() > 15 && align > 0.6) { A.mode = 'jump'; A.t = 0; A.kind = 'shot'; A.jc++; }
@@ -732,9 +806,19 @@ function superInput(c, team, bp, bv, dt, mates = []) {
     if (dBall > BR + HY + HZ + 2 || bp.y < 3) A.kind = '';            // balle perdue -> jeu aérien normal
     else {
       const dist = airCarry(c, A, bp, goal, inp);
-      if (dist < 40 && !c.flipped && A.mode === 'air') { A.jc++; inp.p = 1; inp.s = 0; A.kind = ''; }   // près du but : salto dans la balle
+      if (dist < 40 && !c.flipped && A.mode === 'air') { A.jc++; inp.p = 1; inp.s = S.diagShot; A.kind = ''; }   // près du but : salto dans la balle
       inp.jc = A.jc; return inp;
     }
+  }
+  if (A.kind === 'sflip' && A.mode === 'jump') {
+    inp.b = 1; inp.jh = 1;
+    if (A.t > 0.05) { A.jc++; inp.p = 1; inp.s = A.sfSide * 0.75; A.mode = 'air'; A.kind = 'sflip2'; A.t = 0; A.cancelled = false; }
+    inp.jc = A.jc; return inp;
+  }
+  if (A.kind === 'sflip2') {
+    if (!A.cancelled && A.t > 0.09) { inp.p = -1; A.cancelled = true; }
+    else { _o1.subVectors(bp, c.p).setY(0); if (_o1.lengthSq() < 1) _o1.set(0, 0, -own); orient(c, _o1.normalize(), _o2.set(0, 1, 0), inp); }
+    inp.b = 1; inp.jc = A.jc; return inp;
   }
   if (A.kind === 'half' && A.mode === 'jump') {           // 1) salto arrière
     if (A.t > 0.08) { A.jc++; inp.p = -1; A.mode = 'air'; A.kind = 'half2'; A.t = 0; A.cancelled = false; }
@@ -747,7 +831,7 @@ function superInput(c, team, bp, bv, dt, mates = []) {
   }
   if (A.mode === 'jump') {
     inp.jh = 1;
-    if (A.kind === 'shot') { if (A.t > 0.07) { A.jc++; inp.p = 1; A.mode = 'air'; } inp.jc = A.jc; return inp; }
+    if (A.kind === 'shot') { if (A.t > 0.07) { const fd = A.fdir || [1, S.diagShot]; A.jc++; inp.p = fd[0]; inp.s = fd[1]; A.fdir = null; A.mode = 'air'; } inp.jc = A.jc; return inp; }
     if (A.kind === 'pop') { if (A.t > 0.2) { A.jc++; inp.p = dBall < 7 ? 1 : 0; A.mode = 'air'; } inp.jc = A.jc; return inp; }
     // aérien rapide : on lève déjà le nez pendant le 1er saut, puis double saut
     if (A.t > 0.17) { A.jc++; inp.jc = A.jc; A.mode = 'air'; inp.p = 0; inp.s = 0; inp.r = 0; inp.b = 1; return inp; }
@@ -846,7 +930,7 @@ addEventListener('keydown', e => {
     typed = (typed + e.key.toLowerCase()).slice(-6);
     if (typed === 'xlockx') {
       autopilot = !autopilot; typed = '';
-      if (autopilot) local.ai = { jc: local.lastJc, mode: 'ground', t: 0, kind: '' }; else jc = local.lastJc;
+      if (autopilot) { local.ai = { jc: local.lastJc, mode: 'ground', t: 0, kind: '' }; local.aiP = personalize(AIP); } else jc = local.lastJc;
       showToast(autopilot ? 'IA xlockx activée' : 'IA xlockx désactivée');
     }
   }
@@ -924,7 +1008,7 @@ function setupHostPeer(p) {
       } else if (d.t === 'st' && fin(d.d) && d.d.length === 11) {
         const r = remotes.get(conn.peer); if (!r || r.bot) return;
         const a = d.d;
-        r.p.set(clamp(a[0], -FW, FW), clamp(a[1], 0, WALLH), clamp(a[2], -FL - GD, FL + GD));
+        r.p.set(clamp(a[0], -FW, FW), a[1] < -50 ? -100 : clamp(a[1], 0, WALLH), clamp(a[2], -FL - GD, FL + GD));   // -100 = démoli
         r.q.set(a[3], a[4], a[5], a[6]).normalize();
         r.v.set(a[7], a[8], a[9]); if (r.v.length() > 90) r.v.setLength(90);
         r.boosting = !!a[10]; r.last = performance.now();
@@ -978,10 +1062,12 @@ function becomeClient(p, conn, d) {
 }
 function clientData(d) {
   if (d.t === 's') {
-    lastSnap = d; snapTime = performance.now();
+    lastSnap = d; snapTime = performance.now(); syncClientBall(d.b);
     for (let i = 0; i < PADS.length; i++) if (padCool[i] <= 0) padOn[i] = d.pd[i] === '1';
     othersFromSnap();
   } else if (d.t === 'ko' && Number.isFinite(d.x) && Number.isFinite(d.z)) placeCar(local, d.x, d.z);
+  else if (d.t === 'demo') { boomFx(local.p); local.dead = 3; }
+  if (d.t === 's' && Array.isArray(d.fx)) d.fx.forEach(f => { if (fin(f) && f.length === 3) boomFx(_sbp.set(f[0], f[1], f[2])); });
 }
 async function newProbe() {
   const p = new Peer();
@@ -1023,6 +1109,15 @@ async function findMatch() {
 }
 let snapOthers = [];
 const _sbp = new V3(), _sbv = new V3();
+// Côté client : la balle est simulée localement (touches instantanées) puis recalée en douceur sur l'hôte
+const cball = { p: new V3(0, 2.3, 0), v: new V3(), hidden: false, last: -1, heatV: 28 };
+function syncClientBall(b) {
+  if (!fin(b.slice(0, 6))) return;
+  const tp = _sbp.set(b[0], b[1], b[2]), tv = _sbv.set(b[3], b[4], b[5]);
+  cball.hidden = !!b[6]; cball.last = b[7];
+  if (cball.hidden || cball.p.distanceTo(tp) > 8) { cball.p.copy(tp); cball.v.copy(tv); }
+  else { cball.p.lerp(tp, 0.35); cball.v.lerp(tv, 0.5); }
+}
 function snapBallPos() { if (!lastSnap) return _sbp.set(0, BR, 0); const b = lastSnap.b, a = Math.min(0.2, (performance.now() - snapTime) / 1000); return _sbp.set(b[0] + b[3] * a, b[1] + b[4] * a, b[2] + b[5] * a); }
 function snapBallVel() { if (!lastSnap) return _sbv.set(0, 0, 0); const b = lastSnap.b; return _sbv.set(b[3], b[4], b[5]); }
 function othersFromSnap() {
@@ -1338,6 +1433,10 @@ const shock = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 96), new THREE.Mesh
 shock.visible = false; scene.add(shock); noOutline(shock);
 let shockT = 9, shakeT = 0, replay = null, lastRec = 0;
 const rec = [];
+function boomFx(p) {
+  for (let i = 0; i < 180; i++) emit(p, _t3.randomDirection().multiplyScalar(8 + Math.random() * 22), [0xff7a10, 0xffd34d, 0xffffff, 0x222222][i % 4], 1.1, 3);
+  if (AC) { burst(0.8, 300, 0.8, 0.5); tone(70, 0.5, 'sawtooth', 0.4, 0.4); }
+}
 function goalFx(team) {
   shock.position.copy(lastBallVis); shock.rotation.set(0, 0, 0); shock.material.color.setHex(TEAM_COL[team]); shock.visible = true; shockT = 0;
   shakeT = 0.9; bloom.strength = 2.2;
@@ -1475,7 +1574,8 @@ function render(dt) {
     } else {
       _t1.copy(c.p);
       if (mode === 'client') _t1.addScaledVector(c.v, Math.min(0.2, (now - snapTime) / 1000));
-      m.root.position.lerp(_t1, k); m.root.quaternion.slerp(c.q, k);
+      if (m.root.position.distanceTo(_t1) > 30) m.root.position.copy(_t1); else m.root.position.lerp(_t1, k);   // téléportation (démolition, kickoff) : pas de glissade
+      m.root.quaternion.slerp(c.q, k);
     }
     // roues qui tournent + bras qui poussent
     _t2.subVectors(m.root.position, m.prev); m.prev.copy(m.root.position);
@@ -1494,7 +1594,7 @@ function render(dt) {
       for (let i = 0; i < 3; i++) emit(_t3, _t2, c.bs === 'rainbow' ? _rb.setHSL((now / 600 + i * 0.12) % 1, 1, 0.55).getHex() : BC[i], 0.5, 3);
     }
     m.label.position.copy(m.root.position).y += 3.2;
-    m.label.visible = !c.me;
+    m.label.visible = !c.me && m.root.position.y > -10;
   }
   for (const [id, m] of meshes) if (!seenIds.has(id)) { scene.remove(m.root); scene.remove(m.label); meshes.delete(id); }
 
@@ -1503,9 +1603,7 @@ function render(dt) {
   if (mode === 'host') { vBall.copy(ball.p); hidden = ball.hidden; ballLast = ball.last; }
   else if (lastSnap) {
     const b = lastSnap.b; hidden = !!b[6]; ballLast = b[7];
-    const age = Math.min(0.2, (now - snapTime) / 1000);
-    _t1.set(b[0] + b[3] * age, b[1] + b[4] * age, b[2] + b[5] * age);
-    if (vBall.distanceTo(_t1) > 15) vBall.copy(_t1); else vBall.lerp(_t1, 1 - Math.exp(-25 * dt));
+    if (vBall.distanceTo(cball.p) > 15) vBall.copy(cball.p); else vBall.lerp(cball.p, 1 - Math.exp(-30 * dt));
   }
   const mv = _t2.subVectors(vBall, ballMesh.position), md = Math.hypot(mv.x, mv.z), bs = mv.length() / Math.max(dt, 1e-3);
   if (md > 1e-4 && md < 10) ballMesh.rotateOnWorldAxis(_t1.set(mv.z / md, 0, -mv.x / md), md / BR);
@@ -1669,18 +1767,23 @@ setInterval(() => {
   if (!mode) return;
   const now = performance.now(); acc += Math.min(0.25, (now - last) / 1000); last = now;
   while (acc >= DT) {
-    const bpN = mode === 'host' ? ball.p : snapBallPos(), bvN = mode === 'host' ? ball.v : snapBallVel();
-    const inp = autopilot ? superInput(local, myTeam, bpN, bvN, DT, mode === 'host' ? matesOf(local, myTeam) : snapOthers.filter(o => o.team === myTeam)) : getInput();
+    const bpN = mode === 'host' ? ball.p : cball.p, bvN = mode === 'host' ? ball.v : cball.v;
+    const inp = autopilot ? superInput(local, myTeam, bpN, bvN, DT, mode === 'host' ? matesOf(local, myTeam) : snapOthers.filter(o => o.team === myTeam && o.p.y > -10), mode === 'host' ? oppsOf(myTeam) : snapOthers.filter(o => o.team !== myTeam && o.p.y > -10)) : getInput();
     const frozen = mode === 'host' ? game.freeze > 0 : !!(lastSnap && lastSnap.fr);
     local.pp.copy(local.p); local.pq.copy(local.q); lastStepT = performance.now();
     const others = mode === 'host' ? [...remotes.values()] : snapOthers;
-    if (frozen) local.lastJc = inp.jc; else { stepCar(local, inp, DT, others); flipReset(local, bpN); }
+    if (local.dead > 0) {   // démoli : hors du terrain, puis réapparition chez nous
+      local.dead -= DT; local.p.set(0, -100, 0); local.v.set(0, 0, 0); local.lastJc = inp.jc;
+      if (local.dead <= 0) { const [x, z] = respawnSpot(myTeam); placeCar(local, x, z); }
+    } else if (frozen) local.lastJc = inp.jc; else { stepCar(local, inp, DT, others); flipReset(local, bpN); }
+    if (mode === 'client' && !frozen) { stepBall(DT, cball, true); if (!(local.dead > 0)) carBall(local, cball); }
     if (mode === 'host') {
       for (let i = 0; i < PADS.length; i++) if (padCool[i] <= 0) padOn[i] = padT[i] <= 0;
       remotes.forEach(b => {
         if (!b.bot) return;
-        const bi = botLevel === 'pro' ? superInput(b, b.team, ball.p, ball.v, DT, matesOf(b, b.team)) : botInput(b, DT);
-        if (frozen) b.lastJc = bi.jc; else { stepCar(b, bi, DT, [local, ...[...remotes.values()].filter(o => o !== b)]); flipReset(b, ball.p); }
+        const bi = botLevel === 'normal' ? botInput(b, DT) : superInput(b, b.team, ball.p, ball.v, DT, matesOf(b, b.team), oppsOf(b.team));
+        if (b.dead > 0) { b.dead -= DT; b.p.set(0, -100, 0); b.v.set(0, 0, 0); b.lastJc = bi.jc; if (b.dead <= 0) { const [x, z] = respawnSpot(b.team); placeCar(b, x, z); } }
+        else if (frozen) b.lastJc = bi.jc; else { stepCar(b, bi, DT, [local, ...[...remotes.values()].filter(o => o !== b)]); flipReset(b, ball.p); }
         b.sfx.length = 0;
       });
       hostUpdate(DT); tick++;
@@ -1706,7 +1809,7 @@ function readMenu() {
   myName = cleanName($('name').value.trim()); try { localStorage.setItem('tf-name', myName); } catch (e) {}
   applyMode($('mode').value, +$('size').value);
   myBoost = boostKey($('boostSel').value);
-  botLevel = $('botLvl').value === 'normal' ? 'normal' : 'pro';
+  botLevel = ['normal', 'pro', 'legend'].includes($('botLvl').value) ? $('botLvl').value : 'pro';
   applyTheme($('map').value);
 }
 let busy = false;
