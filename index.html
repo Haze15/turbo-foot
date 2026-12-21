@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Disballed – foot en fauteuil roulant en ligne</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -68,6 +68,23 @@
   @media (max-width:640px){#menu .panel{clip-path:none;padding:20px}.edge{display:none}}
 
   /* ---------- en jeu : habillage TV ---------- */
+  /* commandes tactiles (téléphone / tablette) */
+  #touch{position:absolute;inset:0;pointer-events:none;display:none;user-select:none;-webkit-user-select:none}
+  body.mobile #touch{display:block}
+  body.mobile #keys,body.mobile #padHints{display:none}
+  #tzone{position:absolute;left:0;top:18%;bottom:0;width:46%;pointer-events:auto;touch-action:none}
+  #tstick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:3px solid rgba(255,255,255,.35);background:rgba(19,34,77,.35);display:none}
+  #tknob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.75)}
+  .tb2{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;display:grid;place-items:center;font:800 15px "Barlow Condensed",sans-serif;color:#fff;letter-spacing:.04em;border:3px solid rgba(255,255,255,.55);background:rgba(19,34,77,.55)}
+  .tb2.on{background:rgba(255,178,30,.85);color:#13224d}
+  #tJump{right:calc(26px + env(safe-area-inset-right));bottom:34px;width:96px;height:96px;font-size:19px}
+  #tBoost{right:calc(136px + env(safe-area-inset-right));bottom:26px;width:84px;height:84px;border-color:#ffb21e}
+  #tDrift{right:calc(40px + env(safe-area-inset-right));bottom:146px;width:64px;height:64px;font-size:13px}
+  #tCam{right:calc(136px + env(safe-area-inset-right));bottom:128px;width:58px;height:58px;font-size:12px}
+  #tPause{right:calc(14px + env(safe-area-inset-right));top:14px;width:48px;height:48px;border-radius:10px;font-size:20px}
+  #tEmo{right:calc(72px + env(safe-area-inset-right));top:14px;width:48px;height:48px;border-radius:10px;font-size:20px}
+  body.mobile #boost{right:auto;left:50%;bottom:8px;transform:translateX(-50%) scale(.62);transform-origin:50% 100%}
+  @media (max-height:560px){ body.mobile #menu, body.mobile #start, body.mobile #win, body.mobile #pause{zoom:.62} }
   #hud{position:fixed;inset:0;pointer-events:none;display:none;font-family:"Barlow Condensed"}
   #score{position:absolute;top:14px;left:50%;display:flex;align-items:stretch;transform:translateX(-50%) skewX(-10deg);box-shadow:0 6px 0 rgba(0,0,0,.25)}
   #score>div{padding:4px 16px;font-weight:800;font-size:34px;line-height:1.1}
@@ -387,6 +404,12 @@
   </div></div>
   <div id="boost"><span>33</span></div>
   <div id="room"><div id="roomInfo"></div><div id="plist"></div></div>
+  <div id="touch" aria-hidden="true">
+    <div id="tzone"><div id="tstick"><div id="tknob"></div></div></div>
+    <div class="tb2" id="tJump">SAUT</div><div class="tb2" id="tBoost">TURBO</div>
+    <div class="tb2" id="tDrift">VRILLE</div><div class="tb2" id="tCam">BALLE</div>
+    <div class="tb2" id="tPause">II</div><div class="tb2" id="tEmo">☺</div>
+  </div>
   <div id="keys"><kbd>ZQSD</kbd> conduire, <kbd>A</kbd> <kbd>E</kbd> vrille, <kbd>Espace</kbd> saut, <kbd>Shift</kbd> turbo, <kbd>C</kbd> caméra</div>
 </div>
 
@@ -1811,6 +1834,33 @@ const gpEdge = (gp, i) => !!gp.buttons[i]?.pressed && !gpPrev[i];
 // Manette (disposition PlayStation / Xbox) :
 //  X/A saut · O/B turbo · □/X air roll libre · △/Y caméra balle · L1/R1 vrille · L2/R2 reculer/avancer
 //  stick gauche diriger/pencher · stick droit regarder autour · R3 vue arrière · Options menu · Share tableau · croix quick chat
+
+/* ===== Commandes tactiles : joystick à gauche (apparaît sous le doigt), boutons à droite ===== */
+const TOUCH = { x: 0, y: 0, j: false, b: false, d: false, id: null, ox: 0, oy: 0 };
+if (matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent) || /[?&]mobile/.test(location.search)) { document.body.classList.add('mobile'); document.querySelector('#start .press').textContent = "Touche l'écran"; }
+{
+  const zone = $('tzone'), st = $('tstick'), kn = $('tknob'), R = 56;
+  const move = e => { const dx = e.clientX - TOUCH.ox, dy = e.clientY - TOUCH.oy, l = Math.hypot(dx, dy), k = l > R ? R / l : 1;
+    kn.style.transform = `translate(${dx * k}px,${dy * k}px)`; TOUCH.x = clamp(dx / R, -1, 1); TOUCH.y = clamp(dy / R, -1, 1); };
+  zone.addEventListener('pointerdown', e => { if (TOUCH.id !== null) return; TOUCH.id = e.pointerId; zone.setPointerCapture(e.pointerId);
+    TOUCH.ox = e.clientX; TOUCH.oy = e.clientY; st.style.left = e.clientX + 'px'; st.style.top = e.clientY - zone.getBoundingClientRect().top + 'px'; st.style.display = 'block'; move(e); });
+  zone.addEventListener('pointermove', e => { if (e.pointerId === TOUCH.id) move(e); });
+  const up = e => { if (e.pointerId !== TOUCH.id) return; TOUCH.id = null; TOUCH.x = TOUCH.y = 0; st.style.display = 'none'; kn.style.transform = ''; };
+  zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
+  const hold = (id, key, onDown) => { const el = $(id);
+    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('on'); if (key) TOUCH[key] = true; if (onDown) onDown(); if (navigator.vibrate) navigator.vibrate(8); });
+    const rel = () => { el.classList.remove('on'); if (key) TOUCH[key] = false; };
+    el.addEventListener('pointerup', rel); el.addEventListener('pointercancel', rel); };
+  hold('tJump', 'j', () => { if (!paused) jc++; });
+  hold('tBoost', 'b'); hold('tDrift', 'd');
+  hold('tCam', null, () => { ballCam = !ballCam; });
+  hold('tPause', null, () => togglePause());
+  hold('tEmo', null, () => emToggle());
+  // émotes au doigt : toucher une émote du menu l'envoie
+  $('emw').style.pointerEvents = 'auto';
+  $('emw').addEventListener('pointerdown', e => { const d = e.target.closest('#emw div'); if (!d) return; sendEmote([...$('emw').children].indexOf(d)); emClose(); });
+  document.addEventListener('gesturestart', e => e.preventDefault());
+}
 function getInput() {
   const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g) : null;
   if (gp) {
@@ -1847,8 +1897,11 @@ function getInput() {
     if (gDown(gp, 'boost')) b = true;
     gpPrev = gp.buttons.map(x => x.pressed);
   }
-  // air roll libre (□ / X manette, Ctrl clavier) : en l'air, le stick tourne sur soi au lieu de virer
-  const roll = (gp && gDown(gp, 'roll')) || kDown('roll');
+  if (TOUCH.id !== null) { if (Math.abs(TOUCH.x) > 0.12) s = TOUCH.x; if (Math.abs(TOUCH.y) > 0.12) { t = -TOUCH.y; p = -TOUCH.y; } }
+  if (TOUCH.b) b = true;
+  if (TOUCH.j) jh = true;
+  // air roll libre (□ / X manette, Ctrl clavier, VRILLE tactile) : en l'air, le stick tourne sur soi au lieu de virer
+  const roll = (gp && gDown(gp, 'roll')) || kDown('roll') || TOUCH.d;
   if (roll && !local.surf) { r = s; s = 0; }
   return { t: clamp(t, -1, 1), s: clamp(s, -1, 1), p: clamp(p, -1, 1), r, b: b ? 1 : 0, jh: jh ? 1 : 0, jc, d: roll && local.surf ? 1 : 0 };
 }
