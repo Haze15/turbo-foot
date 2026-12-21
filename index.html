@@ -98,6 +98,9 @@
     <button class="chip" data-v="fire"><b><i class="sw" style="background:#ff9a2e"></i>Feu</b></button><button class="chip" data-v="plasma"><b><i class="sw" style="background:#3da0ff"></i>Plasma</b></button>
     <button class="chip" data-v="toxic"><b><i class="sw" style="background:#5cff3d"></i>Toxique</b></button><button class="chip" data-v="galaxy"><b><i class="sw" style="background:#b04dff"></i>Galaxie</b></button>
     <button class="chip" data-v="rainbow"><b><i class="sw" style="background:linear-gradient(90deg,#f44,#4f8,#48f)"></i>Arc-en-ciel</b></button><button class="chip" data-v="gold"><b><i class="sw" style="background:#ffd34d"></i>Or</b></button></div></div>
+  <div class="field"><span>Niveau des bots</span><div class="chips" data-for="botLvl">
+    <button class="chip" data-v="normal"><b>Normaux</b></button><button class="chip" data-v="pro"><b>Pros (IA complète)</b></button></div></div>
+  <select id="botLvl" class="hidden"><option value="normal">n</option><option value="pro" selected>p</option></select>
   <select id="mode" class="hidden"><option value="classic">c</option><option value="heat">h</option><option value="moon">m</option><option value="giant">g</option><option value="crazy">t</option></select>
   <select id="size" class="hidden"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
   <select id="map" class="hidden"><option value="night">n</option><option value="sunset">s</option><option value="neon">x</option><option value="snow">w</option><option value="desert">d</option></select>
@@ -140,6 +143,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
+import { Pass } from 'three/addons/postprocessing/Pass.js';
 const V3 = THREE.Vector3, Q = THREE.Quaternion;
 
 /* ===== Arène : dimensions de Rocket League (1 unité ≈ 40 uu) ===== */
@@ -264,7 +269,7 @@ function stepCar(c, inp, dt, others) {
     }
   } else {
     /* ---- en l'air ---- */
-    c.airT += dt;
+    c.airT += dt; if (c.cancelT > 0) c.cancelT -= dt;
     axes(c.q);
     if (c.holdT > 0) { if (inp.jh) { c.v.addScaledVector(_y, JUMP_HOLD * dt); c.holdT -= dt; } else c.holdT = 0; }
     if (jumpPressed && !c.flipped && c.airT < 1.5) {
@@ -282,7 +287,12 @@ function stepCar(c, inp, dt, others) {
         c.sfx.push('flip');
       } else { c.v.addScaledVector(_y, JUMP_V); c.sfx.push('jump'); }   // double saut
     }
-    if (c.flipT > 0) { c.flipT -= dt; c.w.copy(c.flipW); if (c.flipT <= 0) c.w.multiplyScalar(0.25); }
+    if (c.flipT > 0) {
+      c.flipT -= dt; c.w.copy(c.flipW);
+      // annulation de salto (half-flip) : tirer dans le sens opposé arrête la rotation avant/arrière
+      if (c.flipT < FLIP_TIME - 0.1 && c.flipW.x !== 0 && inp.p * c.flipW.x < -0.3) { c.flipT = 0; c.flipW.x = 0; c.w.x = 0; c.cancelT = 0.25; }
+      if (c.flipT <= 0) c.w.multiplyScalar(0.25);
+    }
     else {
       // contrôle aérien : x = tangage, y = lacet, z = vrille
       const k = 1 - Math.exp(-7 * dt);
@@ -317,7 +327,9 @@ function stepCar(c, inp, dt, others) {
         _q.setFromUnitVectors(_y, _n); c.q.premultiply(_q);
         c.p.addScaledVector(_n, HY - d);
         const vn = c.v.dot(_n); if (vn < 0) c.v.addScaledVector(_n, -vn);
-        c.surf = true; c.w.set(0, 0, 0); c.flipT = 0; c.flipped = false; c.holdT = 0;
+        // wavedash : atterrir pendant un salto garde l'élan et ajoute un petit coup de vitesse
+        if (c.flipT > 0 || c.cancelT > 0) { _a.set(c.v.x, 0, c.v.z); if (_a.lengthSq() > 1) c.v.addScaledVector(_a.normalize(), 6); c.sfx.push('flip'); }
+        c.surf = true; c.w.set(0, 0, 0); c.flipT = 0; c.flipped = false; c.holdT = 0; c.cancelT = 0;
       } else {
         c.p.addScaledVector(_n, ext - d);                 // choc sur le côté / le toit
         const vn = c.v.dot(_n); if (vn < 0) c.v.addScaledVector(_n, -vn * 1.25);
@@ -500,9 +512,10 @@ function snapshot() {
 
 /* ===== Bots (simulés par l'hôte) ===== */
 const BOT_NAMES = ['Max', 'Léa', 'Sam', 'Nina', 'Tom', 'Zoé', 'Yanis', 'Inès'];
-let botN = 0;
+let botN = 0, botLevel = 'pro';
+const matesOf = (car, team) => { const m = []; if (car !== local && myTeam === team) m.push(local); remotes.forEach(r => { if (r !== car && r.team === team) m.push(r); }); return m; };
 function makeBot(team) {
-  const b = Object.assign(newCar(), { id: 'bot' + (++botN), name: 'Bot ' + BOT_NAMES[botN % BOT_NAMES.length], team, bot: true, bs: Object.keys(BOOSTS)[botN % 6], bjc: 0, bt: 0, bflip: 0 });
+  const b = Object.assign(newCar(), { ai: { jc: 0, mode: 'ground', t: 0, kind: '' }, id: 'bot' + (++botN), name: 'Bot ' + BOT_NAMES[botN % BOT_NAMES.length], team, bot: true, bs: Object.keys(BOOSTS)[botN % 6], bjc: 0, bt: 0, bflip: 0 });
   placeCar(b, (Math.random() - 0.5) * 30, team ? 110 : -110);
   return b;
 }
@@ -602,7 +615,7 @@ function airCarry(c, A, bp, goal, inp) {
   inp.b = c.boost > 0 && _s4.dot(a) > BOOST_ACC * 0.4 ? 1 : 0;
   return dist;
 }
-function superInput(c, team, bp, bv, dt) {
+function superInput(c, team, bp, bv, dt, mates = []) {
   ballVelRef = bv;
   const A = c.ai, own = team === 0 ? -1 : 1;
   const inp = { t: 1, s: 0, p: 0, r: 0, b: 0, jh: 0, jc: A.jc };
@@ -626,7 +639,7 @@ function superInput(c, team, bp, bv, dt) {
   const shotTo = danger ? _s4.set(T.x >= 0 ? FW : -FW, 10, T.z - own * 40) : goal;
 
   if (c.surf && A.mode !== 'jump') {
-    A.mode = 'ground'; A.catching = false; A.dribble = false; A.roofCatch = false; if (A.kind === 'carry') A.kind = '';
+    A.mode = 'ground'; A.catching = false; A.dribble = false; A.roofCatch = false; if (A.kind === 'carry' || A.kind === 'half2') A.kind = '';
     sdfN(c.p, _gn);
     const gDist = Math.hypot(goal.x - c.p.x, goal.z - c.p.z);
     // 1) balle sur le toit : dribble au sol vers le but, puis « pop » en air dribble
@@ -661,23 +674,43 @@ function superInput(c, team, bp, bv, dt) {
     }
     // aérien possible (depuis le sol OU depuis un mur) ?
     const ai = aerialPick(c, _gn, shotTo, BOOST_ACC * 0.7);
-    if (ai >= 0 && (ai / 60 < tT || T.y > 4) && c.boost > 12) { A.hitT = ai / 60;
+    if (ai >= 0 && (ai / 60 < tT || T.y > 4) && c.boost > 12 && !mates.some(m => m.p.distanceTo(PRED[ai]) < c.p.distanceTo(PRED[ai]) - 8)) { A.hitT = ai / 60;
       _s4.subVectors(PRED[ai], c.p).applyQuaternion(_qi.copy(c.q).invert());
       if (Math.abs(Math.atan2(_s4.x, _s4.z)) < 1.3 || _gn.y < 0.7) { A.mode = 'jump'; A.t = 0; A.kind = 'aerial'; A.jc++; inp.jc = A.jc; inp.jh = 1; return inp; }
     }
     // conduite : point visé derrière la balle, de plus en plus proche quand on arrive
     const distH = Math.hypot(T.x - c.p.x, T.z - c.p.z);
+    const kickoff = bv.lengthSq() < 0.01 && Math.abs(bp.x) < 0.5 && Math.abs(bp.z) < 0.5;
     if (align < -0.1) A.setup = true; else if (align > 0.5) A.setup = false;
     const aim = _s3.copy(T).addScaledVector(shot, A.setup && !danger ? -24 : -clamp(distH * 0.45, BR + 0.6, 18));
     if (danger) { _o1.set(0, 0, own * (FL + 10)); _o2.subVectors(T, _o1).setY(0).normalize(); aim.copy(T).addScaledVector(_o2, -(BR + 0.5)); }
-    if (T.y < 5) aim.y = HY;
+    let support = false;
+    if (kickoff) {
+      // kickoff : plein turbo tout droit, salto dans la balle au dernier moment (le plus proche de l'équipe y va)
+      if (!mates.some(m => Math.hypot(m.p.x, m.p.z) < Math.hypot(c.p.x, c.p.z) - 2)) aim.set(0, HY, 0).addScaledVector(shot, -1.5);
+      else { aim.set(c.p.x * 0.5, HY, own * 70); support = true; }
+    } else if (!danger && (mates.length >= 2 ? mates.some(m => m.p.distanceTo(T) < distH - 12) : mates.some(m => m.p.distanceTo(T) < distH - 25) && distH > 30)) {
+      // rotation : un coéquipier est mieux placé -> on se met en soutien entre la balle et notre but
+      support = true;
+      aim.set(clamp(T.x * 0.5, -FW + 15, FW - 15), HY, clamp(T.z + own * 45, -FL + 15, FL - 15));
+    }
+    // gestion du turbo : récupérer un gros pad quand on est à sec (si rien d'urgent)
+    if (c.boost < 30 && !danger && !kickoff && (support || distH > 45)) {
+      let best = -1, bd = 1e9;
+      for (let i = 0; i < PADS.length; i++) if (PADS[i].big && padOn[i]) { const d = Math.hypot(PADS[i].x - c.p.x, PADS[i].z - c.p.z) + Math.hypot(PADS[i].x - aim.x, PADS[i].z - aim.z) * 0.5; if (d < bd) { bd = d; best = i; } }
+      if (best >= 0 && bd < 120) aim.set(PADS[best].x, HY, PADS[best].z);
+    }
+    if (T.y < 5 || support) aim.y = HY;
     _s4.subVectors(aim, c.p).applyQuaternion(_qi.copy(c.q).invert());
     const ang = Math.atan2(_s4.x, _s4.z), dist = Math.hypot(_s4.x, _s4.z);
     inp.s = clamp(-ang * 3, -1, 1);
     inp.t = Math.abs(ang) > 2.6 && dist < 12 ? -1 : 1;
-    inp.b = Math.abs(ang) < 0.3 && c.boost > 0 && (dist > 8 || tT < 0.8) ? 1 : 0;
+    inp.b = Math.abs(ang) < 0.3 && c.boost > 0 && (dist > 8 || tT < 0.8 || kickoff) && !(support && dist < 15) ? 1 : 0;
     const hd = Math.hypot(bp.x - c.p.x, bp.z - c.p.z);
-    if (Math.abs(ang) < 0.4 && _gn.y > 0.7) {
+    // demi-tour rapide : half-flip (salto arrière annulé + vrille) quand la cible est loin derrière
+    A.halfCd = (A.halfCd || 0) - dt;
+    if (Math.abs(ang) > 2.3 && dist > 25 && c.v.length() < 22 && _gn.y > 0.9 && !kickoff && !support && A.halfCd <= 0) { A.halfCd = 2.5; A.mode = 'jump'; A.t = 0; A.kind = 'half'; A.jc++; inp.jc = A.jc; inp.jh = 1; return inp; }
+    if (Math.abs(ang) < 0.4 && _gn.y > 0.7 && !support) {
       if (bp.y > 3.5 && bp.y < 9 && hd < 7) { A.mode = 'jump'; A.t = 0; A.kind = 'pop'; A.jc++; }
       else if (bp.y < 4.5 && hd < BR + 3.5 && c.v.length() > 15 && align > 0.6) { A.mode = 'jump'; A.t = 0; A.kind = 'shot'; A.jc++; }
     }
@@ -702,6 +735,15 @@ function superInput(c, team, bp, bv, dt) {
       if (dist < 40 && !c.flipped && A.mode === 'air') { A.jc++; inp.p = 1; inp.s = 0; A.kind = ''; }   // près du but : salto dans la balle
       inp.jc = A.jc; return inp;
     }
+  }
+  if (A.kind === 'half' && A.mode === 'jump') {           // 1) salto arrière
+    if (A.t > 0.08) { A.jc++; inp.p = -1; A.mode = 'air'; A.kind = 'half2'; A.t = 0; A.cancelled = false; }
+    inp.jh = 1; inp.jc = A.jc; return inp;
+  }
+  if (A.kind === 'half2') {                                 // 2) on annule à mi-chemin, 3) vrille pour retomber à l'endroit
+    if (!A.cancelled && A.t > 0.3) { inp.p = 1; A.cancelled = true; }
+    else { _o1.set(c.v.x, 0, c.v.z); if (_o1.lengthSq() < 1) _o1.set(0, 0, 1).applyQuaternion(c.q).setY(0); orient(c, _o1.normalize(), _o2.set(0, 1, 0), inp); inp.b = 0; }
+    inp.jc = A.jc; return inp;
   }
   if (A.mode === 'jump') {
     inp.jh = 1;
@@ -1012,8 +1054,24 @@ scene.environmentIntensity = 0.5;
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 1500);
 camera.position.set(0, 80, -200); camera.lookAt(0, 0, 0);
 
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
+// ---- cel-shading : ombrage en 3 aplats + contours noirs ----
+const toonRamp = new THREE.DataTexture(new Uint8Array([70, 70, 70, 255, 160, 160, 160, 255, 255, 255, 255, 255]), 3, 1);
+toonRamp.minFilter = toonRamp.magFilter = THREE.NearestFilter; toonRamp.needsUpdate = true;
+function toonMat(o = {}) {
+  const { metalness, roughness, envMapIntensity, ...rest } = o;
+  const m = new THREE.MeshToonMaterial({ gradientMap: toonRamp, ...rest });
+  if (metalness > 0.7) m.color.multiplyScalar(1.15);   // le métal reste un peu plus clair
+  return m;
+}
+const outline = new OutlineEffect(renderer, { defaultThickness: 0.0042, defaultColor: [0.04, 0.05, 0.1], defaultAlpha: 1 });
+const noOutline = o => o.traverse(x => { const ms = Array.isArray(x.material) ? x.material : x.material ? [x.material] : []; ms.forEach(m => m.userData.outlineParameters = { visible: false }); });
+class OutlinePass extends Pass {
+  constructor() { super(); this.needsSwap = false; }
+  render(r, writeBuffer, readBuffer) { r.setRenderTarget(this.renderToScreen ? null : readBuffer); r.clear(); outline.render(scene, camera); }
+}
+// rendu en multi-échantillonnage (bords lisses même avec le halo lumineux)
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * Math.min(devicePixelRatio, 2), innerHeight * Math.min(devicePixelRatio, 2), { samples: 4, type: THREE.HalfFloatType }));
+composer.addPass(new OutlinePass());
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.4, 0.4, 0.92);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
@@ -1076,10 +1134,10 @@ const W = 1024, H = 1284, s = W / (FW * 2);
     g.save(); g.translate(W / 2, H / 2); g.fillStyle = '#ffffff22'; g.font = 'italic 900 64px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('DISBALLED', 0, -130); g.restore();
   });
-  fieldMesh = new THREE.Mesh(new THREE.PlaneGeometry(FW * 2, FL * 2), new THREE.MeshStandardMaterial({ map: fieldTex(THEMES.night.grass), roughness: 0.95, envMapIntensity: 0.3 }));
+  fieldMesh = new THREE.Mesh(new THREE.PlaneGeometry(FW * 2, FL * 2), toonMat({ map: fieldTex(THEMES.night.grass), roughness: 0.95, envMapIntensity: 0.3 }));
   const field = fieldMesh;
   field.rotation.x = -Math.PI / 2; field.receiveShadow = true; scene.add(field);
-  const out = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshStandardMaterial({ color: 0x0c1022, roughness: 1 }));
+  const out = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), toonMat({ color: 0x0c1022, roughness: 1 }));
   out.rotation.x = -Math.PI / 2; out.position.y = -0.05; scene.add(out);
 
   // coque de l'arène : rampes courbes (pelouse en bas, verre quadrillé en haut), trous des buts
@@ -1118,14 +1176,14 @@ const W = 1024, H = 1284, s = W / (FW * 2);
       hexa(32, 27, 30); hexa(96, 27, 30); hexa(64, 82, 30); hexa(0, 82, 30); hexa(128, 82, 30);
     });
     net.wrapS = net.wrapT = THREE.RepeatWrapping; net.repeat.set(GW / 3, GH / 3);
-    const box = new THREE.Mesh(new THREE.BoxGeometry(GW * 2, GH, GD), new THREE.MeshStandardMaterial({ map: net, color: c, emissive: c, emissiveIntensity: 0.4, transparent: true, side: THREE.BackSide, depthWrite: false }));
+    const box = new THREE.Mesh(new THREE.BoxGeometry(GW * 2, GH, GD), toonMat({ map: net, color: c, emissive: c, emissiveIntensity: 0.4, transparent: true, side: THREE.BackSide, depthWrite: false }));
     box.position.set(0, GH / 2, sd * (FL + GD / 2)); scene.add(box);
     const back = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, GH), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.25 }));
     back.position.set(0, GH / 2, sd * (FL + GD - 0.1)); back.rotation.y = sd > 0 ? Math.PI : 0; scene.add(back);
-    const gf = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, GD), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.4 }));
+    const gf = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, GD), toonMat({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.4 }));
     gf.rotation.x = -Math.PI / 2; gf.position.set(0, 0.02, sd * (FL + GD / 2)); gf.receiveShadow = true; scene.add(gf);
     // cadre : poteaux métal + bande lumineuse
-    const metal = new THREE.MeshStandardMaterial({ color: 0xdfe6f2, metalness: 1, roughness: 0.2 });
+    const metal = toonMat({ color: 0xdfe6f2, metalness: 1, roughness: 0.2 });
     const glow = new THREE.MeshBasicMaterial({ color: c });
     [-GW, GW].forEach(x => {
       const p = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, GH, 16), metal); p.position.set(x, GH / 2, sd * FL); p.castShadow = true; scene.add(p);
@@ -1151,8 +1209,8 @@ const W = 1024, H = 1284, s = W / (FW * 2);
   led(FW * 2 - 20, 0, FL - 1, Math.PI); led(FW * 2 - 20, 0, -FL + 1, 0);
 
   // tribunes + public + toit
-  const standMat = new THREE.MeshStandardMaterial({ color: 0x1b2140, roughness: 0.8 });
-  const crowd = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.45, 0.6, 2, 6), new THREE.MeshStandardMaterial({ roughness: 1 }), 5600);
+  const standMat = toonMat({ color: 0x1b2140, roughness: 0.8 });
+  const crowd = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.45, 0.6, 2, 6), toonMat({ roughness: 1 }), 5600);
   let ci = 0; const m4 = new THREE.Matrix4(), col = new THREE.Color();
   const pals = [0x2f7bff, 0xff8a1f, 0xffffff, 0x223355, 0xffd34d, 0xe04848, 0x2f7bff, 0xff8a1f];
   for (let row = 0; row < 14; row++) {
@@ -1169,7 +1227,7 @@ const W = 1024, H = 1284, s = W / (FW * 2);
     }
   }
   crowd.count = ci; scene.add(crowd);
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x141a33, metalness: 0.6, roughness: 0.5 });
+  const roofMat = toonMat({ color: 0x141a33, metalness: 0.6, roughness: 0.5 });
   const light = new THREE.MeshBasicMaterial({ color: 0xfff6dd });
   [[FW + 40, 0, 18, FL * 2 + 120, true], [-(FW + 40), 0, 18, FL * 2 + 120, true], [0, FL + GD + 40, FW * 2 + 120, 18, false], [0, -(FL + GD + 40), FW * 2 + 120, 18, false]].forEach(([x, z, w, d]) => {
     const roof = new THREE.Mesh(new THREE.BoxGeometry(w, 1.5, d), roofMat); roof.position.set(x, 50, z); scene.add(roof);
@@ -1184,9 +1242,11 @@ const W = 1024, H = 1284, s = W / (FW * 2);
   });
 })();
 
+noOutline(scene);   // tout le décor construit jusqu'ici : sans contour
+
 // pads de boost : socle hexagonal en métal, rainure lumineuse, noyau flottant
-const padMetal = new THREE.MeshStandardMaterial({ color: 0x3a4254, metalness: 0.9, roughness: 0.35 });
-const padDark = new THREE.MeshStandardMaterial({ color: 0x1a1f2c, metalness: 0.6, roughness: 0.5 });
+const padMetal = toonMat({ color: 0x3a4254, metalness: 0.9, roughness: 0.35 });
+const padDark = toonMat({ color: 0x1a1f2c, metalness: 0.6, roughness: 0.5 });
 const padMeshes = PADS.map(P => {
   const g = new THREE.Group(); g.position.set(P.x, 0, P.z);
   const glowC = 0xffc23a, R = P.big ? 3 : 1.5;
@@ -1196,7 +1256,7 @@ const padMeshes = PADS.map(P => {
   top.position.y = (P.big ? 0.4 : 0.2) + 0.02; top.rotation.y = Math.PI / 6; g.add(top);
   // rainure hexagonale lumineuse (sa couleur s'éteint quand le pad est vide)
   const ring = new THREE.Mesh(new THREE.RingGeometry(R * 0.74, R * 0.86, 6, 1), new THREE.MeshBasicMaterial({ color: glowC, side: THREE.DoubleSide }));
-  ring.rotation.set(-Math.PI / 2, 0, Math.PI / 6); ring.position.y = (P.big ? 0.4 : 0.2) + 0.03; g.add(ring);
+  ring.rotation.set(-Math.PI / 2, 0, Math.PI / 6); ring.position.y = (P.big ? 0.4 : 0.2) + 0.03; g.add(ring); noOutline(ring); noOutline(top);
   const orb = new THREE.Group(); orb.position.y = P.big ? 2.2 : 0.9; g.add(orb);
   const coreMat = new THREE.MeshBasicMaterial({ color: glowC });
   if (P.big) {
@@ -1215,21 +1275,21 @@ const padMeshes = PADS.map(P => {
   let beam = null;
   if (P.big) {
     beam = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.7, R * 0.85, 7, 6, 1, true), new THREE.MeshBasicMaterial({ color: glowC, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    beam.position.y = 3.9; beam.rotation.y = Math.PI / 6; g.add(beam);
+    beam.position.y = 3.9; beam.rotation.y = Math.PI / 6; g.add(beam); noOutline(beam);
   }
   scene.add(g); return { orb, ring, beam, big: P.big };
 });
 
 // balle : panneaux noirs, coutures lumineuses (couleur de la dernière équipe à l'avoir touchée)
 const ballMesh = new THREE.Group();
-const ballCore = new THREE.Mesh(new THREE.SphereGeometry(2.3, 48, 32), new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.3, metalness: 0.15 }));
+const ballCore = new THREE.Mesh(new THREE.SphereGeometry(2.3, 48, 32), toonMat({ color: 0xf4f4f4, roughness: 0.3, metalness: 0.15 }));
 ballCore.castShadow = true; ballMesh.add(ballCore);
 const ico = new THREE.IcosahedronGeometry(1, 0), icoPos = ico.attributes.position, seen = new Set();
 for (let i = 0; i < icoPos.count; i++) {
   const v = new V3().fromBufferAttribute(icoPos, i).normalize(), key = v.toArray().map(n => n.toFixed(2)).join();
   if (seen.has(key)) continue; seen.add(key);
-  const patch = new THREE.Mesh(new THREE.CircleGeometry(2.3 * 0.34, 5), new THREE.MeshStandardMaterial({ color: 0x15171f, roughness: 0.4, metalness: 0.3 }));
-  patch.position.copy(v).multiplyScalar(2.3 * 1.004); patch.lookAt(v.clone().multiplyScalar(5)); ballMesh.add(patch);
+  const patch = new THREE.Mesh(new THREE.CircleGeometry(2.3 * 0.34, 5), toonMat({ color: 0x15171f, roughness: 0.4, metalness: 0.3 }));
+  patch.position.copy(v).multiplyScalar(2.3 * 1.004); patch.lookAt(v.clone().multiplyScalar(5)); ballMesh.add(patch); noOutline(patch);
 }
 const seamMat = new THREE.LineBasicMaterial({ color: 0xbfd0ff });
 ballMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(2.3 * 1.008, 1)), seamMat));
@@ -1275,7 +1335,7 @@ function applyTheme(k) {
 
 /* ----- effets de but : onde de choc, secousse, flash, replay ----- */
 const shock = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 96), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
-shock.visible = false; scene.add(shock);
+shock.visible = false; scene.add(shock); noOutline(shock);
 let shockT = 9, shakeT = 0, replay = null, lastRec = 0;
 const rec = [];
 function goalFx(team) {
@@ -1300,12 +1360,12 @@ function makeCarMesh(team, id, bs) {
   const BC = BOOSTS[boostKey(bs)];
   const col = TEAM_COL[team], h = hashId(id);
   const root = new THREE.Group(), model = new THREE.Group(); model.position.y = -0.35; root.add(model);
-  const mJersey = new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.05 });
-  const mCarbon = new THREE.MeshStandardMaterial({ color: 0x15192a, roughness: 0.35, metalness: 0.6 });
-  const mMetal = new THREE.MeshStandardMaterial({ color: 0xc8d0de, metalness: 1, roughness: 0.18 });
-  const mTire = new THREE.MeshStandardMaterial({ color: 0x0d0d0f, roughness: 0.85 });
-  const mSkin = new THREE.MeshStandardMaterial({ color: SKIN[h % SKIN.length], roughness: 0.65 });
-  const mWhite = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.5 });
+  const mJersey = toonMat({ color: col, roughness: 0.55, metalness: 0.05 });
+  const mCarbon = toonMat({ color: 0x15192a, roughness: 0.35, metalness: 0.6 });
+  const mMetal = toonMat({ color: 0xc8d0de, metalness: 1, roughness: 0.18 });
+  const mTire = toonMat({ color: 0x0d0d0f, roughness: 0.85 });
+  const mSkin = toonMat({ color: SKIN[h % SKIN.length], roughness: 0.65 });
+  const mWhite = toonMat({ color: 0xf4f4f4, roughness: 0.5 });
   const mGlow = new THREE.MeshBasicMaterial({ color: col });
   const add = (parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); parent.add(o); return o; };
 
@@ -1316,7 +1376,7 @@ function makeCarMesh(team, id, bs) {
     const spin = new THREE.Group(); tilt.add(spin); wheels.push(spin);
     add(spin, new THREE.TorusGeometry(0.68, 0.09, 16, 48), mTire, 0, 0, 0, 0, Math.PI / 2);
     add(spin, new THREE.TorusGeometry(0.6, 0.03, 8, 48), mMetal, 0, 0, 0, 0, Math.PI / 2);
-    add(spin, new THREE.CylinderGeometry(0.6, 0.6, 0.04, 48), new THREE.MeshStandardMaterial({ map: wheelTex[team], metalness: 0.5, roughness: 0.3 }), 0, 0, 0, 0, 0, Math.PI / 2);
+    add(spin, new THREE.CylinderGeometry(0.6, 0.6, 0.04, 48), toonMat({ map: wheelTex[team], metalness: 0.5, roughness: 0.3 }), 0, 0, 0, 0, 0, Math.PI / 2);
     add(spin, new THREE.TorusGeometry(0.62, 0.028, 8, 48), mMetal, sd * 0.14, 0, 0, 0, Math.PI / 2);
     for (let k = 0; k < 4; k++) add(spin, new THREE.CylinderGeometry(0.015, 0.015, 0.14, 6), mMetal, sd * 0.07, Math.cos(k * Math.PI / 2) * 0.62, Math.sin(k * Math.PI / 2) * 0.62, 0, 0, Math.PI / 2);
     add(spin, new THREE.CylinderGeometry(0.11, 0.11, 0.3, 16), mMetal, 0, 0, 0, 0, 0, Math.PI / 2);
@@ -1350,13 +1410,13 @@ function makeCarMesh(team, id, bs) {
   const torso = add(model, new THREE.CapsuleGeometry(0.36, 0.5, 10, 20), mJersey, 0, 0.25, -0.3, 0.2);
   [-1, 1].forEach(sd => add(torso, new THREE.BoxGeometry(0.04, 0.7, 0.3), mWhite, sd * 0.355, 0, 0));
   const numTex = canvasTex(128, 128, (g) => { g.fillStyle = '#fff'; g.font = 'italic 900 84px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(h % 99 + 1), 64, 70); });
-  add(torso, new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ map: numTex, transparent: true }), 0, 0.05, -0.37, 0, Math.PI);
+  noOutline(add(torso, new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ map: numTex, transparent: true }), 0, 0.05, -0.37, 0, Math.PI));
   add(model, new THREE.CylinderGeometry(0.11, 0.13, 0.15, 12), mSkin, 0, 0.75, -0.17);
   add(model, new THREE.SphereGeometry(0.26, 32, 24), mSkin, 0, 0.98, -0.12);
-  const hair = add(model, new THREE.SphereGeometry(0.272, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: [0x1a1410, 0x3b2414, 0xd8b060, 0x0c0c0c][h % 4], roughness: 0.9 }), 0, 1.0, -0.15);
+  const hair = add(model, new THREE.SphereGeometry(0.272, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), toonMat({ color: [0x1a1410, 0x3b2414, 0xd8b060, 0x0c0c0c][h % 4], roughness: 0.9 }), 0, 1.0, -0.15);
   hair.rotation.x = -0.3;
   add(model, new THREE.TorusGeometry(0.265, 0.04, 8, 32), mJersey, 0, 1.04, -0.12, Math.PI / 2 - 0.3);
-  add(model, new THREE.TorusGeometry(0.262, 0.035, 6, 24, Math.PI * 0.7), new THREE.MeshStandardMaterial({ color: 0x080808, metalness: 0.9, roughness: 0.1 }), 0, 0.98, -0.12, Math.PI / 2, 0, Math.PI * 0.15);
+  add(model, new THREE.TorusGeometry(0.262, 0.035, 6, 24, Math.PI * 0.7), toonMat({ color: 0x080808, metalness: 0.9, roughness: 0.1 }), 0, 0.98, -0.12, Math.PI / 2, 0, Math.PI * 0.15);
   const arms = [];
   [-1, 1].forEach(sd => {
     const sh = new THREE.Group(); sh.position.set(sd * 0.47, 0.55, -0.22); sh.rotation.z = sd * 0.35; model.add(sh);
@@ -1371,7 +1431,7 @@ function makeCarMesh(team, id, bs) {
   const flame = new THREE.Group(); flame.position.set(0, -0.2, -1.3); model.add(flame);
   add(flame, new THREE.ConeGeometry(0.3, 1.8, 16, 1, true), new THREE.MeshBasicMaterial({ color: BC[0], transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0, -0.9, -Math.PI / 2);
   add(flame, new THREE.ConeGeometry(0.15, 1.1, 12, 1, true), new THREE.MeshBasicMaterial({ color: BC[1], blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0, -0.55, -Math.PI / 2);
-  flame.visible = false;
+  flame.visible = false; noOutline(flame);
   root.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial) o.castShadow = true; });
   scene.add(root);
   return { root, wheels, arms, flame, phase: 0, prev: new V3(), label: null };
@@ -1510,7 +1570,7 @@ function render(dt) {
   } else {
     camera.position.set(Math.sin(t * 0.08) * 170, 70, Math.cos(t * 0.08) * 210); camera.lookAt(0, 5, 0);   // vue d'ambiance derrière le menu
   }
-  if (hiQ) composer.render(); else renderer.render(scene, camera);
+  if (hiQ) composer.render(); else outline.render(scene, camera);
   if (mode) hud(cars);
 }
 function hudBoost(v) { const el = $('boost'); el.firstChild.textContent = v; el.style.background = `conic-gradient(#FFD34D ${v * 3.6}deg, rgba(19,34,77,.6) 0deg)`; }
@@ -1610,7 +1670,7 @@ setInterval(() => {
   const now = performance.now(); acc += Math.min(0.25, (now - last) / 1000); last = now;
   while (acc >= DT) {
     const bpN = mode === 'host' ? ball.p : snapBallPos(), bvN = mode === 'host' ? ball.v : snapBallVel();
-    const inp = autopilot ? superInput(local, myTeam, bpN, bvN, DT) : getInput();
+    const inp = autopilot ? superInput(local, myTeam, bpN, bvN, DT, mode === 'host' ? matesOf(local, myTeam) : snapOthers.filter(o => o.team === myTeam)) : getInput();
     const frozen = mode === 'host' ? game.freeze > 0 : !!(lastSnap && lastSnap.fr);
     local.pp.copy(local.p); local.pq.copy(local.q); lastStepT = performance.now();
     const others = mode === 'host' ? [...remotes.values()] : snapOthers;
@@ -1619,7 +1679,7 @@ setInterval(() => {
       for (let i = 0; i < PADS.length; i++) if (padCool[i] <= 0) padOn[i] = padT[i] <= 0;
       remotes.forEach(b => {
         if (!b.bot) return;
-        const bi = botInput(b, DT);
+        const bi = botLevel === 'pro' ? superInput(b, b.team, ball.p, ball.v, DT, matesOf(b, b.team)) : botInput(b, DT);
         if (frozen) b.lastJc = bi.jc; else { stepCar(b, bi, DT, [local, ...[...remotes.values()].filter(o => o !== b)]); flipReset(b, ball.p); }
         b.sfx.length = 0;
       });
@@ -1646,6 +1706,7 @@ function readMenu() {
   myName = cleanName($('name').value.trim()); try { localStorage.setItem('tf-name', myName); } catch (e) {}
   applyMode($('mode').value, +$('size').value);
   myBoost = boostKey($('boostSel').value);
+  botLevel = $('botLvl').value === 'normal' ? 'normal' : 'pro';
   applyTheme($('map').value);
 }
 let busy = false;
