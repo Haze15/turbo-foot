@@ -1165,6 +1165,27 @@ function planShot(c, team, bp, bv, goalP) {
   }
   return best ? { ...best, sc: bs } : null;
 }
+
+/* dribble : on essaie 20 façons de conduire pendant 0,6 s avec la vraie physique ; le défenseur est supposé foncer sur la balle */
+const DRIB_S = [-0.6, -0.3, 0, 0.3, 0.6], DRIB_T = [0, 0.3, 0.6, 1], _dq = new V3();
+function dribblePlan(c, team, bp, bv, o, goalP) {
+  const own = team === 0 ? -1 : 1, osp = Math.max(o.v.length(), 15);
+  let best = null, bs = -1e9;
+  for (const st of DRIB_S) for (const th of DRIB_T) {
+    SIMC.p.copy(c.p); SIMC.v.copy(c.v); SIMC.q.copy(c.q); SIMC.w.set(0, 0, 0); SIMC.surf = true; SIMC.boost = 0; SIMC.flipped = false; SIMC.flipT = 0; SIMC.holdT = 0; SIMC.lastJc = 0; SIMC.team = team; SIMC.sfx.length = 0;
+    SIMB.p.copy(bp); SIMB.v.copy(bv); SIMB.hidden = false; SIMB.last = team;
+    _dq.copy(o.p); let minSep = 1e9, onT = 0;
+    const inp = { t: th, s: st, p: 0, r: 0, b: 0, jh: 0, jc: 0 };
+    for (let k = 0; k < 36; k++) {
+      stepCar(SIMC, inp, 1 / 60, []); stepBall(1 / 60, SIMB, true); carBall(SIMC, SIMB); SIMC.sfx.length = 0;
+      _o2.subVectors(SIMB.p, _dq).setY(0); const dd = _o2.length(); if (dd > 0.1) _dq.addScaledVector(_o2, Math.min(dd, osp / 60) / dd);   // le défenseur file vers la balle
+      minSep = Math.min(minSep, dd); if (onRoof(SIMC, SIMB.p)) onT++;
+    }
+    let sc = (onRoof(SIMC, SIMB.p) ? 40 : -60) + onT * 0.5 + Math.min(minSep, 12) * 3 + SIMB.p.z * -own * 0.4 - Math.abs(SIMB.p.x) * (Math.abs(SIMB.p.x) > FW - 15 ? 1 : 0);
+    if (sc > bs) { bs = sc; best = [st, th]; }
+  }
+  return best;
+}
 function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   ballVelRef = bv;
   const P = c.bot && c.team !== LEARN.vs && LEARN.cur && STYLES[LEARN.cur] ? { ...(c.aiP || AIP), ...STYLES[LEARN.cur] } : (c.aiP || AIP);
@@ -1234,7 +1255,7 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   const shotTo = danger ? _s4.set(T.x >= 0 ? FW : -FW, 10, T.z - own * 40) : goal;
 
   if (c.surf && A.mode !== 'jump') {
-    if (!onRoof(c, bp)) A.mustyRoll = undefined;
+    if (!onRoof(c, bp)) { A.mustyRoll = undefined; A.drib = null; }
     A.mode = 'ground'; A.catching = false; A.dribble = false; A.roofCatch = false; A.resetUsed = false; if (A.kind === 'carry' || A.kind === 'half2' || A.kind === 'sflip2' || A.kind === 'jshot') A.kind = '';
     sdfN(c.p, _gn);
     const gDist = Math.hypot(goal.x - c.p.x, goal.z - c.p.z);
@@ -1248,6 +1269,21 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
       // la balle colle au toit : accélération douce, on ne réagit que si elle approche d'un bord
       inp.t = l.z < -1.4 ? 0 : l.z > 1.4 ? 1 : clamp((22 - fs) * 0.06, 0.1, 0.55);   // accélère si la balle glisse devant, freine si derrière
       const press = opps.some(o => Math.hypot(o.p.x - c.p.x, o.p.z - c.p.z) < P.flickNear);
+      // xlockx : feintes avec la balle sur le toit. Il attend que le défenseur s'engage (saute), puis flick par-dessus ;
+      // s'il arrive au sol, on conduit pour le faire passer à côté en gardant la balle sur le toit
+      if (GODL) {
+        let o = null, od = 1e9; for (const q of opps) { const d = Math.hypot(q.p.x - c.p.x, q.p.z - c.p.z); if (d < od) { od = d; o = q; } }
+        if (o && od < 45) {
+          const air = o.p.y > HY + 1.2;
+          if ((air && od < 18) || od < 6) { A.drib = null; A.mode = 'jump'; A.t = 0; A.kind = 'shot'; A.fdir = S.flick; A.jc++; inp.jh = 1; inp.jc = A.jc; return inp; }   // il a sauté (ou il est collé) : flick
+        }
+        // conduite du dribble choisie en rejouant la vraie physique (balle sur le toit) : garder la balle, s'écarter du défenseur, avancer
+        if (o && od < 45 && gDist >= 40 && (o.p.z - c.p.z) * -own > 0 && Math.hypot(goal.x - o.p.x, goal.z - o.p.z) < gDist) {   // défenseur entre nous et le but
+          A.dribT = (A.dribT || 0) - 1;
+          if (A.dribT <= 0 || !A.drib) { A.dribT = 3; A.drib = dribblePlan(c, team, bp, bv, o, goal); }
+          if (A.drib) { inp.s = A.drib[0]; inp.t = A.drib[1]; inp.b = 0; inp.jc = A.jc; return inp; }
+        } else A.drib = null;
+      }
       if (A.mustyRoll === undefined) A.mustyRoll = Math.random() < 0.6;   // tiré une fois par dribble
       const musty = GODL && A.mustyRoll;   // xlockx : musty flick 6 fois sur 10
       if (musty && (press || gDist < 40 || (c.boost <= 25 && gDist < 70))) { A.mac = { k: 'mMusty', st: 0, t: 0, side: 1, n: 0, dir: clamp(-ang * 0.8, -0.6, 0.6), jc: A.jc }; return superInput(c, team, bp, bv, 0, mates, opps); }
