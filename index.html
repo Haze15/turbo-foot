@@ -124,7 +124,7 @@
   #menu:has(#playPanel:not(.hidden)) .edge,#menu:has(#ctrlPanel:not(.hidden)) .edge{display:none}
   #menu .panel.wide{clip-path:none;background:linear-gradient(90deg,rgba(10,18,44,.96) 0,rgba(10,18,44,.88) 55%,rgba(10,18,44,.55) 100%);padding:26px 40px 24px}
   .ptitle{position:absolute;top:-10px;left:30px;font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:170px;line-height:1;color:rgba(255,255,255,.05);pointer-events:none;letter-spacing:-.02em}
-  .mcards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;max-width:1180px;margin:6px 0 18px}
+  .mcards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;max-width:1180px;margin:6px 0 18px}
   .chip.mcard{position:relative;padding:0;transform:skewX(-6deg);border:2px solid rgba(255,255,255,.12);background:#0e1838;aspect-ratio:3/4;overflow:hidden;text-align:left;display:block;transition:transform .15s,border-color .15s}
   .chip.mcard>*{transform:skewX(6deg)}
   .mcard img{position:absolute;inset:0;width:118%;height:100%;left:-9%;object-fit:cover;transform:skewX(6deg)}
@@ -302,6 +302,7 @@
     <button class="chip mcard" data-v="moon"><img alt=""><span class="mfmt">2v2</span><b>Gravité lunaire</b><small>Tout flotte, les aériens durent une éternité</small></button>
     <button class="chip mcard" data-v="giant"><img alt=""><span class="mfmt">2v2</span><b>Ballon géant</b><small>Une balle deux fois plus grosse</small></button>
     <button class="chip mcard" data-v="crazy"><img alt=""><span class="mfmt">2v2</span><b>Turbo fou</b><small>Turbo infini, vitesse en hausse</small></button>
+    <button class="chip mcard" data-v="side"><img alt=""><span class="mfmt">2v2</span><b>Sideswipe</b><small>Vue de côté, gauche / droite, turbo qui se recharge</small></button>
   </div>
   <div class="prow">
     <div class="field"><span>Format</span><div class="chips seg" data-for="size">
@@ -313,7 +314,7 @@
     <button class="chip mapc" data-v="night"><i></i><b>Stade de nuit</b></button><button class="chip mapc" data-v="sunset"><i></i><b>Coucher de soleil</b></button>
     <button class="chip mapc" data-v="neon"><i></i><b>Néon City</b></button><button class="chip mapc" data-v="snow"><i></i><b>Station de ski</b></button><button class="chip mapc" data-v="desert"><i></i><b>Canyon</b></button></div></div>
   <select id="botLvl" class="hidden"><option value="normal">n</option><option value="pro" selected>p</option><option value="legend">l</option><option value="god">g</option></select>
-  <select id="mode" class="hidden"><option value="classic">c</option><option value="heat">h</option><option value="moon">m</option><option value="giant">g</option><option value="crazy">t</option></select>
+  <select id="mode" class="hidden"><option value="classic">c</option><option value="heat">h</option><option value="moon">m</option><option value="giant">g</option><option value="crazy">t</option><option value="side">s</option></select>
   <select id="size" class="hidden"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
   <select id="map" class="hidden"><option value="night">n</option><option value="sunset">s</option><option value="neon">x</option><option value="snow">w</option><option value="desert">d</option></select>
   <select id="boostSel" class="hidden"><option value="fire">f</option><option value="plasma">p</option><option value="toxic">t</option><option value="galaxy">g</option><option value="rainbow">r</option><option value="gold">o</option><option value="ice">i</option><option value="shadow">s</option><option value="sakura">k</option><option value="custom">c</option></select>
@@ -466,6 +467,7 @@ const MODES = {
   moon: { name: 'Gravité lunaire', grav: 0.45 },
   giant: { name: 'Ballon géant', ball: 2 },
   crazy: { name: 'Turbo fou', inf: true, speed: 1.25 },
+  side: { name: 'Sideswipe', side: true },   // vue de côté : tout le monde joue dans le plan x = 0
 };
 let modeKey = 'classic', MODE = MODES.classic, teamSize = 2;
 let G = 16.25, BR = 2.3, MAXV = 48, THR_MAX = 35.25, BOOST_ACC = 25, MATCH_TIME = 300;
@@ -523,6 +525,7 @@ function newCar() {
     airT: 0, flipped: false, flipT: 0, flipW: new V3(), holdT: 0, lastJc: 0, pp: new V3(), pq: new Q(), sfx: [] };
 }
 function placeCar(c, x, z) {
+  if (MODE.side) x = 0;
   c.p.set(x, HY, z); c.v.set(0, 0, 0); c.w.set(0, 0, 0);
   c.q.setFromAxisAngle(UP, Math.atan2(-x, -z));
   c.pp.copy(c.p); c.pq.copy(c.q);
@@ -534,6 +537,7 @@ const _x = new V3(), _y = new V3(), _z = new V3(), _a = new V3(), _b = new V3(),
 function axes(q) { _x.set(1, 0, 0).applyQuaternion(q); _y.set(0, 1, 0).applyQuaternion(q); _z.set(0, 0, 1).applyQuaternion(q); }
 
 function stepCar(c, inp, dt, others) {
+  if (MODE.side && inp.turn && c.surf) { _q.setFromAxisAngle(_y.set(0, 1, 0).applyQuaternion(c.q), Math.PI); c.q.premultiply(_q); }   // demi-tour sur place
   const jumpPressed = inp.jc !== c.lastJc; c.lastJc = inp.jc;
   c.boosting = !!inp.b && c.boost > 0;
   c.spool = c.boosting ? Math.min(1, (c.spool || 0) + dt / 0.15) : 0;
@@ -668,6 +672,19 @@ function stepCar(c, inp, dt, others) {
       padOn[i] = false; padCool[i] = 1; claimPad(i); c.sfx.push(P.big ? 'padBig' : 'pad');
     }
   }
+  if (MODE.side) { planeLock(c); if (!c.boosting) c.boost = Math.min(100, c.boost + 11 * dt); }   // Sideswipe : le turbo se recharge tout seul
+}
+/* Sideswipe : la voiture reste dans le plan x = 0, son axe latéral reste ±X, elle ne tourne que sur cet axe */
+const _pf = new V3(), _pu = new V3(), _pr = new V3(), _pm = new THREE.Matrix4();
+function planeLock(c) {
+  c.p.x = 0; c.v.x = 0; c.w.y = 0; c.w.z = 0;
+  axes(c.q);
+  _pr.set(_x.x < 0 ? -1 : 1, 0, 0);
+  _pf.copy(_z).setX(0);
+  if (_pf.lengthSq() < 1e-4) _pf.copy(_pu.copy(_y).setX(0)).cross(_pr);
+  _pf.normalize();
+  _pu.crossVectors(_pf, _pr);
+  c.q.setFromRotationMatrix(_pm.makeBasis(_pr, _pu, _pf));
 }
 
 // Flip reset : toucher la balle avec les roues en l'air redonne le salto
@@ -734,6 +751,7 @@ function stepBall(dt, b = ball, sim = false) {
     b.v.lerp(_bn, 1 - Math.exp(-1.5 * dt));
   }
   b.p.addScaledVector(b.v, dt);
+  if (MODE.side) { b.p.x = 0; b.v.x = 0; }
   const d = sdf(b.p.x, b.p.y, b.p.z);
   if (d < BR) {
     sdfN(b.p, _bn);
@@ -762,7 +780,7 @@ function kickoff() {
   const teams = [spectate ? [] : [{ id: myId }], []];
   remotes.forEach(r => teams[r.team].push(r));
   teams.forEach((arr, team) => arr.forEach((pl, i) => {
-    let [x, z] = SLOTS[i % 3]; if (i >= 3) x += 10;
+    let [x, z] = MODE.side ? [0, [-60, -95, -125][i % 3]] : SLOTS[i % 3]; if (i >= 3) x += 10;
     if (team) { x = -x; z = -z; }
     if (pl.id === myId) placeCar(local, x, z);
     else if (pl.bot) placeCar(pl, x, z);
@@ -1208,6 +1226,46 @@ function dribblePlan(c, team, bp, bv, o, goalP) {
     if (sc > bs) { bs = sc; best = [st, th]; }
   }
   return best;
+}
+
+/* ===== IA Sideswipe (vue de côté) : va derrière la balle, saute par-dessus si elle est du mauvais côté,
+   saute et fait un salto vers le but adverse quand la balle est à portée ===== */
+function sideInput(c, team, bp, bv, dt, lvl = 1) {
+  const A = c.ai || (c.ai = { jc: 0 }); A.jc = A.jc || 0; A.st = A.st || 0;
+  const att = team === 0 ? 1 : -1, inp = { t: 0, s: 0, p: 0, r: 0, b: 0, jh: 0, jc: A.jc, d: 0 };
+  axes(c.q); const f = _z.z < 0 ? -1 : 1;
+  predictBall(bp, bv);
+  const spd = Math.max(15, Math.abs(c.v.z));
+  let T = PRED[PRED.length - 1];
+  for (let i = 4; i < PRED.length; i += 2) { const P = PRED[i]; if (Math.abs(P.z - c.p.z) / (spd + 10 * lvl) + 0.15 <= i / 60) { T = P; break; } }
+  const behind = (T.z - c.p.z) * att > 0;   // on est entre notre but et la balle : bon côté
+  const dz = T.z - c.p.z, dist = Math.abs(dz), h = T.y;
+  // en l'air : salto vers la balle quand on est assez près, sinon on se remet à plat
+  if (!c.surf) {
+    A.air = (A.air || 0) + dt;
+    const near = c.p.distanceTo(bp) < BR + HZ + 1.6;
+    if (A.st === 1 && A.air > 0.12 && near && !c.flipped) { A.jc++; inp.jc = A.jc; inp.p = Math.sign(bp.z - c.p.z || att) * f; A.st = 2; return inp; }
+    if (A.st === 1 && A.air < 0.25) inp.jh = 1;
+    const nose = Math.asin(clamp(_z.y, -1, 1));
+    inp.p = _y.y < 0 ? 1 : clamp(nose * 2.5, -1, 1);
+    if (A.st === 1 && Math.abs(bp.y - c.p.y) > 3 && c.boost > 10 && lvl > 0.6) {   // petit aérien : nez vers la balle + turbo
+      const want = Math.atan2(bp.y - c.p.y, (bp.z - c.p.z) * f), err = want - nose;
+      inp.p = clamp(-err * 3, -1, 1); inp.b = Math.abs(err) < 0.4 ? 1 : 0;
+    }
+    return inp;
+  }
+  A.air = 0; A.st = 0;
+  // cible au sol
+  let tz = behind ? T.z - att * (BR + HZ * 0.5) : T.z - att * 14;
+  const dir = Math.sign(tz - c.p.z) || att;
+  inp.t = dir * f;
+  if (dir !== f && c.v.dot(_z) < 6) inp.turn = 1;
+  inp.b = Math.abs(tz - c.p.z) > 18 && dir === f && c.boost > 0 ? 1 : 0;
+  // sauter : par-dessus la balle si on est du mauvais côté, dedans sinon
+  const bd = Math.abs(bp.z - c.p.z);
+  if (!behind && bd < 10 && bp.y < 6 && (bp.z - c.p.z) * f > 0) { A.jc++; inp.jc = A.jc; inp.jh = 1; A.st = 3; return inp; }
+  if (behind && dist < BR + HZ + 6 + h * 0.4 && h < 6 + 10 * lvl && (h > 4 || dist < BR + HZ + 2.5)) { A.jc++; inp.jc = A.jc; inp.jh = 1; A.st = 1; return inp; }
+  return inp;
 }
 function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   ballVelRef = bv;
@@ -1903,7 +1961,20 @@ function getInput() {
   // air roll libre (□ / X manette, Ctrl clavier, VRILLE tactile) : en l'air, le stick tourne sur soi au lieu de virer
   const roll = (gp && gDown(gp, 'roll')) || kDown('roll') || TOUCH.d;
   if (roll && !local.surf) { r = s; s = 0; }
+  if (MODE.side) return sideMap(local, clamp(s, -1, 1), clamp(t, -1, 1), b, jh);
   return { t: clamp(t, -1, 1), s: clamp(s, -1, 1), p: clamp(p, -1, 1), r, b: b ? 1 : 0, jh: jh ? 1 : 0, jc, d: roll && local.surf ? 1 : 0 };
+}
+/* Sideswipe : gauche / droite de l'écran = sens du terrain (+z à droite). Au sol on avance ou on fait demi-tour,
+   en l'air on tourne (droite = sens horaire) et le salto part du côté où on pousse. Haut + saut = double saut. */
+function sideMap(c, sx, sy, b, jh) {
+  axes(c.q); const f = _z.z < 0 ? -1 : 1, inp = { t: 0, s: 0, p: 0, r: 0, b: b ? 1 : 0, jh: jh ? 1 : 0, jc, d: 0 };
+  if (Math.abs(sx) < 0.2) sx = 0;
+  if (c.surf) {
+    inp.t = sx * f;
+    if (sx * f < -0.5 && c.v.dot(_z) < 6) inp.turn = 1;
+  } else inp.p = sx * f;
+  if (sy > 0.6 && Math.abs(sx) < 0.35) inp.p = 0;
+  return inp;
 }
 
 /* ===== Réseau (PeerJS, pair à pair, sans serveur à nous) ===== */
@@ -2322,7 +2393,7 @@ const padMeshes = PADS.map(P => {
     beam = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.7, R * 0.85, 7, 6, 1, true), new THREE.MeshBasicMaterial({ color: glowC, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     beam.position.y = 3.9; beam.rotation.y = Math.PI / 6; g.add(beam); noOutline(beam);
   }
-  scene.add(g); return { orb, ring, beam, big: P.big };
+  scene.add(g); return { root: g, orb, ring, beam, big: P.big };
 });
 
 // balle : 42 panneaux bombés (12 pentagones sombres + 30 hexagones), coutures lumineuses à la couleur de la dernière équipe
@@ -2916,6 +2987,7 @@ function render(dt) {
   // pads, panneaux LED
   const t = now / 1000;
   padMeshes.forEach((pm, i) => {
+    pm.root.visible = !MODE.side;   // Sideswipe : pas de pads, le turbo se recharge
     pm.orb.visible = padOn[i]; pm.orb.position.y = (pm.big ? 2.2 : 0.9) + Math.sin(t * 2.4 + i) * 0.18; pm.orb.rotation.y = t * 1.2;
     if (pm.orb.children[1]) pm.orb.children[1].rotation.set(t * 0.7, -t * 1.6, 0);
     pm.ring.material.color.setHex(padOn[i] ? 0xffc23a : 0x2a2416); if (pm.beam) pm.beam.visible = padOn[i];
@@ -2935,6 +3007,16 @@ function render(dt) {
     camPos.lerp(_cam, 1 - Math.exp(-3 * dt)); camLook.lerp(_t1.set(vBall.x * 0.8, Math.min(vBall.y, 20) * 0.5, vBall.z), 1 - Math.exp(-5 * dt));
     camera.position.copy(camPos); camera.lookAt(camLook); camera.fov += (60 - camera.fov) * (1 - Math.exp(-3 * dt)); camera.updateProjectionMatrix();
   } else if (mode) {
+    if (MODE.side) {
+    const bz = hidden ? mp.z : vBall.z, by = hidden ? mp.y : vBall.y;
+    const span = Math.min(Math.abs(bz - mp.z), 70) + 22, vspan = Math.min(Math.abs(by - mp.y), 30) + 14, asp = innerWidth / innerHeight, k = 2 * Math.tan(20 * Math.PI / 180);
+    const D = clamp(Math.max(span / (k * asp), vspan / k), 34, 70);
+    const cz = clamp(bz, mp.z - 35, mp.z + 35) * 0.45 + mp.z * 0.55, cy = Math.max(5, Math.min(mp.y, by) * 0.5 + Math.max(mp.y, by) * 0.5);
+    _cam.set(-D, cy + D * 0.22, clamp(cz, -FL + 15, FL - 15));
+    camPos.lerp(_cam, 1 - Math.exp(-5 * dt)); camera.position.copy(camPos);
+    camLook.set(0, camPos.y - D * 0.22, camPos.z); camera.lookAt(camLook);
+    camera.fov += (40 - camera.fov) * (1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix();
+    } else {
     if (ballCam && !hidden) { _t1.subVectors(mp, vBall); _t1.y = 0; }
     else { _t1.set(0, 0, -1).applyQuaternion(me.q); _t1.y = 0; if (_t1.lengthSq() < 0.05) _t1.set(-me.v.x, 0, -me.v.z); }
     if (_t1.lengthSq() > 0.01) { _t1.normalize(); camDir.lerp(_t1, 1 - Math.exp(-6 * dt)).normalize(); }
@@ -2950,6 +3032,7 @@ function render(dt) {
     camLook.lerp(_t1, 1 - Math.exp(-12 * dt));
     camera.position.copy(camPos); camera.lookAt(camLook);
     const sp = me.v.length(); camera.fov += ((72 + Math.max(0, sp - 35) * 0.35) - camera.fov) * (1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix();
+    }
     if (rf) {   // caméra de replay qui tourne autour de la balle
       _cam.set(Math.sin(now * 0.0005) * 18, 7, Math.cos(now * 0.0005) * 18).add(rf.b);
       const d2 = sdf(_cam.x, _cam.y, _cam.z); if (d2 < 2) _cam.addScaledVector(sdfN(_cam, _t2), 2 - d2);
@@ -3160,7 +3243,7 @@ setInterval(() => {
   if (infBoost) local.boost = 100;
   while (acc >= DT) {
     const bpN = mode === 'host' ? ball.p : cball.p, bvN = mode === 'host' ? ball.v : cball.v;
-    const inp = autopilot ? superInput(local, myTeam, bpN, bvN, DT, mode === 'host' ? matesOf(local, myTeam) : snapOthers.filter(o => o.team === myTeam && o.p.y > -10), mode === 'host' ? oppsOf(myTeam) : snapOthers.filter(o => o.team !== myTeam && o.p.y > -10)) : macroApply(getInput());
+    const inp = autopilot && MODE.side ? sideInput(local, myTeam, bpN, bvN, DT, 1) : autopilot ? superInput(local, myTeam, bpN, bvN, DT, mode === 'host' ? matesOf(local, myTeam) : snapOthers.filter(o => o.team === myTeam && o.p.y > -10), mode === 'host' ? oppsOf(myTeam) : snapOthers.filter(o => o.team !== myTeam && o.p.y > -10)) : macroApply(getInput());
     const frozen = mode === 'host' ? game.freeze > 0 : !!(lastSnap && lastSnap.fr);
     local.pp.copy(local.p); local.pq.copy(local.q); lastStepT = performance.now();
     const others = mode === 'host' ? [...remotes.values()] : snapOthers;
@@ -3173,7 +3256,7 @@ setInterval(() => {
       for (let i = 0; i < PADS.length; i++) if (padCool[i] <= 0) padOn[i] = padT[i] <= 0;
       remotes.forEach(b => {
         if (!b.bot) return;
-        const bi = botLevel === 'normal' ? botInput(b, DT) : superInput(b, b.team, ball.p, ball.v, DT, matesOf(b, b.team), oppsOf(b.team));
+        const bi = MODE.side ? sideInput(b, b.team, ball.p, ball.v, DT, { normal: 0.4, pro: 0.7, legend: 0.9, god: 1 }[botLevel] || 0.7) : botLevel === 'normal' ? botInput(b, DT) : superInput(b, b.team, ball.p, ball.v, DT, matesOf(b, b.team), oppsOf(b.team));
         if (b.dead > 0) { b.dead -= DT; b.p.set(0, -100, 0); b.v.set(0, 0, 0); b.lastJc = bi.jc; if (b.dead <= 0) { const [x, z] = respawnSpot(b.team); placeCar(b, x, z); } }
         else if (frozen) b.lastJc = bi.jc; else { stepCar(b, bi, DT, [local, ...[...remotes.values()].filter(o => o !== b)]); flipReset(b, ball.p); }
         b.sfx.length = 0;
@@ -3297,7 +3380,7 @@ function modeScene(k) {
   const S = new THREE.Scene(), old = thumbScene;
   S.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a2244, 1.3));
   const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(5, 9, -4); S.add(sun);
-  const bg = { classic: 0x10306e, heat: 0x3a0a06, moon: 0x070a1c, giant: 0x0d4a5a, crazy: 0x24093f }[k];
+  const bg = { classic: 0x10306e, heat: 0x3a0a06, moon: 0x070a1c, giant: 0x0d4a5a, crazy: 0x24093f, side: 0x0b3b2a }[k];
   S.background = new THREE.Color(bg); S.fog = new THREE.Fog(bg, 18, 60);
   const gtex = canvasTex(64, 64, g => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#2f8f3e' : '#277f35'; g.fillRect(0, i * 8, 64, 8); } });
   gtex.wrapS = gtex.wrapT = THREE.RepeatWrapping; gtex.repeat.set(4, 6);
@@ -3323,6 +3406,7 @@ function modeScene(k) {
   // cadrage : on vise entre le kart et la balle, caméra derrière et sur le côté du kart
   const kp = kart.root.position, look2 = kp.clone().lerp(ball.position, 0.42); look2.y = kp.y + (ball.position.y - kp.y) * 0.45 - 0.6;
   thumbCam.position.copy(kp).add(new V3(-3.4, 1.5 + (k === 'giant' ? 0.4 : 0), -5.6)); thumbCam.lookAt(look2);
+  if (k === 'side') { kart.root.rotation.set(-0.35, 0, 0); kart.root.position.set(0, 3.2, 0); ball.position.set(0, 5.5, 6); thumbCam.position.set(-16, 4, 3.5); thumbCam.lookAt(0, 3.4, 3.5); }
   thumbR.render(S, thumbCam); const url = thumbR.domElement.toDataURL('image/jpeg', 0.88);
   thumbR.setSize(240, 180); thumbCam.aspect = 4 / 3; thumbCam.fov = 28; thumbCam.updateProjectionMatrix();
   S.traverse(o => { if (o.geometry && o !== ball && !ball.getObjectById(o.id)) o.geometry.dispose(); });
