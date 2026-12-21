@@ -676,7 +676,7 @@ function localBall(c, bp) { return _lb.subVectors(bp, c.p).applyQuaternion(_qi.c
 const onRoof = (c, bp) => { const l = localBall(c, bp); return l.y > HY && l.y < HY + BR + 1 && Math.abs(l.x) < 1.6 && Math.abs(l.z) < 2.2; };
 // Air dribble « toit » : fauteuil cabré ~45°, balle posée sur le toit, turbo dosé
 // Réglages de l'IA (valeurs trouvées par le tournoi automatique, voir README)
-const AIP = { offK: 0.282, offMax: 13.2, setupDist: 84, steer: 4.18, aerialA: 0.643, aerialBoost: 36.1, rot2: 8.75, rot2min: 10.7, rot3: 25.8, supportDist: 113, boostLow: 26.1, padRange: 92.3, halfAng: 2.3, halfDist: 12.8, halfCd: 1.6, corner: 0.661, shadowMargin: 0.947, shadowDist: 11.3, flickNear: 4.92, popDist: 171, demo: 1, demoBoost: 55, speedflip: 1 };
+const AIP = { offK: 0.282, offMax: 13.2, setupDist: 84, steer: 4.18, aerialA: 0.643, aerialBoost: 36.1, rot2: 8.75, rot2min: 10.7, rot3: 25.8, supportDist: 113, boostLow: 26.1, padRange: 92.3, halfAng: 2.3, halfDist: 12.8, halfCd: 1.6, corner: 0.661, shadowMargin: 0.947, shadowDist: 11.3, flickNear: 4.92, roles: 1, popDist: 171, demo: 1, demoBoost: 55, speedflip: 1 };
 // Chaque IA a sa personnalité (réglages tirés autour des meilleurs) et change de style au fil du match
 function personalize(base) {
   const P = { ...base };
@@ -695,6 +695,7 @@ function rollStyle(A) {
     aerial: 0.85 + Math.random() * 0.3,
     reset: Math.random() < 0.5,                  // ose les flip resets
     wall: Math.random() < 0.9,                   // ose le jeu mural
+    pass: Math.random() < 0.7,                   // fait des passes aux coéquipiers
   };
   A.styleT = 3 + Math.random() * 4;
 }
@@ -738,6 +739,19 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     if (c.p.distanceTo(P) - BR - 1.5 < (sp + (c.boost > 10 ? 25 : 12) * t) * t) { ti = i; break; }
   }
   const T = PRED[ti], tT = ti / 60;
+  // ---- jeu d'équipe : rang = qui arrive le premier sur la balle (pénalité si on est du mauvais côté)
+  const ttb = (p, v) => Math.hypot(T.x - p.x, T.z - p.z) / Math.max(v.length(), 18) + ((p.z - T.z) * -own > 4 ? 0.9 : 0);
+  const myTT = ttb(c.p, c.v); let rank = 1;
+  for (const m of mates) if (ttb(m.p, m.v) < myTT - (A.rank === 1 ? 0.35 : 0.1)) rank++;
+  A.rank = rank;
+  // passe : un coéquipier est bien placé devant le but adverse -> on centre vers lui au lieu de tirer de loin
+  A.passing = false;
+  if (P.roles && !P.nopass && S.pass && rank === 1 && mates.length) {
+    const myG = Math.hypot(goal.x - T.x, goal.z - T.z);
+    let best = null, bg = myG - 25;
+    for (const m of mates) { const g = Math.hypot(goal.x - m.p.x, goal.z - m.p.z); if (g < bg && g < 75) { bg = g; best = m; } }
+    if (best && myG > 55) { goal.set(best.p.x * 0.7, 5, best.p.z - own * 14); A.passing = true; }
+  }
   const shot = _s2.subVectors(goal, T).setY(0).normalize();
   const align = _s4.subVectors(T, c.p).setY(0).normalize().dot(shot);
   A.t += dt;
@@ -799,10 +813,19 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
       // kickoff : plein turbo tout droit, salto dans la balle au dernier moment (le plus proche de l'équipe y va)
       if (!mates.some(m => Math.hypot(m.p.x, m.p.z) < Math.hypot(c.p.x, c.p.z) - 2)) aim.set(0, HY, 0).addScaledVector(shot, -1.5);
       else { aim.set(c.p.x * 0.5, HY, own * 70); support = true; }
-    } else if (!danger && (mates.length >= 2 ? mates.some(m => m.p.distanceTo(T) < distH - P.rot3) : mates.some(m => m.p.distanceTo(T) < distH - P.rot2) && distH > P.rot2min)) {
-      // rotation : un coéquipier est mieux placé -> on se met en soutien entre la balle et notre but
+    } else if (danger && P.roles && rank >= 2) {
+      // danger : un seul va dégager, les autres protègent la ligne de but
       support = true;
-      aim.set(clamp(T.x * 0.5, -FW + 15, FW - 15), HY, clamp(T.z + own * P.supportDist, -FL + 15, FL - 15));
+      aim.set(clamp(T.x * 0.4, -GW + 2, GW - 2), HY, own * (FL - 4));
+    } else if (!danger && mates.length && (P.roles ? rank > 1 : (mates.length >= 2 ? mates.some(m => m.p.distanceTo(T) < distH - P.rot3) : mates.some(m => m.p.distanceTo(T) < distH - P.rot2) && distH > P.rot2min))) {
+      // rotation : un coéquipier est mieux placé -> soutien (2e) ou gardien (3e)
+      support = true;
+      if (P.roles && rank >= 3) aim.set(clamp(T.x * 0.3, -GW, GW), HY, own * (FL - 8));
+      else if (P.roles) {
+        _o1.set(0, 0, own * FL).sub(T).setY(0).normalize();
+        aim.copy(T).addScaledVector(_o1, 32); aim.y = HY;
+        aim.x = clamp(aim.x * 0.6 + (T.x > 0 ? -12 : 12), -FW + 12, FW - 12); aim.z = clamp(aim.z, -FL + 12, FL - 12);
+      } else aim.set(clamp(T.x * 0.5, -FW + 15, FW - 15), HY, clamp(T.z + own * P.supportDist, -FL + 15, FL - 15));
       // en soutien avec du turbo : on va démolir l'adversaire le plus proche devant nous
       if (P.demo && c.boost > P.demoBoost) {
         let tgt = null, td = 40;
@@ -1523,6 +1546,34 @@ const seamMat = new THREE.LineBasicMaterial({ color: 0xbfd0ff });
 ballMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(2.3 * 1.008, 1)), seamMat));
 scene.add(ballMesh);
 
+/* ----- repères de la balle : ombre juste dessous + anneau au point de chute ----- */
+const ballShadow = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false }));
+ballShadow.rotation.x = -Math.PI / 2; ballShadow.renderOrder = 2; scene.add(ballShadow);
+const landRing = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+landRing.rotation.x = -Math.PI / 2; landRing.renderOrder = 2; scene.add(landRing);
+const landDot = new THREE.Mesh(new THREE.CircleGeometry(0.25, 20), landRing.material); landDot.rotation.x = -Math.PI / 2; scene.add(landDot);
+noOutline(ballShadow); noOutline(landRing); noOutline(landDot);
+const _lv = new V3();
+function updateBallMarkers(vis, hidden, t) {
+  ballShadow.visible = !hidden && vis.y < 40;
+  if (ballShadow.visible) { const k = 1 / (1 + vis.y * 0.06); ballShadow.position.set(vis.x, 0.04, vis.z); ballShadow.scale.setScalar(BR * (0.6 + 0.4 * k)); ballShadow.material.opacity = 0.5 * k; }
+  // point de chute : on simule la trajectoire jusqu'au premier contact avec le sol
+  landRing.visible = landDot.visible = false;
+  if (hidden || vis.y < BR + 2.5) return;
+  _lv.copy(mode === 'client' ? cball.v : ball.v);
+  predictBall(vis, _lv);
+  for (let i = 2; i < PRED.length; i++) {
+    const P = PRED[i];
+    if (P.y < BR + 0.3 && sdf(P.x, 0.5, P.z) > 0.4) {
+      const pulse = 1 + Math.sin(t * 8) * 0.06, sz = BR * 1.15 * pulse;
+      landRing.position.set(P.x, 0.06, P.z); landRing.scale.setScalar(sz); landDot.position.set(P.x, 0.07, P.z);
+      landRing.visible = landDot.visible = true;
+      landRing.material.opacity = 0.35 + 0.6 * (1 - i / PRED.length);   // plus vif quand la chute approche
+      break;
+    }
+  }
+}
+
 /* ----- particules (turbo, traînée de balle, explosion de but) ----- */
 const PMAX = 3000;
 const pPos = new Float32Array(PMAX * 3), pCol = new Float32Array(PMAX * 3), pVel = new Float32Array(PMAX * 3), pLife = new Float32Array(PMAX), pMax = new Float32Array(PMAX), pBase = new Float32Array(PMAX * 3);
@@ -1894,6 +1945,7 @@ function render(dt) {
   });
   ledBoards.forEach(tx => { tx.offset.x = (t * 0.04) % 1; });
   updateParticles(dt); runFx(dt);
+  if (mode) updateBallMarkers(rf ? rf.b : vBall, rf ? rf.h : hidden, t); else { ballShadow.visible = landRing.visible = landDot.visible = false; }
 
   // caméra
   const me = local, myMesh = meshes.get(myId);
