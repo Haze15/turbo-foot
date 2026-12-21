@@ -1117,6 +1117,10 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   if (!A.style || (A.styleT -= dt) <= 0) rollStyle(A, P.daring || 0);
   const S = A.style, own = team === 0 ? -1 : 1;
   const inp = { t: 1, s: 0, p: 0, r: 0, b: 0, jh: 0, jc: A.jc };
+  if (A.mac) {   // mécanique en cours (zap dash, horse dash, musty) : on la termine
+    A.mac.jc = A.jc; mechStep(c, A.mac, inp, { ...MPAR_DEF, mustyDir: A.mac.dir || 0, horseN: 3 }, dt); A.jc = A.mac.jc;
+    if (A.mac.done || c.dead > 0) { A.mac = null; A.mode = c.surf ? 'ground' : 'air'; A.kind = ''; } else return inp;
+  }
   predictBall(bp, bv);
   // tir : vers le coin que le gardien adverse ne couvre pas
   let gx = 0, gk = null, gkd = 1e9;
@@ -1167,6 +1171,7 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   const shotTo = danger ? _s4.set(T.x >= 0 ? FW : -FW, 10, T.z - own * 40) : goal;
 
   if (c.surf && A.mode !== 'jump') {
+    if (!onRoof(c, bp)) A.mustyRoll = undefined;
     A.mode = 'ground'; A.catching = false; A.dribble = false; A.roofCatch = false; A.resetUsed = false; if (A.kind === 'carry' || A.kind === 'half2' || A.kind === 'sflip2' || A.kind === 'jshot') A.kind = '';
     sdfN(c.p, _gn);
     const gDist = Math.hypot(goal.x - c.p.x, goal.z - c.p.z);
@@ -1180,6 +1185,9 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
       // la balle colle au toit : accélération douce, on ne réagit que si elle approche d'un bord
       inp.t = l.z < -1.4 ? 0 : l.z > 1.4 ? 1 : clamp((22 - fs) * 0.06, 0.1, 0.55);   // accélère si la balle glisse devant, freine si derrière
       const press = opps.some(o => Math.hypot(o.p.x - c.p.x, o.p.z - c.p.z) < P.flickNear);
+      if (A.mustyRoll === undefined) A.mustyRoll = Math.random() < 0.6;   // tiré une fois par dribble
+      const musty = GODL && A.mustyRoll;   // xlockx : musty flick 6 fois sur 10
+      if (musty && (press || gDist < 40 || (c.boost <= 25 && gDist < 70))) { A.mac = { k: 'mMusty', st: 0, t: 0, side: 1, n: 0, dir: clamp(-ang * 0.8, -0.6, 0.6), jc: A.jc }; return superInput(c, team, bp, bv, 0, mates, opps); }
       if (press) { A.mode = 'jump'; A.t = 0; A.kind = 'shot'; A.fdir = S.flick; A.jc++; inp.jh = 1; inp.jc = A.jc; return inp; }   // adversaire au contact : flick (avant, diagonale ou musty)
       if (c.boost > 25 && gDist < P.popDist && gDist > 45 && Math.abs(l.z) < 1.7) { A.mode = 'jump'; A.t = 0; A.kind = 'carry'; A.jc++; inp.jh = 1; }
       else if (gDist < 40 || (c.boost <= 25 && gDist < 70)) { A.mode = 'jump'; A.t = 0; A.kind = 'shot'; A.fdir = S.flick; A.jc++; inp.jh = 1; }   // flick vers le but
@@ -1306,6 +1314,12 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     // speed-flip : salto diagonal annulé + turbo, le plus rapide pour arriver au kickoff
     if (kickoff && !support && P.speedflip && S.kick === 'sf' && !A.sfDone && hd < 60 && hd > 28 && c.v.length() > 22 && Math.abs(ang) < 0.2) {
       A.sfDone = true; A.mode = 'jump'; A.t = 0; A.kind = 'sflip'; A.sfSide = S.side; A.jc++; inp.jc = A.jc; inp.jh = 1; inp.b = 1; return inp;
+    }
+    // sans turbo : zap dash (pro) ou horse dash sur longue distance (xlockx) pour garder de la vitesse
+    A.zapCd = (A.zapCd || 0) - dt;
+    if (P.speedflip && !kickoff && !support && A.zapCd <= 0 && c.boost < 15 && dist > 30 && Math.abs(ang) < 0.15 && _gn.y > 0.95 && c.v.length() > 12 && c.v.length() < MAXV - 6 && !opps.some(o => o.p.distanceTo(c.p) < 10)) {
+      A.zapCd = 1.4; A.mac = { k: GODL && dist > 90 ? 'mHorse' : 'mZap', st: 0, t: 0, side: Math.random() < 0.5 ? 1 : -1, n: 0, jc: A.jc };
+      return superInput(c, team, bp, bv, 0, mates, opps);
     }
     // speed-flip en roulade pendant le jeu : cible loin devant, vitesse pas encore max -> salto diagonal annulé (+ turbo) pour foncer
     A.sfCd = (A.sfCd || 0) - dt;
@@ -2935,34 +2949,40 @@ function groundGap(c) {   // distance entre le bas de la boîte (selon son incli
   return d - (Math.abs(_mn.dot(_x)) * HX + Math.abs(_mn.dot(_y)) * HY + Math.abs(_mn.dot(_z)) * HZ);
 }
 const _mn = new V3();
-function macroApply(inp) {
-  const M = MAC; if (!M || !(adminOk && macroOn) || local.dead > 0) { MAC = null; return inp; }
-  const c = local, P = MPAR; M.t += DT;
-  const press = () => { jc++; inp.jc = jc; M.t = 0; M.st++; };
-  inp.t = 1; inp.d = 0;
+function macroApply(inp) {   // joueur : touches auto (admin)
+  if (!MAC || !(adminOk && macroOn) || local.dead > 0) { MAC = null; return inp; }
+  MAC.jc = jc; mechStep(local, MAC, inp, MPAR, DT); jc = MAC.jc; if (MAC.done) MAC = null;
+  return inp;
+}
+/* une mécanique en cours (joueur ou IA) : M = { k, st, t, side, n, jc } ; M.done = fini */
+function mechStep(c, M, inp, P, dt) {
+  M.t += dt;
+  const press = () => { M.jc++; inp.jc = M.jc; M.t = 0; M.st++; };
+  const end = () => { M.done = true; };
+  inp.jc = M.jc; inp.t = 1; inp.d = 0; inp.b = 0;
   if (M.k === 'mZap' || M.k === 'mHorse') {
     const horse = M.k === 'mHorse';
-    if (M.st === 0) { if (!c.surf) { if (M.t > 1) MAC = null; return inp; } inp.jh = 1; inp.p = 0; inp.s = 0; press(); }   // petit saut (une seule image de saut)
+    if (M.st === 0) { if (!c.surf) { if (M.t > 1) end(); return inp; } inp.jh = 1; inp.p = 0; inp.s = 0; press(); }   // petit saut (une seule image de saut)
     else if (M.st === 1) {
       inp.jh = 0; inp.s = 0;
       inp.p = M.t < (horse ? P.zapTilt * 0.8 : P.zapTilt) ? -1 : 0;   // nez relevé
       inp.r = horse ? M.side * P.horseTilt : 0;                   // horse dash : on pose un coin arrière
       if (c.v.y < 0 && groundGap(c) < P.zapH) { inp.p = 1; inp.s = horse ? -M.side * 0.35 : 0; inp.r = 0; press(); }   // salto juste avant de toucher : wavedash
-      else if (c.surf || M.t > 1.6) MAC = null;
+      else if (c.surf || M.t > 1.6) end();
     } else {
       inp.p = 1; inp.s = horse ? -M.side * 0.35 : 0;
       if (c.surf) {
         if (horse && ++M.n < P.horseN) { M.st = 0; M.t = 0; M.side = -M.side; }
-        else MAC = null;
-      } else if (M.t > 1) MAC = null;
+        else end();
+      } else if (M.t > 1) end();
     }
   } else if (M.k === 'mMusty') {
-    if (M.st === 0) { if (c.surf) { inp.jh = 1; press(); } else if (!c.flipped) { M.st = 1; M.t = 0; } else MAC = null; }
+    if (M.st === 0) { if (c.surf) { inp.jh = 1; press(); } else if (!c.flipped) { M.st = 1; M.t = 0; } else end(); }
     else if (M.st === 1) {
       inp.jh = M.t < P.mustyHold ? 1 : 0; inp.s = 0; axes(c.q);
       inp.p = 1;                                                    // on bascule le nez vers le bas jusqu'à la verticale
       if (_z.y < -P.mustyAng || M.t > 0.9) { inp.p = -1; inp.s = P.mustyDir; press(); }   // puis salto arrière : le nez fouette la balle
-    } else { inp.p = -1; inp.s = P.mustyDir; if (M.t > 0.55 || c.surf) MAC = null; }
+    } else { inp.p = -1; inp.s = P.mustyDir; if (M.t > 0.55 || c.surf) end(); }
   }
   return inp;
 }
