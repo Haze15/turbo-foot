@@ -563,7 +563,7 @@ function humans(team) { let n = myTeam === team ? 1 : 0; remotes.forEach(r => { 
 function assignTeam() { return humans(0) <= humans(1) ? 0 : 1; }
 const SLOTS = [[-45, -64], [45, -64], [0, -100]];
 function kickoff() {
-  if (botsIn() && humanCars().length) { LEARN.vs = humanCars()[0].team; learnPick(); }   // les bots adverses choisissent le style à essayer pour cet engagement
+  if (botsIn() && humanCars().length) { LEARN.vs = humanCars()[0].team; learnPick(); } else LEARN.cur = null;   // pas d'humain (xlockx aux commandes) : bots sans style appris, duel à armes égales   // les bots adverses choisissent le style à essayer pour cet engagement
   ball.p.set(0, BR, 0); ball.v.set(0, 0, 0); ball.hidden = false; ball.last = -1; ball.heatV = 28;
   const teams = [[{ id: myId }], []];
   remotes.forEach(r => teams[r.team].push(r));
