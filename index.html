@@ -697,7 +697,7 @@ function claimPad(i) {
 function snapshot() {
   const c = [];
   const add = (id, name, team, k) => c.push([id, name, team, r2(k.p.x), r2(k.p.y), r2(k.p.z), r3(k.q.x), r3(k.q.y), r3(k.q.z), r3(k.q.w), r2(k.v.x), r2(k.v.y), r2(k.v.z), k.boosting ? 1 : 0, k.bs || 'fire', k.sk || '']);
-  local.bs = myBoost; local.sk = mySkin; add(myId, myName, myTeam, local);
+  local.bs = myBoost; local.sk = mySkin; if (!spectate) add(myId, myName, myTeam, local);
   remotes.forEach(r => add(r.id, r.name, r.team, r));
   return { t: 's', c, b: [r2(ball.p.x), r2(ball.p.y), r2(ball.p.z), r2(ball.v.x), r2(ball.v.y), r2(ball.v.z), ball.hidden ? 1 : 0, ball.last],
     pd: padT.map(t => t > 0 ? 0 : 1).join(''), sc: game.score, tm: Math.max(0, Math.ceil(game.time)),
@@ -2251,7 +2251,7 @@ const meshes = new Map();
 const vBall = new V3(0, 2.3, 0);
 let ballLast = -1, lastBallVis = new V3();
 function displayCars() {
-  const list = [{ id: myId, name: myName, team: myTeam, p: local.p, q: local.q, v: local.v, boosting: local.boosting, bs: myBoost, sk: mySkin, me: true }];
+  const list = spectate ? [] : [{ id: myId, name: myName, team: myTeam, p: local.p, q: local.q, v: local.v, boosting: local.boosting, bs: myBoost, sk: mySkin, me: true }];
   if (mode === 'host') remotes.forEach(r => list.push(r));
   else snapOthers.forEach(o => list.push(o));
   return list;
@@ -2400,7 +2400,7 @@ function hud(cars) {
   $('sb').firstChild.textContent = s.sc[0]; $('so').firstChild.textContent = s.sc[1];
   $('tm').firstChild.textContent = s.ot ? 'Prolong.' : Math.floor(s.tm / 60) + ':' + String(s.tm % 60).padStart(2, '0');
   let m = s.msg || '';
-  if (s.over && !matchPaid) { matchPaid = true; const won = s.sc[myTeam] > s.sc[1 - myTeam]; wallet.stats.m++; if (won) wallet.stats.w++; earn(won ? 60 : 20, won ? 'victoire' : 'match terminé'); }
+  if (s.over && !matchPaid && !spectate) { matchPaid = true; const won = s.sc[myTeam] > s.sc[1 - myTeam]; wallet.stats.m++; if (won) wallet.stats.w++; earn(won ? 60 : 20, won ? 'victoire' : 'match terminé'); }
   if (!s.over) matchPaid = false;
   if (s.over) m += mode === 'host' ? (isPublic ? '\nNouvelle partie dans 10 s' : '\nAppuie sur R pour rejouer') : '\nL\'hôte peut relancer';
   $('msg').innerText = m;
