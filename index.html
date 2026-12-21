@@ -1291,6 +1291,11 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     if (kickoff && !support && P.speedflip && S.kick === 'sf' && !A.sfDone && hd < 60 && hd > 28 && c.v.length() > 22 && Math.abs(ang) < 0.2) {
       A.sfDone = true; A.mode = 'jump'; A.t = 0; A.kind = 'sflip'; A.sfSide = S.side; A.jc++; inp.jc = A.jc; inp.jh = 1; inp.b = 1; return inp;
     }
+    // speed-flip en roulade pendant le jeu : cible loin devant, vitesse pas encore max -> salto diagonal annulé (+ turbo) pour foncer
+    A.sfCd = (A.sfCd || 0) - dt;
+    if (GODL && !kickoff && A.sfCd <= 0 && dist > 38 && Math.abs(ang) < 0.18 && _gn.y > 0.9 && c.v.length() > 17 && c.v.length() < MAXV - 7 && c.p.y < HY + 0.6 && !opps.some(o => o.p.distanceTo(c.p) < 9)) {
+      A.sfCd = 1.1; A.mode = 'jump'; A.t = 0; A.kind = 'sflip'; A.sfSide = S.side || 1; A.jc++; inp.jc = A.jc; inp.jh = 1; inp.b = c.boost > 0 ? 1 : 0; return inp;
+    }
     if (Math.abs(ang) > P.halfAng && dist > P.halfDist && c.v.length() < 22 && _gn.y > 0.9 && !kickoff && !support && A.halfCd <= 0) { A.halfCd = P.halfCd; A.mode = 'jump'; A.t = 0; A.kind = 'half'; A.jc++; inp.jc = A.jc; inp.jh = 1; return inp; }
     // sur le mur avec la balle au-dessus : on tente l'aérien depuis le mur au lieu de redescendre
     if (_gn.y < 0.7 && !support && c.boost > 8 && c.p.distanceTo(bp) < 26 && c.p.distanceTo(bp) >= 10 && bp.y > c.p.y - 2) {
