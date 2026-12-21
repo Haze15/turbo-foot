@@ -76,6 +76,31 @@
   #room button{cursor:pointer;margin-top:6px;background:var(--chalk);color:var(--navy);border:0;padding:5px 10px;font-weight:600}
   #plist div{margin-top:2px;font-weight:600}
   #keys{position:absolute;left:24px;bottom:22px;font-family:Barlow;background:rgba(19,34,77,.85);padding:6px 12px;font-size:13px;color:var(--muted);transition:opacity 1s}
+  #topbar{position:fixed;top:0;right:0;z-index:12;display:flex;gap:4px;font-family:"Barlow Condensed";font-weight:700;font-size:22px}
+  #topbar span{background:var(--navy);padding:8px 20px;transform:skewX(-10deg)}
+  #tbCred{background:var(--boost)!important;color:var(--navy)}
+  .bigmenu{display:flex;flex-direction:column;gap:10px;margin-top:22px;max-width:400px}
+  .bigmenu button{cursor:pointer;text-align:left;background:rgba(27,47,102,.9);border:0;border-left:8px solid var(--blue);padding:12px 20px;transform:skewX(-10deg);transition:background .12s,border-color .12s}
+  .bigmenu button b{display:block;transform:skewX(10deg);font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:44px;line-height:1}
+  .bigmenu button small{display:block;transform:skewX(10deg);font-family:Barlow;font-weight:600;font-size:14px;color:var(--muted);margin-top:2px}
+  .bigmenu button:hover,.bigmenu button:focus-visible{background:var(--chalk);color:var(--navy);border-left-color:var(--orange)}
+  .bigmenu button:hover small,.bigmenu button:focus-visible small{color:var(--navy2)}
+  .hint{font-family:Barlow;font-size:13px;color:var(--muted);margin:4px 0}
+  .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:420px}
+  .card{cursor:pointer;text-align:left;background:var(--navy2);border:2px solid transparent;padding:8px 10px;font-family:Barlow}
+  .card b{display:block;font-family:"Barlow Condensed";font-weight:700;font-size:19px}
+  .card i{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+  .card em{display:block;font-style:normal;font-weight:700;color:var(--boost);margin-top:2px}
+  .card.owned em{color:var(--muted)}
+  .card[aria-pressed=true]{border-color:var(--chalk)}
+  #buyBar{display:flex;align-items:center;gap:12px;max-width:420px;margin-top:10px}
+  #buyBar.hidden{display:none}
+  #buyBar .go{margin:0;width:auto;font-size:24px}
+  #buyName{font-family:Barlow;font-weight:600}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:400px}
+  .stats div{background:var(--navy2);padding:10px 14px}
+  .stats b{display:block;font-family:"Barlow Condensed";font-weight:800;font-size:40px;line-height:1}
+  .stats span{font-family:Barlow;font-size:13px;color:var(--muted)}
   .gtitle{font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:44px;margin:0 0 14px;line-height:1}
   #chat{position:absolute;right:24px;top:70px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-family:Barlow;font-weight:600;font-size:16px}
   .chatline{background:rgba(19,34,77,.9);padding:5px 12px;transform:skewX(-10deg)}
@@ -93,9 +118,20 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="menu"><div class="panel">
+<div id="topbar"><span id="tbName"></span><span id="tbCred"></span></div>
+<div id="menu">
+<div class="panel" id="homePanel">
   <img class="logo" src="logo.svg" alt="Disballed">
   <label class="field"><span>Ton pseudo</span><input id="name" maxlength="14" placeholder="Pseudo" autocomplete="nickname"></label>
+  <nav class="bigmenu">
+    <button data-go="playPanel"><b>Jouer</b><small>En ligne, entre potes ou contre des bots</small></button>
+    <button data-go="garagePanel"><b>Garage</b><small>Ton kart, tes couleurs, ton explosion de but</small></button>
+    <button data-go="shopPanel"><b>Boutique</b><small>Dépense tes crédits</small></button>
+    <button data-go="statsPanel"><b>Statistiques</b><small>Tes matchs, tes buts</small></button>
+  </nav>
+</div>
+<div class="panel hidden" id="playPanel">
+  <h2 class="gtitle">Jouer</h2>
   <div class="field"><span>Mode de jeu</span><div class="chips" data-for="mode">
     <button class="chip" data-v="classic"><b>Classique</b></button><button class="chip" data-v="heat"><b>Heatseeker</b></button>
     <button class="chip" data-v="moon"><b>Gravité lunaire</b></button><button class="chip" data-v="giant"><b>Ballon géant</b></button>
@@ -105,13 +141,9 @@
   <div class="field"><span>Map</span><div class="chips" data-for="map">
     <button class="chip" data-v="night"><b>Stade de nuit</b></button><button class="chip" data-v="sunset"><b>Coucher de soleil</b></button>
     <button class="chip" data-v="neon"><b>Néon City</b></button><button class="chip" data-v="snow"><b>Station de ski</b></button><button class="chip" data-v="desert"><b>Canyon</b></button></div></div>
-  <div class="field"><span>Couleur de ton turbo</span><div class="chips" data-for="boostSel">
-    <button class="chip" data-v="fire"><b><i class="sw" style="background:#ff9a2e"></i>Feu</b></button><button class="chip" data-v="plasma"><b><i class="sw" style="background:#3da0ff"></i>Plasma</b></button>
-    <button class="chip" data-v="toxic"><b><i class="sw" style="background:#5cff3d"></i>Toxique</b></button><button class="chip" data-v="galaxy"><b><i class="sw" style="background:#b04dff"></i>Galaxie</b></button>
-    <button class="chip" data-v="rainbow"><b><i class="sw" style="background:linear-gradient(90deg,#f44,#4f8,#48f)"></i>Arc-en-ciel</b></button><button class="chip" data-v="gold"><b><i class="sw" style="background:#ffd34d"></i>Or</b></button></div></div>
   <div class="field"><span>Niveau des bots</span><div class="chips" data-for="botLvl">
-    <button class="chip" data-v="normal"><b>Débutants</b></button><button class="chip" data-v="pro"><b>Pros, chacun son style</b></button><button class="chip" data-v="legend"><b>Légendes</b></button></div></div>
-  <select id="botLvl" class="hidden"><option value="normal">n</option><option value="pro" selected>p</option><option value="legend">l</option></select>
+    <button class="chip" data-v="normal"><b>Débutants</b></button><button class="chip" data-v="pro"><b>Pros, chacun son style</b></button><button class="chip" data-v="legend"><b>Légendes</b></button><button class="chip" data-v="god"><b>Dieux</b></button></div></div>
+  <select id="botLvl" class="hidden"><option value="normal">n</option><option value="pro" selected>p</option><option value="legend">l</option><option value="god">g</option></select>
   <select id="mode" class="hidden"><option value="classic">c</option><option value="heat">h</option><option value="moon">m</option><option value="giant">g</option><option value="crazy">t</option></select>
   <select id="size" class="hidden"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
   <select id="map" class="hidden"><option value="night">n</option><option value="sunset">s</option><option value="neon">x</option><option value="snow">w</option><option value="desert">d</option></select>
@@ -120,11 +152,11 @@
   <button class="go" id="btnMM"><b>Trouver une partie<small>Avec des joueurs en ligne. Des bots jouent en attendant qu'ils arrivent.</small></b></button>
   <div class="alt">
     <button id="btnHost"><b>Partie privée</b></button><button id="btnBots"><b>Contre des bots</b></button><button id="btnSolo"><b>Entraînement libre</b></button>
-    <button id="btnGarage"><b>Garage</b></button>
   </div>
   <div class="field" style="margin-top:16px"><span>Un ami t'a donné un code ?</span>
     <div class="join"><input id="code" maxlength="5" placeholder="ABCDE" aria-label="Code de la partie"><button id="btnJoin"><b>Rejoindre</b></button></div></div>
   <div id="status" role="status"></div>
+  <div class="alt" style="margin-top:4px"><button class="back"><b>Retour</b></button></div>
   <details>
     <summary>Touches</summary>
     Avancer, reculer : <kbd>Z</kbd> <kbd>S</kbd>. Tourner : <kbd>Q</kbd> <kbd>D</kbd>.<br>
@@ -136,11 +168,23 @@
   </details>
 </div>
 <div class="panel hidden" id="garagePanel">
-  <img class="logo" src="logo.svg" alt="Disballed" style="max-width:260px">
   <h2 class="gtitle">Garage</h2>
   <div class="field"><span>Aperçu</span><div class="chips" id="gTeam"><button class="chip" data-v="0" aria-pressed="true"><b>Bleus</b></button><button class="chip" data-v="1" aria-pressed="false"><b>Orange</b></button></div></div>
   <div id="garageList"></div>
-  <div class="alt" style="margin-top:14px"><button id="btnTestGoal"><b>Voir mon explosion de but</b></button><button id="btnGarageBack"><b>Retour</b></button></div>
+  <p class="hint">Seuls les objets que tu possèdes sont affichés. Les autres sont en boutique.</p>
+  <div class="alt" style="margin-top:10px"><button id="btnTestGoal"><b>Voir mon explosion de but</b></button><button class="back"><b>Retour</b></button></div>
+</div>
+<div class="panel hidden" id="shopPanel">
+  <h2 class="gtitle">Boutique</h2>
+  <div class="field"><span>À la une aujourd'hui</span><div class="cards" id="shopFeatured"></div></div>
+  <div id="shopAll"></div>
+  <div id="buyBar" class="hidden"><span id="buyName"></span><button id="btnBuy" class="go"><b>Acheter</b></button></div>
+  <div class="alt" style="margin-top:10px"><button class="back"><b>Retour</b></button></div>
+</div>
+<div class="panel hidden" id="statsPanel">
+  <h2 class="gtitle">Statistiques</h2>
+  <div id="statsBox" class="stats"></div>
+  <div class="alt" style="margin-top:14px"><button class="back"><b>Retour</b></button></div>
 </div>
 <div class="edge"><i></i><i></i></div></div>
 
@@ -208,12 +252,13 @@ const SKIN_OPTS = {
   wheel: [['classic', 'Rayons'], ['turbine', 'Turbine'], ['star', 'Étoile'], ['glow', 'Lumineuses']],
   head: [['hair', 'Cheveux'], ['cap', 'Casquette'], ['helmet', 'Casque'], ['mohawk', 'Crête']],
   goal: [['classic', 'Onde de choc'], ['fireworks', "Feu d'artifice"], ['confetti', 'Confettis'], ['electric', 'Électrique'], ['blackhole', 'Horizon des événements']],
+  body: [['rugby', 'Rugby'], ['racer', 'Course'], ['tank', 'Bélier'], ['hover', 'Hover'], ['throne', 'Trône']],
 };
 const SKIN_KEYS = Object.keys(SKIN_OPTS);
 const parseSkin = str => { const a = String(str || '').split('|'), o = {}; SKIN_KEYS.forEach((k, i) => o[k] = SKIN_OPTS[k].some(x => x[0] === a[i]) ? a[i] : SKIN_OPTS[k][0][0]); return o; };
 const skinStr = o => SKIN_KEYS.map(k => o[k]).join('|');
 const randomSkin = () => skinStr(Object.fromEntries(SKIN_KEYS.map(k => [k, SKIN_OPTS[k][Math.floor(Math.random() * SKIN_OPTS[k].length)][0]])));
-let mySkin = 'carbon|plain|classic|hair|classic';
+let mySkin = 'carbon|plain|classic|hair|classic|rugby';
 
 /* ===== Modes de jeu (réglages partagés par tous les joueurs) ===== */
 const MODES = {
@@ -292,6 +337,7 @@ function axes(q) { _x.set(1, 0, 0).applyQuaternion(q); _y.set(0, 1, 0).applyQuat
 function stepCar(c, inp, dt, others) {
   const jumpPressed = inp.jc !== c.lastJc; c.lastJc = inp.jc;
   c.boosting = !!inp.b && c.boost > 0;
+  c.spool = c.boosting ? Math.min(1, (c.spool || 0) + dt / 0.15) : 0;
 
   // décrochage : plus de surface, plafond (gravité), mur trop lent
   if (c.surf) {
@@ -313,13 +359,18 @@ function stepCar(c, inp, dt, others) {
     else if (inp.t < 0) a = fs > 0.5 ? -87 : Math.max(0, 40 * (1 + fs / THR_MAX)) * inp.t;
     else a = -Math.sign(fs) * Math.min(13, Math.abs(fs) / dt);
     c.v.addScaledVector(_z, a * dt);
-    if (c.boosting) c.v.addScaledVector(_z, BOOST_ACC * 0.6 * dt);   // au sol le turbo pousse moins fort
+    if (c.boosting) c.v.addScaledVector(_z, BOOST_ACC * 0.6 * (0.4 + 0.6 * c.spool) * dt);   // au sol le turbo pousse moins fort
     c.v.addScaledVector(_x, -c.v.dot(_x) * (1 - Math.exp(-12 * dt)));   // adhérence
     c.v.addScaledVector(GRAV, dt);
     c.v.addScaledVector(n, -c.v.dot(n));
     c.w.set(0, 0, 0);
     if (jumpPressed) {
-      c.v.addScaledVector(n, JUMP_V); c.surf = false; c.airT = 0; c.flipped = false; c.holdT = 0.2; c.sfx.push('jump');
+      if (n.y < 0.7) {   // saut mural : on se décolle franchement, un peu vers le haut, et le stick oriente le saut
+        c.v.addScaledVector(n, JUMP_V * 1.35); c.v.y += 4;
+        c.v.addScaledVector(_x, -inp.s * 5).addScaledVector(_z, Math.max(0, inp.t) * 3);
+        c.holdT = 0.12;
+      } else { c.v.addScaledVector(n, JUMP_V); c.holdT = 0.2; }
+      c.surf = false; c.airT = 0; c.flipped = false; c.sfx.push('jump');
     }
   } else {
     /* ---- en l'air ---- */
@@ -357,7 +408,7 @@ function stepCar(c, inp, dt, others) {
     const ang = c.w.length();
     if (ang > 1e-4) { _q.setFromAxisAngle(_a.copy(c.w).divideScalar(ang), ang * dt); c.q.multiply(_q).normalize(); }
     axes(c.q);
-    if (c.boosting) c.v.addScaledVector(_z, BOOST_ACC * dt);
+    if (c.boosting) c.v.addScaledVector(_z, BOOST_ACC * (0.4 + 0.6 * c.spool) * dt);
     c.v.addScaledVector(GRAV, dt);
   }
 
@@ -470,9 +521,9 @@ function carBall(car, b = ball) {
     if (vn < -1) b.heatV = Math.min(75, b.heatV + 4);
     const roof = _cn.dot(_cy) > 0.6 && vn > -22;           // balle qui tombe sur le toit : amortie (dribble)
     const e = vn > -4 ? 0.05 : roof ? 0.1 : 0.55;
-    b.v.addScaledVector(_cn, -(1 + e) * vn * 0.86);
-    if (vn < -3 && !roof) { _ct.copy(_cn); _ct.y *= 0.35; _ct.normalize(); b.v.addScaledVector(_ct, Math.min(-vn, 46) * 0.3); }
-    if (b.v.length() > 150) b.v.setLength(150);
+    b.v.addScaledVector(_cn, -(1 + e) * vn * 0.72);
+    if (vn < -3 && !roof) { _ct.copy(_cn); _ct.y *= 0.35; _ct.normalize(); b.v.addScaledVector(_ct, Math.min(-vn, 40) * 0.15); }
+    if (b.v.length() > 105) b.v.setLength(105);
   }
 }
 function stepBall(dt, b = ball, sim = false) {
@@ -593,7 +644,7 @@ const alive = c => !(c.dead > 0) && c.p.y > -10;
 const matesOf = (car, team) => { const m = []; if (car !== local && myTeam === team && alive(local)) m.push(local); remotes.forEach(r => { if (r !== car && r.team === team && alive(r)) m.push(r); }); return m; };
 const oppsOf = team => { const m = []; if (myTeam !== team && alive(local)) m.push(local); remotes.forEach(r => { if (r.team !== team && alive(r)) m.push(r); }); return m; };
 function makeBot(team) {
-  const b = Object.assign(newCar(), { ai: { jc: 0, mode: 'ground', t: 0, kind: '' }, aiP: botLevel === 'legend' ? { ...AIP } : personalize(AIP), id: 'bot' + (++botN), name: 'Bot ' + BOT_NAMES[botN % BOT_NAMES.length], team, bot: true, bs: Object.keys(BOOSTS)[botN % 6], sk: randomSkin(), bjc: 0, bt: 0, bflip: 0 });
+  const b = Object.assign(newCar(), { ai: { jc: 0, mode: 'ground', t: 0, kind: '' }, aiP: botLevel === 'god' ? GOD() : botLevel === 'legend' ? { ...AIP } : personalize(AIP), id: 'bot' + (++botN), name: 'Bot ' + BOT_NAMES[botN % BOT_NAMES.length], team, bot: true, bs: Object.keys(BOOSTS)[botN % 6], sk: randomSkin(), bjc: 0, bt: 0, bflip: 0 });
   placeCar(b, (Math.random() - 0.5) * 30, team ? 110 : -110);
   return b;
 }
@@ -640,8 +691,10 @@ function orient(c, f0, u0, inp) {
   _m4.makeBasis(_o1, _o2, f); _qd.setFromRotationMatrix(_m4);
   _qe.copy(_qi.copy(c.q).invert()).multiply(_qd);
   if (_qe.w < 0) { _qe.x = -_qe.x; _qe.y = -_qe.y; _qe.z = -_qe.z; _qe.w = -_qe.w; }
-  const ang = 2 * Math.acos(clamp(_qe.w, -1, 1)), sn = Math.sqrt(Math.max(1e-6, 1 - _qe.w * _qe.w)), k = ang * 3.2 / sn;
-  inp.p = clamp(_qe.x * k / 5.5, -1, 1); inp.s = clamp(-_qe.y * k / 4.5, -1, 1); inp.r = clamp(_qe.z * k / 5.5, -1, 1);
+  const ang = 2 * Math.acos(clamp(_qe.w, -1, 1)), sn = Math.sqrt(Math.max(1e-6, 1 - _qe.w * _qe.w)), k = ang * 7 / sn;
+  // vitesse de rotation voulue + anticipation de celle déjà en cours (s'aligne vite sans dépasser)
+  const wx = _qe.x * k, wy = _qe.y * k, wz = _qe.z * k;
+  inp.p = clamp((wx + (wx - c.w.x) * 0.6) / 5.5, -1, 1); inp.s = clamp(-(wy + (wy - c.w.y) * 0.6) / 4.5, -1, 1); inp.r = clamp((wz + (wz - c.w.z) * 0.6) / 5.5, -1, 1);
   return ang;
 }
 // Aérien faisable ? Pour chaque instant futur de la balle : accélération nécessaire
@@ -653,7 +706,7 @@ function aerialPick(c, jumpN, shotTo, maxA) {
     if (P.y < 5) continue;
     contactPoint(P, shotTo, _cp);
     _ar.subVectors(_cp, c.p).addScaledVector(c.v, -t);
-    if (jumpN) _ar.addScaledVector(jumpN, -13 * t + 0.5 * 13 * 0.2);
+    if (jumpN) { if (jumpN.y < 0.7) { _ar.addScaledVector(jumpN, -14 * t); _ar.y -= 4 * t; } else _ar.addScaledVector(jumpN, -13 * t + 0.5 * 13 * 0.2); }   // saut mural plus fort
     _ar.multiplyScalar(2 / (t * t)); _ar.y += G;
     const a = _ar.length();
     if (a < maxA && c.boost > 33.3 * t * a / BOOST_ACC * 1.1 + 2) return i;   // assez de turbo pour tenir
@@ -676,8 +729,9 @@ function localBall(c, bp) { return _lb.subVectors(bp, c.p).applyQuaternion(_qi.c
 const onRoof = (c, bp) => { const l = localBall(c, bp); return l.y > HY && l.y < HY + BR + 1 && Math.abs(l.x) < 1.6 && Math.abs(l.z) < 2.2; };
 // Air dribble « toit » : fauteuil cabré ~45°, balle posée sur le toit, turbo dosé
 // Réglages de l'IA (valeurs trouvées par le tournoi automatique, voir README)
-const AIP = { offK: 0.282, offMax: 13.2, setupDist: 84, steer: 4.18, aerialA: 0.643, aerialBoost: 36.1, rot2: 8.75, rot2min: 10.7, rot3: 25.8, supportDist: 113, boostLow: 26.1, padRange: 92.3, halfAng: 2.3, halfDist: 12.8, halfCd: 1.6, corner: 0.661, shadowMargin: 0.947, shadowDist: 11.3, flickNear: 4.92, roles: 1, popDist: 171, demo: 1, demoBoost: 55, speedflip: 1 };
+const AIP = { offK: 0.282, offMax: 13.2, setupDist: 84, steer: 4.18, aerialA: 0.643, aerialBoost: 36.1, rot2: 8.75, rot2min: 10.7, rot3: 25.8, supportDist: 113, boostLow: 26.1, padRange: 92.3, halfAng: 2.3, halfDist: 12.8, halfCd: 1.6, corner: 0.661, shadowMargin: 0.947, shadowDist: 11.3, flickNear: 4.92, roles: 1, daring: 0, popDist: 171, demo: 1, demoBoost: 55, speedflip: 1 };
 // Chaque IA a sa personnalité (réglages tirés autour des meilleurs) et change de style au fil du match
+const GOD = () => ({ ...AIP, daring: 0.3, aerialA: 0.85, aerialBoost: 14 });   // niveau « Dieu »
 function personalize(base) {
   const P = { ...base };
   for (const k in P) if (k !== 'demo' && k !== 'speedflip') P[k] *= Math.exp((Math.random() + Math.random() + Math.random() - 1.5) * 0.25);
@@ -685,16 +739,16 @@ function personalize(base) {
   return P;
 }
 const FLICKS = [[1, 0], [1, 0.8], [1, -0.8], [-1, 0], [-1, 0.7], [-1, -0.7]];   // avant, diagonales, musty (arrière)
-function rollStyle(A) {
+function rollStyle(A, d = 0) {   // d = audace (0 = normal, 1 = « Dieu » : tente tout)
   A.style = {
-    carry: Math.random() < 0.55,                 // tente de poser la balle sur le toit
+    carry: Math.random() < 0.55 + 0.45 * d,      // tente de poser la balle sur le toit
     kick: Math.random() < 0.7 ? 'sf' : 'straight',
     side: Math.random() < 0.5 ? -1 : 1,
     flick: FLICKS[Math.floor(Math.random() * FLICKS.length)],
     diagShot: Math.random() < 0.4 ? (Math.random() < 0.5 ? -0.7 : 0.7) : 0,
-    aerial: 0.85 + Math.random() * 0.3,
-    reset: Math.random() < 0.5,                  // ose les flip resets
-    wall: Math.random() < 0.9,                   // ose le jeu mural
+    aerial: 0.85 + Math.random() * 0.3 + 0.3 * d,
+    reset: Math.random() < 0.5 + 0.5 * d,        // ose les flip resets
+    wall: Math.random() < 0.9 + 0.1 * d,         // ose le jeu mural
     pass: Math.random() < 0.7,                   // fait des passes aux coéquipiers
   };
   A.styleT = 3 + Math.random() * 4;
@@ -721,7 +775,7 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   ballVelRef = bv;
   const P = c.aiP || AIP;
   const A = c.ai;
-  if (!A.style || (A.styleT -= dt) <= 0) rollStyle(A);
+  if (!A.style || (A.styleT -= dt) <= 0) rollStyle(A, P.daring || 0);
   const S = A.style, own = team === 0 ? -1 : 1;
   const inp = { t: 1, s: 0, p: 0, r: 0, b: 0, jh: 0, jc: A.jc };
   predictBall(bp, bv);
@@ -1057,7 +1111,7 @@ addEventListener('keydown', e => {
     typed = (typed + e.key.toLowerCase()).slice(-6);
     if (typed === 'xlockx') {
       autopilot = !autopilot; typed = '';
-      if (autopilot) { local.ai = { jc: local.lastJc, mode: 'ground', t: 0, kind: '' }; local.aiP = personalize(AIP); } else jc = local.lastJc;
+      if (autopilot) { local.ai = { jc: local.lastJc, mode: 'ground', t: 0, kind: '' }; local.aiP = GOD(); } else jc = local.lastJc;
       showToast(autopilot ? 'IA xlockx activée' : 'IA xlockx désactivée');
     }
   }
@@ -1546,32 +1600,18 @@ const seamMat = new THREE.LineBasicMaterial({ color: 0xbfd0ff });
 ballMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(2.3 * 1.008, 1)), seamMat));
 scene.add(ballMesh);
 
-/* ----- repères de la balle : ombre juste dessous + anneau au point de chute ----- */
-const ballShadow = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false }));
-ballShadow.rotation.x = -Math.PI / 2; ballShadow.renderOrder = 2; scene.add(ballShadow);
-const landRing = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
-landRing.rotation.x = -Math.PI / 2; landRing.renderOrder = 2; scene.add(landRing);
-const landDot = new THREE.Mesh(new THREE.CircleGeometry(0.25, 20), landRing.material); landDot.rotation.x = -Math.PI / 2; scene.add(landDot);
-noOutline(ballShadow); noOutline(landRing); noOutline(landDot);
-const _lv = new V3();
-function updateBallMarkers(vis, hidden, t) {
-  ballShadow.visible = !hidden && vis.y < 40;
-  if (ballShadow.visible) { const k = 1 / (1 + vis.y * 0.06); ballShadow.position.set(vis.x, 0.04, vis.z); ballShadow.scale.setScalar(BR * (0.6 + 0.4 * k)); ballShadow.material.opacity = 0.5 * k; }
-  // point de chute : on simule la trajectoire jusqu'au premier contact avec le sol
-  landRing.visible = landDot.visible = false;
-  if (hidden || vis.y < BR + 2.5) return;
-  _lv.copy(mode === 'client' ? cball.v : ball.v);
-  predictBall(vis, _lv);
-  for (let i = 2; i < PRED.length; i++) {
-    const P = PRED[i];
-    if (P.y < BR + 0.3 && sdf(P.x, 0.5, P.z) > 0.4) {
-      const pulse = 1 + Math.sin(t * 8) * 0.06, sz = BR * 1.15 * pulse;
-      landRing.position.set(P.x, 0.06, P.z); landRing.scale.setScalar(sz); landDot.position.set(P.x, 0.07, P.z);
-      landRing.visible = landDot.visible = true;
-      landRing.material.opacity = 0.35 + 0.6 * (1 - i / PRED.length);   // plus vif quand la chute approche
-      break;
-    }
-  }
+/* ----- repère sous la balle : rond blanc avec une croix, toujours juste en dessous ----- */
+const markMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false });
+const ballMark = new THREE.Group();
+ballMark.add(new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 56), markMat));
+ballMark.add(new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.1), markMat));
+ballMark.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 1.5), markMat));
+ballMark.rotation.x = -Math.PI / 2; ballMark.renderOrder = 2; noOutline(ballMark); scene.add(ballMark);
+function updateBallMarkers(vis, hidden) {
+  ballMark.visible = !hidden;
+  if (hidden) return;
+  ballMark.position.set(vis.x, 0.05, vis.z); ballMark.scale.setScalar(BR * 1.05);
+  markMat.opacity = 0.95 - Math.min(0.5, vis.y / 80);   // un peu plus discret quand la balle est très haute
 }
 
 /* ----- particules (turbo, traînée de balle, explosion de but) ----- */
@@ -1765,9 +1805,9 @@ function makeCarMesh(team, id, bs, sk) {
   const add = (parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); parent.add(o); return o; };
 
   // grandes roues inclinées : pneu, flasque décorée, main courante chromée, moyeu
-  const wheels = [];
-  [-1, 1].forEach(sd => {
-    const tilt = new THREE.Group(); tilt.position.set(sd * 0.95, -0.38, -0.3); tilt.rotation.z = sd * 0.18; model.add(tilt);
+  const wheels = [], B = SK.body;
+  if (B !== 'hover') [-1, 1].forEach(sd => {
+    const tilt = new THREE.Group(); tilt.position.set(sd * 0.95, -0.38, -0.3); tilt.rotation.z = sd * (B === 'racer' ? 0.3 : 0.18); model.add(tilt);
     const spin = new THREE.Group(); tilt.add(spin); wheels.push(spin);
     add(spin, new THREE.TorusGeometry(0.68, 0.09, 16, 48), mTire, 0, 0, 0, 0, Math.PI / 2);
     add(spin, new THREE.TorusGeometry(0.6, 0.03, 8, 48), mMetal, 0, 0, 0, 0, Math.PI / 2);
@@ -1780,12 +1820,38 @@ function makeCarMesh(team, id, bs, sk) {
   });
   // châssis carbone, pare-chocs avant, néon sous le fauteuil
   add(model, new RoundedBoxGeometry(1.4, 0.14, 2.3, 3, 0.06), mCarbon, 0, -0.72, 0.25);
-  add(model, new THREE.TorusGeometry(0.74, 0.08, 10, 28, Math.PI), mMetal, 0, -0.78, 0.82, Math.PI / 2);
-  add(model, new RoundedBoxGeometry(1.55, 0.3, 0.14, 3, 0.05), mJersey, 0, -0.78, 1.5);
+  if (B === 'rugby' || B === 'throne') {
+    add(model, new THREE.TorusGeometry(0.74, 0.08, 10, 28, Math.PI), mMetal, 0, -0.78, 0.82, Math.PI / 2);
+    add(model, new RoundedBoxGeometry(1.55, 0.3, 0.14, 3, 0.05), mJersey, 0, -0.78, 1.5);
+  }
+  if (B === 'racer') {   // fauteuil d'athlétisme : longue flèche et une petite roue avant
+    add(model, new THREE.CylinderGeometry(0.06, 0.06, 1.9, 10), mCarbon, 0, -0.78, 1.25, Math.PI / 2 - 0.08);
+    const fw = new THREE.Group(); fw.position.set(0, -0.83, 2.15); model.add(fw); wheels.push(fw);
+    add(fw, new THREE.TorusGeometry(0.28, 0.05, 10, 28), mTire, 0, 0, 0, 0, Math.PI / 2);
+    add(fw, new THREE.CylinderGeometry(0.24, 0.24, 0.03, 24), mJersey, 0, 0, 0, 0, 0, Math.PI / 2);
+    add(model, new THREE.BoxGeometry(0.3, 0.08, 0.5), mJersey, 0, -0.55, 1.95);
+  } else if (B === 'tank') {   // bélier : grosse étrave et blindage sur les roues
+    add(model, new THREE.BoxGeometry(1.9, 0.5, 0.5), mCarbon, 0, -0.68, 1.45, -0.35);
+    add(model, new THREE.BoxGeometry(1.95, 0.12, 0.2), mJersey, 0, -0.5, 1.62, -0.35);
+    [-1, 1].forEach(sd => { add(model, new THREE.CylinderGeometry(0.85, 0.85, 0.1, 24, 1, false, 0, Math.PI), mCarbon, sd * 1.12, -0.38, -0.3, 0, 0, Math.PI / 2); for (let k = 0; k < 3; k++) add(model, new THREE.ConeGeometry(0.08, 0.3, 6), mMetal, sd * (0.4 + k * 0.4) * 1, -0.62, 1.78, Math.PI / 2); });
+  } else if (B === 'hover') {   // hover : anneaux lumineux à la place des roues
+    const ringM = new THREE.MeshBasicMaterial({ color: col });
+    [-0.6, 0.9].forEach(z => add(model, new THREE.TorusGeometry(0.62, 0.09, 10, 40), ringM, 0, -0.98, z, Math.PI / 2));
+    add(model, new RoundedBoxGeometry(1.7, 0.22, 2.6, 3, 0.1), mCarbon, 0, -0.75, 0.2);
+    [-1, 1].forEach(sd => add(model, new THREE.BoxGeometry(0.06, 0.5, 0.7), mJersey, sd * 0.9, -0.45, -0.9, 0, 0, sd * 0.4));
+  } else if (B === 'throne') {   // trône : grand dossier doré à pointes et coussin rouge
+    const gold = toonMat({ color: 0xe0b23a });
+    add(model, new THREE.BoxGeometry(1.3, 1.6, 0.14), gold, 0, 0.45, -0.85);
+    for (let k = -2; k <= 2; k++) add(model, new THREE.ConeGeometry(0.1, 0.35, 6), gold, k * 0.28, 1.4, -0.85);
+    add(model, new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshBasicMaterial({ color: 0xff3355 }), 0, 1.0, -0.77);
+    add(model, new RoundedBoxGeometry(1.15, 0.2, 0.95, 3, 0.08), toonMat({ color: 0xb01530 }), 0, -0.33, -0.25);
+  }
   add(model, new THREE.BoxGeometry(1.2, 0.04, 2.0), mGlow, 0, -0.81, 0.25);
   [-1, 1].forEach(sd => {
-    add(model, new THREE.CylinderGeometry(0.17, 0.17, 0.1, 20), mTire, sd * 0.55, -0.93, 1.3, 0, 0, Math.PI / 2);
-    add(model, new THREE.CylinderGeometry(0.03, 0.03, 0.25, 8), mMetal, sd * 0.55, -0.75, 1.3);
+    if (B === 'rugby' || B === 'tank' || B === 'throne') {
+      add(model, new THREE.CylinderGeometry(0.17, 0.17, 0.1, 20), mTire, sd * 0.55, -0.93, 1.3, 0, 0, Math.PI / 2);
+      add(model, new THREE.CylinderGeometry(0.03, 0.03, 0.25, 8), mMetal, sd * 0.55, -0.75, 1.3);
+    }
     add(model, new THREE.CylinderGeometry(0.035, 0.035, 1.9, 8), mMetal, sd * 0.7, -0.62, 0.3, Math.PI / 2);
   });
   add(model, new THREE.CylinderGeometry(0.035, 0.035, 0.7, 8), mMetal, 0, -0.85, -1.25, Math.PI / 2);
@@ -1899,6 +1965,7 @@ function render(dt) {
       const BC = BOOSTS[boostKey(c.bs)];
       for (let i = 0; i < 3; i++) emit(_t3, _t2, c.bs === 'rainbow' ? _rb.setHSL((now / 600 + i * 0.12) % 1, 1, 0.55).getHex() : BC[i], 0.5, 3);
     }
+    if (spd > MAXV * 0.92 && spd < 300 && Math.random() < 0.7) { _t3.set((Math.random() - 0.5) * 1.6, -0.6, -1.8); m.root.localToWorld(_t3); emit(_t3, _t2.set(0, 0.5, 0), 0xffffff, 0.35, 0.5); }   // supersonique
     m.label.position.copy(m.root.position).y += 3.2;
     m.label.visible = !c.me && m.root.position.y > -10;
   }
@@ -1945,7 +2012,7 @@ function render(dt) {
   });
   ledBoards.forEach(tx => { tx.offset.x = (t * 0.04) % 1; });
   updateParticles(dt); runFx(dt);
-  if (mode) updateBallMarkers(rf ? rf.b : vBall, rf ? rf.h : hidden, t); else { ballShadow.visible = landRing.visible = landDot.visible = false; }
+  if (mode) updateBallMarkers(rf ? rf.b : vBall, rf ? rf.h : hidden); else ballMark.visible = false;
 
   // caméra
   const me = local, myMesh = meshes.get(myId);
@@ -1975,12 +2042,13 @@ function render(dt) {
     hudBoost(Math.round(me.boost));
     audioFrame(hidden);
   } else {
-    if (garageOpen && preview) {   // garage : la caméra tourne autour du fauteuil (et recule pour voir l'explosion)
+    if (preview) {   // menu : le kart tourne sur son plateau (la caméra recule pour voir une explosion)
       garageZoomT = Math.max(0, garageZoomT - dt);
-      const R = garageZoomT > 0 ? 34 : 6.5, Y = garageZoomT > 0 ? 10 : 1.8;
-      _cam.set(previewPos.x + Math.sin(t * 0.35) * R + 2.5, previewPos.y + Y, previewPos.z + Math.cos(t * 0.35) * R);
+      const R = garageZoomT > 0 ? 34 : 8.5, Y = garageZoomT > 0 ? 10 : 2.4;
+      _cam.set(previewPos.x - 3.5, previewPos.y + Y, previewPos.z + R);
+      preview.root.rotation.y += dt * 0.45; preview.rotY = preview.root.rotation.y;
       camPos.lerp(_cam, 1 - Math.exp(-4 * dt)); camera.position.copy(camPos);
-      camera.lookAt(previewPos.x + 1.5, previewPos.y + (garageZoomT > 0 ? 5 : 0.4), previewPos.z);
+      camera.lookAt(previewPos.x - 3.4, previewPos.y + (garageZoomT > 0 ? 5 : 0.5), previewPos.z);
       preview.wheels.forEach(w => w.rotation.x += dt * 2); preview.flame.visible = true; preview.flame.scale.set(1, 1, 0.8 + Math.random() * 0.4);
     } else { camera.position.set(Math.sin(t * 0.08) * 170, 70, Math.cos(t * 0.08) * 210); camera.lookAt(0, 5, 0); }   // vue d'ambiance derrière le menu
   }
@@ -1988,13 +2056,15 @@ function render(dt) {
   if (mode) hud(cars);
 }
 function hudBoost(v) { const el = $('boost'); el.firstChild.textContent = v; el.style.background = `conic-gradient(#FFD34D ${v * 3.6}deg, rgba(19,34,77,.6) 0deg)`; }
-let lastPlist = '';
+let lastPlist = '', matchPaid = false;
 function hud(cars) {
   const s = mode === 'host' ? { sc: game.score, tm: Math.max(0, Math.ceil(game.time)), ot: game.ot, msg: game.msg, over: game.over } : lastSnap;
   if (!s) return;
   $('sb').firstChild.textContent = s.sc[0]; $('so').firstChild.textContent = s.sc[1];
   $('tm').firstChild.textContent = s.ot ? 'Prolong.' : Math.floor(s.tm / 60) + ':' + String(s.tm % 60).padStart(2, '0');
   let m = s.msg || '';
+  if (s.over && !matchPaid) { matchPaid = true; const won = s.sc[myTeam] > s.sc[1 - myTeam]; wallet.stats.m++; if (won) wallet.stats.w++; earn(won ? 60 : 20, won ? 'victoire' : 'match terminé'); }
+  if (!s.over) matchPaid = false;
   if (s.over) m += mode === 'host' ? (isPublic ? '\nNouvelle partie dans 10 s' : '\nAppuie sur R pour rejouer') : '\nL\'hôte peut relancer';
   $('msg').innerText = m;
   const gm = /^But des (Bleus|Orange)/.exec(s.msg || '');
@@ -2059,6 +2129,7 @@ function audioFrame(hidden) {
       const sid = mode === 'host' ? game.scorer : lastSnap.gs;
       const scorer = displayCars().find(c => c.id === sid);
       SFX.goal(); goalFx(team, scorer ? parseSkin(scorer.sk).goal : 'classic'); rumble(0.8, 0.8, 450);
+      if (sid === myId) { wallet.stats.g++; earn(25, 'pour ton but'); }
     }
     prevScore = [sc[0], sc[1]];
     if (s.msg !== prevMsg) { if (['3', '2', '1'].includes(s.msg)) SFX.beep(false); if (s.msg === 'Go !') SFX.beep(true); prevMsg = s.msg; }
@@ -2115,6 +2186,7 @@ requestAnimationFrame(frame);
 
 /* ===== Menu ===== */
 function enterGame() {
+  if (preview) { scene.remove(preview.root); preview = null; } platform.visible = false; $('topbar').style.display = 'none';
   $('menu').style.display = 'none'; $('hud').style.display = 'block'; last = performance.now();
   setTimeout(() => { $('keys').style.opacity = '0.35'; }, 10000);
 }
@@ -2126,50 +2198,146 @@ function readMenu() {
   myName = cleanName($('name').value.trim()); try { localStorage.setItem('tf-name', myName); } catch (e) {}
   applyMode($('mode').value, +$('size').value);
   myBoost = boostKey($('boostSel').value);
-  botLevel = ['normal', 'pro', 'legend'].includes($('botLvl').value) ? $('botLvl').value : 'pro';
+  botLevel = ['normal', 'pro', 'legend', 'god'].includes($('botLvl').value) ? $('botLvl').value : 'pro';
   applyTheme($('map').value);
 }
 let busy = false;
 const once = fn => async () => { if (busy) return; busy = true; try { await fn(); } finally { busy = false; } };
 $('btnMM').onclick = once(async () => { readMenu(); await findMatch(); });
-// ===== Garage =====
-const SKIN_LABELS = { frame: 'Châssis', pattern: 'Maillot', wheel: 'Roues', head: 'Tête', goal: 'Explosion de but' };
-let garageOpen = false, previewTeam = 0, preview = null, garageZoomT = 0;
+// ===== Portefeuille : crédits, objets possédés, statistiques (sauvegardés dans le navigateur) =====
+const CAT_LABELS = { body: 'Kart', frame: 'Châssis', pattern: 'Maillot', wheel: 'Roues', head: 'Tête', boost: 'Turbo', goal: 'Explosion de but' };
+const CATS = ['body', 'frame', 'pattern', 'wheel', 'head', 'boost', 'goal'];
+const BOOST_NAMES = { fire: 'Feu', plasma: 'Plasma', toxic: 'Toxique', galaxy: 'Galaxie', rainbow: 'Arc-en-ciel', gold: 'Or' };
+const optionsOf = cat => cat === 'boost' ? Object.keys(BOOST_NAMES).map(k => [k, BOOST_NAMES[k]]) : SKIN_OPTS[cat];
+const PRICE = {
+  body: { racer: 1200, tank: 1500, hover: 2500, throne: 3000 }, frame: { chrome: 300, gold: 800, neon: 600 },
+  pattern: { bands: 150, bolt: 300, check: 250 }, wheel: { turbine: 350, star: 400, glow: 600 }, head: { cap: 150, helmet: 250, mohawk: 400 },
+  boost: { toxic: 300, galaxy: 600, rainbow: 900, gold: 1200 }, goal: { fireworks: 500, confetti: 400, electric: 700, blackhole: 2000 },
+};
+const priceOf = (cat, v) => (PRICE[cat] || {})[v] || 0;
+let wallet = null;
+try { wallet = JSON.parse(localStorage.getItem('tf-wallet')); } catch (e) {}
+if (!wallet || typeof wallet.cr !== 'number') {
+  wallet = { cr: 800, owned: [], stats: { m: 0, w: 0, g: 0, earned: 0 } };
+  // ce que tu avais déjà choisi avant la boutique reste à toi
+  try { const k = localStorage.getItem('tf-skin'); if (k) { const o = parseSkin(k); SKIN_KEYS.forEach(c => wallet.owned.push(c + ':' + o[c])); } const b = localStorage.getItem('tf-boost'); if (b) wallet.owned.push('boost:' + b); } catch (e) {}
+}
+const owns = (cat, v) => priceOf(cat, v) === 0 || wallet.owned.includes(cat + ':' + v);
+function saveWallet() { try { localStorage.setItem('tf-wallet', JSON.stringify(wallet)); } catch (e) {} updateTopbar(); }
+function updateTopbar() { $('tbName').textContent = cleanName($('name').value.trim() || 'Joueur'); $('tbCred').textContent = wallet.cr.toLocaleString('fr-FR') + ' crédits'; }
+function earn(n, why) { wallet.cr += n; wallet.stats.earned += n; saveWallet(); showToast('+' + n + ' crédits, ' + why); }
+
+// ===== Navigation du menu =====
+let previewTeam = 0, preview = null, garageZoomT = 0, tryOn = null;
 const previewPos = new V3(0, HY, -40);
 try { const k = localStorage.getItem('tf-skin'); if (k) mySkin = skinStr(parseSkin(k)); } catch (e) {}
+// plateau tournant sous le kart du menu
+const platform = new THREE.Group(); platform.position.set(previewPos.x, 0, previewPos.z);
+platform.add(new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.7, 0.3, 48), toonMat({ color: 0x1b2f66 })));
+const pring = new THREE.Mesh(new THREE.TorusGeometry(3.45, 0.08, 8, 64), new THREE.MeshBasicMaterial({ color: 0x2f7bff })); pring.rotation.x = Math.PI / 2; pring.position.y = 0.16; platform.add(pring);
+noOutline(platform); scene.add(platform);
+function currentLook() {
+  const sk = parseSkin(mySkin); let bs = boostKey($('boostSel').value);
+  if (tryOn) { if (tryOn.cat === 'boost') bs = tryOn.v; else sk[tryOn.cat] = tryOn.v; }
+  return { sk: skinStr(sk), bs };
+}
 function refreshPreview() {
   if (preview) scene.remove(preview.root);
-  preview = makeCarMesh(previewTeam, 'apercu', boostKey($('boostSel').value), mySkin);
-  preview.root.position.copy(previewPos); preview.root.rotation.y = Math.PI;
+  const L = currentLook();
+  preview = makeCarMesh(previewTeam, 'apercu', L.bs, L.sk);
+  preview.root.position.copy(previewPos); preview.root.rotation.y = preview.rotY || Math.PI * 0.8;
 }
+function showPanel(id) {
+  document.querySelectorAll('#menu .panel').forEach(p => p.classList.toggle('hidden', p.id !== id));
+  tryOn = null; $('buyBar').classList.add('hidden');
+  if (id === 'garagePanel') buildGarage();
+  if (id === 'shopPanel') buildShop();
+  if (id === 'statsPanel') buildStats();
+  refreshPreview();
+}
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => showPanel(b.dataset.go));
+document.querySelectorAll('#menu .back').forEach(b => b.onclick = () => showPanel('homePanel'));
+
+// ===== Garage : seulement les objets possédés =====
 function buildGarage() {
   const list = $('garageList'); list.innerHTML = '';
   const sk = parseSkin(mySkin);
-  SKIN_KEYS.forEach(key => {
+  CATS.forEach(cat => {
     const f = document.createElement('div'); f.className = 'field';
-    const lab = document.createElement('span'); lab.textContent = SKIN_LABELS[key]; f.appendChild(lab);
+    const lab = document.createElement('span'); lab.textContent = CAT_LABELS[cat]; f.appendChild(lab);
     const chips = document.createElement('div'); chips.className = 'chips';
-    SKIN_OPTS[key].forEach(([v, name]) => {
-      const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('aria-pressed', sk[key] === v);
+    const cur = cat === 'boost' ? boostKey($('boostSel').value) : sk[cat];
+    optionsOf(cat).filter(([v]) => owns(cat, v)).forEach(([v, name]) => {
+      const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('aria-pressed', cur === v);
       const t = document.createElement('b'); t.textContent = name; b.appendChild(t);
       b.onclick = () => {
-        sk[key] = v; mySkin = skinStr(sk); try { localStorage.setItem('tf-skin', mySkin); } catch (e) {}
+        if (cat === 'boost') { $('boostSel').value = v; try { localStorage.setItem('tf-boost', v); } catch (e) {} }
+        else { sk[cat] = v; mySkin = skinStr(sk); try { localStorage.setItem('tf-skin', mySkin); } catch (e) {} }
         chips.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b));
         refreshPreview();
-        if (key === 'goal') testGoal();
+        if (cat === 'goal') testGoal();
       };
       chips.appendChild(b);
     });
     f.appendChild(chips); list.appendChild(f);
   });
 }
-function testGoal() { lastBallVis.copy(previewPos).add(_t1.set(0, 7, -10)); garageZoomT = 3.4; goalFx(previewTeam, parseSkin(mySkin).goal); initAudio(); }
-$('btnGarage').onclick = () => { garageOpen = true; document.querySelector('#menu .panel').classList.add('hidden'); $('garagePanel').classList.remove('hidden'); buildGarage(); refreshPreview(); };
-$('btnGarageBack').onclick = () => { garageOpen = false; $('garagePanel').classList.add('hidden'); document.querySelector('#menu .panel').classList.remove('hidden'); if (preview) scene.remove(preview.root); preview = null; };
-$('btnTestGoal').onclick = testGoal;
+function testGoal(kind) { lastBallVis.copy(previewPos).add(_t1.set(0, 7, -10)); garageZoomT = 3.4; goalFx(previewTeam, kind || parseSkin(mySkin).goal); initAudio(); }
+$('btnTestGoal').onclick = () => testGoal();
 $('gTeam').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; previewTeam = +b.dataset.v; $('gTeam').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b)); refreshPreview(); });
+
+// ===== Boutique : clic = essayer sur le kart, puis acheter =====
+function shopCard(cat, v, name) {
+  const b = document.createElement('button'); b.className = 'card' + (owns(cat, v) ? ' owned' : '');
+  const t = document.createElement('b'); t.textContent = name;
+  const c = document.createElement('i'); c.textContent = CAT_LABELS[cat];
+  const p = document.createElement('em'); p.textContent = owns(cat, v) ? 'Possédé' : priceOf(cat, v).toLocaleString('fr-FR') + ' crédits';
+  b.append(t, c, p);
+  b.onclick = () => {
+    document.querySelectorAll('#shopPanel .card').forEach(x => x.setAttribute('aria-pressed', x === b));
+    tryOn = { cat, v, name }; refreshPreview();
+    if (cat === 'goal') testGoal(v);
+    const bar = $('buyBar'); bar.classList.toggle('hidden', owns(cat, v));
+    $('buyName').textContent = name + ' : ' + priceOf(cat, v).toLocaleString('fr-FR') + ' crédits';
+    $('btnBuy').disabled = wallet.cr < priceOf(cat, v);
+    $('btnBuy').firstChild.firstChild.textContent = wallet.cr < priceOf(cat, v) ? 'Pas assez de crédits' : 'Acheter';
+  };
+  return b;
+}
+function buildShop() {
+  const all = []; CATS.forEach(cat => optionsOf(cat).forEach(([v, n]) => { if (priceOf(cat, v)) all.push([cat, v, n]); }));
+  // 4 objets à la une, qui changent chaque jour
+  const day = Math.floor(Date.now() / 86400000); let sd = day * 9301 + 49297;
+  const pick = all.slice().sort(() => ((sd = (sd * 16807) % 2147483647) / 2147483647) - 0.5).slice(0, 4);
+  const feat = $('shopFeatured'); feat.innerHTML = ''; pick.forEach(([c, v, n]) => feat.appendChild(shopCard(c, v, n)));
+  const box = $('shopAll'); box.innerHTML = '';
+  CATS.forEach(cat => {
+    const items = all.filter(x => x[0] === cat); if (!items.length) return;
+    const f = document.createElement('div'); f.className = 'field';
+    const lab = document.createElement('span'); lab.textContent = CAT_LABELS[cat]; f.appendChild(lab);
+    const g = document.createElement('div'); g.className = 'cards'; items.forEach(([c, v, n]) => g.appendChild(shopCard(c, v, n)));
+    f.appendChild(g); box.appendChild(f);
+  });
+}
+$('btnBuy').onclick = () => {
+  if (!tryOn || owns(tryOn.cat, tryOn.v)) return;
+  const price = priceOf(tryOn.cat, tryOn.v); if (wallet.cr < price) return;
+  wallet.cr -= price; wallet.owned.push(tryOn.cat + ':' + tryOn.v); saveWallet();
+  showToast(tryOn.name + ' acheté. Équipe-le au garage.');
+  SFX.padBig && AC && SFX.padBig();
+  tryOn = null; buildShop(); $('buyBar').classList.add('hidden'); refreshPreview();
+};
+function buildStats() {
+  const st = wallet.stats, box = $('statsBox'); box.innerHTML = '';
+  [['Matchs joués', st.m], ['Victoires', st.w], ['Buts', st.g], ['Crédits gagnés', st.earned]].forEach(([l, v]) => {
+    const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v.toLocaleString('fr-FR');
+    const sp = document.createElement('span'); sp.textContent = l; d.append(b, sp); box.appendChild(d);
+  });
+}
 $('btnResume').onclick = () => togglePause();
 $('btnQuit').onclick = () => { location.href = location.pathname; };
+$('name').addEventListener('input', updateTopbar);
+updateTopbar();
 
 // puces de choix -> champs cachés lus par le jeu
 document.querySelectorAll('.chips[data-for]').forEach(g => {
