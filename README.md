@@ -90,3 +90,11 @@ Si un pote n'arrive pas à se connecter, c'est souvent le réseau (wifi d'école
 
 Mécaniques : rouler sur les murs et le plafond (fonce dedans), double saut, saltos, vrilles, aériens, air dribble, flip reset (toucher la balle avec les roues en l'air redonne le salto), pads de boost. Terrain à la taille de Rocket League.
 
+
+## Interface
+
+Sources React/TypeScript/Tailwind dans `ui/`. Après une modification :
+
+    cd ui && npm install && npm run build
+
+La construction réinjecte le résultat dans `index.html`.
