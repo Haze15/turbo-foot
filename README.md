@@ -40,7 +40,7 @@ Rouler sur les murs et le plafond, double saut, saltos, vrilles, aériens, air d
 
 - **Débutants** : simples.
 - **Pros** : IA complète, chaque bot a sa personnalité et change de style pendant le match (flicks avant, diagonaux ou musty, speed-flip ou kickoff droit, air dribble ou frappe directe).
-- **Légendes** : les meilleurs réglages trouvés par un tournoi automatique de milliers de matchs IA contre IA.
+- **Légendes** et **Dieux** : priorités (attaque, défense, turbo, aériens) réglées par évolution sur plus de 3 000 matchs IA contre IA.
 - **Frappes et aériens planifiés** (Pros, Légendes, Dieux) : avant de jouer la balle, le bot rejoue la vraie physique du jeu pour des dizaines de façons de la toucher (saut, salto, aérien, flip reset au sol ou depuis un mur) et garde celle qui marque. Plus le niveau monte, plus il en essaie.
 
 ## Garage
