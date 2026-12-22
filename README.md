@@ -89,7 +89,7 @@ Si un pote n'arrive pas à se connecter, c'est souvent le réseau (wifi d'école
 | Graphismes élevés / bas | G | – |
 | Rejouer (hôte, fin de match) | R | – |
 
-Mécaniques : rouler sur les murs et le plafond (fonce dedans), double saut, saltos, vrilles, aériens, air dribble, flip reset (toucher la balle avec les roues en l'air redonne le salto), pads de boost. Terrain à la taille de Rocket League.
+Mécaniques : rouler sur les murs et le plafond (fonce dedans), double saut, saltos, vrilles, aériens, air dribble, flip reset (toucher la balle avec les roues en l'air redonne le salto), pads de boost. Terrain aux cotes de Rocket League (longueur, largeur, hauteur, buts) avec les 34 pads aux mêmes places. Pour regagner un deuxième salto, il faut avoir quitté la balle entre-temps.
 
 
 ## Interface
