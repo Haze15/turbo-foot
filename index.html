@@ -508,15 +508,11 @@ function flipReset(c, bp) {
 // Trajectoire future de la balle (pour l'IA)
 const PRED = Array.from({ length: 151 }, () => new V3());
 const _pp = new V3(), _pv = new V3(), _pn = new V3();
-function predictBall(p, v) {
-  _pp.copy(p); _pv.copy(v); PRED[0].copy(p);
-  const dt = 1 / 60;
-  for (let i = 1; i < PRED.length; i++) {
-    _pv.y -= G * dt; _pp.addScaledVector(_pv, dt);
-    const d = sdf(_pp.x, _pp.y, _pp.z);
-    if (d < BR) { sdfN(_pp, _pn); _pp.addScaledVector(_pn, BR - d); const vn = _pv.dot(_pn); if (vn < 0) _pv.addScaledVector(_pn, -vn * 1.6); }
-    PRED[i].copy(_pp);
-  }
+const PB = { p: new V3(), v: new V3(), hidden: false, last: -1, heatV: 28 };
+function predictBall(p, v) {   // la vraie physique (frottements, traînée, Heatseeker), pas une copie simplifiée
+  const src = mode === 'client' ? cball : ball;
+  PB.p.copy(p); PB.v.copy(v); PB.last = src.last; PB.heatV = src.heatV || 28; PRED[0].copy(p);
+  for (let i = 1; i < PRED.length; i++) { stepBall(1 / 60, PB, true); PRED[i].copy(PB.p); }
 }
 
 /* ===== Balle (simulée par l'hôte) ===== */
@@ -737,7 +733,7 @@ const alive = c => !(c.dead > 0) && c.p.y > -10;
 const matesOf = (car, team) => { const m = []; if (car !== local && myTeam === team && alive(local)) m.push(local); remotes.forEach(r => { if (r !== car && r.team === team && alive(r)) m.push(r); }); return m; };
 const oppsOf = team => { const m = []; if (myTeam !== team && alive(local)) m.push(local); remotes.forEach(r => { if (r.team !== team && alive(r)) m.push(r); }); return m; };
 function makeBot(team) {
-  const b = Object.assign(newCar(), { ai: { jc: 0, mode: 'ground', t: 0, kind: '' }, aiP: botLevel === 'god' ? GOD() : botLevel === 'legend' ? { ...AIP } : personalize(AIP), id: 'bot' + (++botN), name: botName(team), team, bot: true, bs: Object.keys(BOOSTS)[botN % 6], sk: randomSkin(), bjc: 0, bt: 0, bflip: 0 });
+  const b = Object.assign(newCar(), { ai: { jc: 0, mode: 'ground', t: 0, kind: '' }, aiP: botLevel === 'god' ? GOD() : botLevel === 'legend' ? { ...AIP } : personalize({ ...AIP, mpc: 10, fly: 6 }), id: 'bot' + (++botN), name: botName(team), team, bot: true, bs: Object.keys(BOOSTS)[botN % 6], sk: randomSkin(), bjc: 0, bt: 0, bflip: 0 });
   placeCar(b, (Math.random() - 0.5) * 30, (team ? 110 : -110) * SZ);
   return b;
 }
@@ -882,12 +878,12 @@ function localBall(c, bp) { return _lb.subVectors(bp, c.p).applyQuaternion(_qi.c
 const onRoof = (c, bp) => { const l = localBall(c, bp); return l.y > HY && l.y < HY + BR + 1 && Math.abs(l.x) < 1.6 && Math.abs(l.z) < 2.2; };
 // Air dribble « toit » : fauteuil cabré ~45°, balle posée sur le toit, turbo dosé
 // Réglages de l'IA (valeurs trouvées par le tournoi automatique, voir README)
-const AIP = { offK: 0.282, offMax: 13.2, setupDist: 84, steer: 4.18, aerialA: 0.643, aerialBoost: 36.1, rot2: 8.75, rot2min: 10.7, rot3: 25.8, supportDist: 113, boostLow: 26.1, padRange: 104, halfAng: 2.3, halfDist: 12.8, halfCd: 1.6, corner: 0.661, shadowMargin: 0.947, shadowDist: 11.3, flickNear: 4.92, roles: 1, daring: 0, popDist: 171, demo: 1, demoBoost: 55, speedflip: 1 };
+const AIP = { offK: 0.282, offMax: 13.2, setupDist: 84, steer: 4.18, aerialA: 0.643, aerialBoost: 36.1, rot2: 8.75, rot2min: 10.7, rot3: 25.8, supportDist: 113, boostLow: 26.1, padRange: 104, halfAng: 2.3, halfDist: 12.8, halfCd: 1.6, corner: 0.661, shadowMargin: 0.947, shadowDist: 11.3, flickNear: 4.92, roles: 1, daring: 0, popDist: 171, mpc: 36, mpcMin: 0, fly: 24, flyR: 40, flyMin: 40, flyBoost: 20, off: 0, ctl: 0, wset: 0, climb: 0, flyWall: 40, mpcT: 1.15, mpcD: 1.15, reach: 1, save: 1, eco: 1, padDet: 8, demo: 1, demoBoost: 55, speedflip: 1 };
 // Chaque IA a sa personnalité (réglages tirés autour des meilleurs) et change de style au fil du match
-const GOD = () => ({ ...AIP, daring: 0.3, aerialA: 0.85, aerialBoost: 14, padRange: 110, boostLow: 35 });   // niveau « Dieu »
+const GOD = () => ({ ...AIP, off: 201, fly: 40, shadowMargin: 0.3, shadowDist: 25, ctl: 40, flyWall: 5, daring: 0.3, aerialA: 0.85, aerialBoost: 14, padRange: 110, boostLow: 35 });   // niveau « Dieu »
 function personalize(base) {
   const P = { ...base };
-  for (const k in P) if (k !== 'demo' && k !== 'speedflip') P[k] *= Math.exp((Math.random() + Math.random() + Math.random() - 1.5) * 0.25);
+  for (const k in P) if (k !== 'demo' && k !== 'speedflip' && k !== 'mpc' && k !== 'off' && k !== 'fly' && k !== 'eco' && k !== 'reach' && k !== 'save') P[k] *= Math.exp((Math.random() + Math.random() + Math.random() - 1.5) * 0.25);
   P.demo = Math.random() < 0.7 ? 1 : 0;
   return P;
 }
@@ -1017,6 +1013,244 @@ function planShot(c, team, bp, bv, goalP) {
   return best ? { ...best, sc: bs } : null;
 }
 
+/* ===== Frappe planifiée (tous les bots pro et plus) : à chaque décision, l'IA rejoue la vraie physique pour P.mpc façons
+   de toucher la balle (angle, saut, double saut, salto, turbo), regarde où part la balle ensuite, et garde la meilleure.
+   Le meilleur plan est corrigé en continu, même en l'air, jusqu'au salto. ===== */
+const RMID = new V3();   // où sera la balle dans ~1 s
+let CTL = 0, WSET = 0;   // réglages du bot en train de réfléchir
+const HIT_JF = [-1, 0, 4, 8, 13, 19, 26, 34], HIT_FD = [[1, 0], [0.8, 0.6], [0.8, -0.6], [0, 1], [0, -1], [0, 0]];
+const _hd = new V3(), _hp = new V3(), _hq = new Q();
+const anyOf = a => a[Math.floor(Math.random() * a.length)];
+// entrées à l'image k du plan. jf : image du saut (-1 : aucun), ff : image du 2e saut / salto, base : décalage dans PRED
+function hitInput(c, pl, k, inp, base) {
+  inp.t = pl.th; inp.r = 0; inp.d = 0; inp.p = 0; inp.s = 0; inp.b = pl.b && c.boost > 0 ? 1 : 0;
+  inp.jh = (pl.jf >= 0 && k >= pl.jf && k < pl.jf + pl.hold) || (pl.jf < 0 && k < pl.held) ? 1 : 0;
+  if (k === pl.jf || (pl.fd && k === pl.ff)) pl.jc++;
+  if (c.surf) {
+    const sp = Math.max(c.v.length(), 16);
+    let i = Math.min(base, 150);
+    for (let n = 0; n < 3; n++) i = Math.min(150, base + Math.round(Math.max(0, Math.hypot(PRED[i].x - c.p.x, PRED[i].z - c.p.z) - BR - 1) / sp * 60));
+    const P = PRED[i];
+    _hd.subVectors(pl.goal, P).setY(0).normalize();
+    _hp.copy(P).addScaledVector(_hd, -(BR + HZ * 0.6)); _hp.x -= _hd.z * pl.off; _hp.z += _hd.x * pl.off;
+    _hp.sub(c.p).applyQuaternion(_hq.copy(c.q).invert());
+    inp.s = clamp(-Math.atan2(_hp.x, _hp.z) * 4, -1, 1);
+  } else { inp.b = 0; if (pl.fd && k >= pl.ff) { inp.p = pl.fd[0]; inp.s = pl.fd[1]; } }
+  inp.jc = pl.jc;
+}
+// valeur d'une situation de balle : but marqué, but encaissé, sinon terrain gagné et adversaire loin
+const RB = { p: new V3(), v: new V3(), hidden: false, last: -1, heatV: 28 };
+function ballValue(p, v, team, opps, goalP, last) {
+  const own = team === 0 ? -1 : 1;
+  RB.p.copy(p); RB.v.copy(v); RB.last = last; RB.heatV = PB.heatV;
+  for (let i = 0; i < 75; i++) {
+    stepBall(1 / 30, RB, true);
+    if (Math.abs(RB.p.z) > FL + BR) return RB.p.z * own < 0 ? 260 - i * 1.2 : -300 + i;
+    if (i === 32) { _hd.copy(RB.p); }
+  }
+  let od = 60; for (const o of opps) od = Math.min(od, Math.hypot(o.p.x + o.v.x * 0.6 - _hd.x, o.p.z + o.v.z * 0.6 - _hd.z));
+  const dg = Math.hypot(_hd.x, _hd.z + own * FL), dn = Math.hypot(_hd.x, _hd.z - own * FL);
+  RMID.copy(_hd);
+  return -_hd.z * own * 0.35 - Math.max(0, 60 - dn) * 0.8 + Math.max(0, 70 - dg) * 0.5 + od * 0.35;
+}
+const _kd = new V3();
+function control(team, opps) {   // 0..1 : écart balle-fauteuil dans 0,5 s, balle qui avance vers le but, personne autour
+  _kd.subVectors(SIMB.p, SIMC.p).addScaledVector(_hd.subVectors(SIMB.v, SIMC.v), 0.5); if (SIMC.surf) _kd.y *= 0.4;
+  const near = 1 - _kd.length() / 13, fwd = clamp(SIMB.v.z * (team === 0 ? 1 : -1) / 18, 0, 1); if (near <= 0) return 0;
+  let od = 40; for (const o of opps) od = Math.min(od, o.p.distanceTo(SIMB.p));
+  return near * (0.3 + 0.7 * fwd) * clamp(od / 30, 0, 1);
+}
+function simHit(c, team, pl, opps, N) {
+  SIMC.p.copy(c.p); SIMC.v.copy(c.v); SIMC.q.copy(c.q); SIMC.w.copy(c.w); SIMC.surf = c.surf; SIMC.boost = c.boost; SIMC.airT = c.airT; SIMC.flipped = c.flipped;
+  SIMC.flipT = c.flipT; SIMC.flipW.copy(c.flipW); SIMC.holdT = c.holdT; SIMC.cancelT = 0; SIMC.lastJc = 0; SIMC.spool = c.spool || 0; SIMC.team = team; SIMC.sfx.length = 0;
+  SIMB.last = -1; SIMB.hidden = false; SIMB.heatV = PB.heatV;
+  const q = { ...pl, jc: 0 }, inp = { t: 1, s: 0, p: 0, r: 0, b: 0, jh: 0, jc: 0 };
+  let hit = -1;
+  for (let k = 0; k < N; k++) {
+    hitInput(SIMC, q, k, inp, k);
+    stepCar(SIMC, inp, 1 / 60, []); SIMC.sfx.length = 0;
+    if (hit < 0) {   // avant le contact la balle suit sa trajectoire prévue : inutile de la resimuler
+      const P = PRED[k + 1]; if (SIMC.p.distanceToSquared(P) > 30) continue;
+      SIMB.p.copy(P); SIMB.v.subVectors(P, PRED[k]).multiplyScalar(60);
+      carBall(SIMC, SIMB); if (SIMB.last >= 0) hit = k;
+    } else { stepBall(1 / 60, SIMB, true); carBall(SIMC, SIMB); if (k > hit + 7) break; }
+  }
+  if (hit < 0) return -1e9;
+  pl.hit = hit;
+  let sc = ballValue(SIMB.p, SIMB.v, team, opps, pl.goal, team) - hit * 0.35 - (c.boost - SIMC.boost) * 0.25;
+  if (CTL && sc < 150) sc += CTL * control(team, opps);
+  if (WSET && sc < 150 && c.boost > 30 && Math.abs(RMID.x) > FW - 9 && RMID.y > 6 && RMID.y < 30 && RMID.z * (team === 0 ? 1 : -1) > -50) {   // touche douce vers le mur, qu'on peut suivre : départ d'un reset mural
+    let od = 45; for (const o of opps) od = Math.min(od, o.p.distanceTo(RMID)); const gap = Math.hypot(RMID.x - SIMC.p.x - SIMC.v.x, RMID.z - SIMC.p.z - SIMC.v.z);
+    if (od > 28 && gap < 24) sc += WSET * (1 - gap / 24) * 1.5;
+  }
+  for (const o of opps) {   // un adversaire y sera avant nous : la balle ne sera plus là
+    const P = PRED[hit], late = hit - Math.max(0, o.p.distanceTo(P) - BR - 1) / Math.max(o.v.length() + 6, 20) * 60; if (late > 3) sc -= Math.min(90, 25 + late * 3);
+  }
+  return sc;
+}
+function planHit(c, team, A, goalP, opps, n) {
+  const N = 72, prev = A.hit; let best = null, bs = -1e8;
+  const test = pl => { const sc = simHit(c, team, pl, opps, N); if (sc > bs) { bs = sc; best = pl; } };
+  const air = !c.surf, mk = () => {
+    const jf = air ? -1 : anyOf(HIT_JF), fd = air ? (c.flipped ? null : anyOf(HIT_FD)) : jf < 0 ? null : (Math.random() < 0.15 ? null : anyOf(HIT_FD));
+    return { goal: goalP, off: (Math.random() - 0.5) * 4.4, jf, fd, hold: Math.random() < 0.3 ? 3 : 12, held: air && prev ? prev.held : 0, ff: (air ? 0 : jf) + (air ? 1 + Math.floor(Math.random() * 24) : 6 + Math.floor(Math.random() * 16)), b: Math.random() < 0.7 ? 1 : 0, th: Math.random() < 0.8 ? 1 : 0.3, jc: 0 };
+  };
+  if (prev) test({ ...prev, goal: goalP, jc: 0 });
+  const t0 = performance.now();   // budget de calcul : jamais de saccade, même sur un petit appareil
+  for (let i = 0; i < n; i++) {
+    if (i > 5 && performance.now() - t0 > 7) break;
+    if (best && i > n * 0.4) {   // moitié du budget : variations autour du meilleur
+      const m = { ...best, jc: 0 };
+      m.off += (Math.random() - 0.5) * 1.2; if (m.jf >= 0) { const d = Math.floor(Math.random() * 5) - 2; m.jf = Math.max(0, m.jf + d); m.ff += d; }
+      if (m.fd) m.ff = Math.max(m.jf + (air ? 1 : 5), m.ff + Math.floor(Math.random() * 5) - 2); if (Math.random() < 0.25 && m.fd) m.fd = anyOf(HIT_FD);
+      if (Math.random() < 0.15) m.b = 1 - m.b;
+      test(m);
+    } else test(mk());
+  }
+  if (best) best.sc = bs;
+  return best;
+}
+// joue une image du plan retenu ; renvoie false quand le plan est fini
+function hitStep(c, A, inp) {
+  const pl = A.hit; pl.jc = A.jc;
+  hitInput(c, pl, 0, inp, 0); A.jc = pl.jc;
+  if (pl.jf === 0) { pl.held = pl.hold; A.t = 0; A.mode = 'air'; A.kind = 'hit'; }
+  if (pl.fd && pl.ff === 0) A.hitEnd = 10;
+  pl.jf = Math.max(-1, pl.jf - 1); pl.ff--; pl.held--; pl.hit--;
+}
+
+/* ===== Aérien planifié : décollage, vol, contact du nez ou des ROUES (flip reset), puis salto dans la balle.
+   Chaque essai est joué en entier avec la vraie physique ; on garde celui qui envoie la balle dans le but. ===== */
+const _an = new V3(), _at = new V3(), _aa = new V3(), _af = new V3(), _au = new V3();
+function flipToward(c, bp, goalP, mix, inp) {   // salto vers la balle, dévié vers la cible
+  axes(c.q);
+  _f.set(_z.x, 0, _z.z); if (_f.lengthSq() < 0.01) _f.set(c.v.x, 0, c.v.z); if (_f.lengthSq() < 0.01) _f.set(0, 0, 1); _f.normalize(); _r.set(-_f.z, 0, _f.x);
+  _an.subVectors(bp, c.p).setY(0).normalize(); _at.subVectors(goalP, bp).setY(0).normalize(); _an.multiplyScalar(1 - mix).addScaledVector(_at, mix);
+  const p = _an.dot(_f), q = _an.dot(_r), m = Math.hypot(p, q) || 1; inp.p = p / m; inp.s = q / m;
+}
+// pl : i = images avant l'impact, el/az = de quel côté on frappe la balle, wh = roues, dbl = double saut, af = délai du salto après le contact
+function airInput(c, pl, bp, inp) {
+  inp.t = 1; inp.s = 0; inp.p = 0; inp.r = 0; inp.b = 0; inp.d = 0; inp.jh = 0;
+  if (c.surf && pl.n === 0) { pl.jc++; inp.jh = 1; }
+  else if (pl.n < 12 && !pl.air) inp.jh = 1;
+  if (pl.ct) pl.ct++;   // images depuis le contact (posé à 1 par l'appelant quand la balle est touchée)
+  if (pl.dbl && !pl.air && pl.n === 13) { pl.jc++; inp.jc = pl.jc; inp.b = 1; pl.n++; pl.i--; return; }   // double saut (stick au neutre)
+  if (!pl.wh && !pl.ct && pl.flip && pl.n > 14 && !c.flipped && pl.fp === undefined && c.p.distanceTo(bp) < BR + HZ + 0.9) { pl.jc++; flipToward(c, bp, pl.goal, pl.mix, inp); pl.fp = inp.p; pl.fs = inp.s; }
+  else if (pl.fp !== undefined && !pl.wh) { inp.p = pl.fp; inp.s = pl.fs; }
+  else if (pl.ct) {
+    if (pl.wh) {   // reset obtenu : salto dans la balle après un petit délai
+      if (pl.ct === pl.af && !c.flipped) { pl.jc++; flipToward(c, bp, pl.goal, pl.mix, inp); pl.fp = inp.p; pl.fs = inp.s; }
+      else if (pl.ct > pl.af && pl.fp !== undefined) { inp.p = pl.fp; inp.s = pl.fs; }
+      else { _aa.subVectors(bp, c.p).normalize(); _au.copy(_aa).negate(); _af.subVectors(pl.goal, bp).setY(0).normalize(); _af.addScaledVector(_au, -_af.dot(_au)); if (_af.lengthSq() < 0.01) _af.set(0, 1, 0); orient(c, _af.normalize(), _au, inp); inp.b = 1; }
+    } else if (!pl.wh && pl.fp === undefined && !c.flipped && pl.flip && c.p.distanceTo(bp) < BR + HZ + 1.2) { pl.jc++; flipToward(c, bp, pl.goal, pl.mix, inp); pl.fp = inp.p; pl.fs = inp.s; }
+    else if (pl.fp !== undefined) { inp.p = pl.fp; inp.s = pl.fs; }
+  } else if (!c.surf) {
+    const t = Math.max(pl.i, 3) / 60, P = PRED[clamp(pl.k0 + pl.i, 0, 150)];
+    _an.subVectors(pl.goal, P).setY(0).normalize(); const ca = Math.cos(pl.az), sa = Math.sin(pl.az), ce = Math.cos(pl.el);
+    _an.set((_an.x * ca - _an.z * sa) * ce, Math.sin(pl.el), (_an.x * sa + _an.z * ca) * ce);   // direction de la poussée voulue
+    _at.copy(P).addScaledVector(_an, -(BR + (pl.wh ? HY : HZ) - 0.1));
+    if (pl.vc && pl.i > pl.tw + 6) {
+      // reset : on rejoint la balle à SA vitesse, un peu en retrait, puis on dérive vers elle (même chute libre) pendant la bascule
+      const i1 = clamp(pl.k0 + pl.i - pl.tw, 1, 150), t1 = (pl.i - pl.tw) / 60;
+      _at.copy(PRED[i1]).addScaledVector(_an, -(BR + HY - 0.1) - pl.vc * pl.tw / 60);
+      _au.subVectors(PRED[i1], PRED[i1 - 1]).multiplyScalar(60).addScaledVector(_an, pl.vc).sub(c.v);
+      _aa.subVectors(_at, c.p).addScaledVector(c.v, -t1).multiplyScalar(6 / (t1 * t1)).addScaledVector(_au, -2 / t1);
+    } else _aa.subVectors(_at, c.p).addScaledVector(c.v, -t).multiplyScalar(2 / (t * t));
+    _aa.y += G;
+    const need = _aa.length();
+    if (pl.wh && pl.i < pl.tw) {   // bascule : le toit à l'opposé de la balle, les roues dessus
+      _au.subVectors(c.p, P).normalize(); _af.copy(_aa).addScaledVector(_au, -_aa.dot(_au)); if (_af.lengthSq() < 0.01) _af.set(0, 0, 1); orient(c, _af.normalize(), _au, inp);
+      inp.b = !pl.vc && need > 4 && _aa.dot(_an.set(0, 0, 1).applyQuaternion(c.q)) > need * 0.5 ? 1 : 0;
+    } else {
+      const err = orient(c, need > 3 ? _af.copy(_aa).normalize() : _af.subVectors(bp, c.p).normalize(), _au.set(0, 1, 0).applyQuaternion(c.q), inp);
+      inp.b = err < 0.55 && need > 4 ? 1 : 0;
+    }
+  }
+  if (c.boost <= 0) inp.b = 0;
+  inp.jc = pl.jc; pl.n++; pl.i--;
+}
+function copySim(c, team) {
+  SIMC.p.copy(c.p); SIMC.v.copy(c.v); SIMC.q.copy(c.q); SIMC.w.copy(c.w); SIMC.surf = c.surf; SIMC.boost = c.boost; SIMC.airT = c.airT; SIMC.flipped = c.flipped;
+  SIMC.flipT = c.flipT; SIMC.flipW.copy(c.flipW); SIMC.holdT = c.holdT; SIMC.cancelT = 0; SIMC.lastJc = 0; SIMC.spool = c.spool || 0; SIMC.team = team; SIMC.sfx.length = 0;
+}
+function simAir(c, team, pl0, bp, bv, opps, wR) {
+  copySim(c, team); SIMB.last = -1; SIMB.hidden = false; SIMB.heatV = PB.heatV;
+  const pl = { ...pl0, jc: 0, k0: 0 }, inp = { t: 1, s: 0, p: 0, r: 0, b: 0, jh: 0, jc: 0 };
+  let hit = -1, last = -1, resets = 0, touch2 = false; const N = pl.i + (pl.wh ? 50 : 14);
+  if (pl.ct) { SIMB.p.copy(bp); SIMB.v.copy(bv); hit = 0; last = 0; }
+  for (let k = 0; k < N; k++) {
+    pl.k0 = k; if (hit < 0) SIMB.p.copy(PRED[Math.min(150, k)]);
+    airInput(SIMC, pl, SIMB.p, inp);
+    stepCar(SIMC, inp, 1 / 60, []); SIMC.sfx.length = 0;
+    const was = SIMC.flipped;
+    if (hit < 0) {
+      const k1 = Math.min(150, k + 1), P = PRED[k1]; if (SIMC.p.distanceToSquared(P) > 30) continue;
+      SIMB.p.copy(P); SIMB.v.subVectors(P, PRED[k1 - 1]).multiplyScalar(60);
+      flipReset(SIMC, PRED[k1 - 1]); if (was && !SIMC.flipped) resets++;   // même ordre que le jeu : reset, puis la balle avance
+      carBall(SIMC, SIMB); if (SIMB.last >= 0) { hit = last = k; pl.ct = 1; }
+    } else {
+      flipReset(SIMC, SIMB.p); if (was && !SIMC.flipped && pl.fp === undefined) resets++;
+      stepBall(1 / 60, SIMB, true); SIMB.last = -1; carBall(SIMC, SIMB); if (SIMB.last >= 0) { if (k > hit + 8 && pl.fp !== undefined) touch2 = true; last = k; }
+      if (Math.abs(SIMB.p.z) > FL + BR || SIMC.surf) break;
+      if (k > last + 8 && (!pl.wh || (pl.fp !== undefined && k > hit + pl.af + 24))) break;
+    }
+  }
+  if (hit < 0) return -1e9;
+  pl0.hit = hit;
+  let sc = ballValue(SIMB.p, SIMB.v, team, opps, pl0.goal, team) - last * 0.3 - (c.boost - SIMC.boost) * 0.2;
+  if (CTL && sc < 150 && SIMC.boost > 8) sc += CTL * control(team, opps);
+  if (resets && touch2) sc += sc > 150 ? wR : wR * WRN;
+  for (const o of opps) { const P = PRED[Math.min(150, hit)], h = Math.max(0, P.y - 5) * 2.2, late = hit - Math.max(0, o.p.distanceTo(P) - BR - 1 + h) / Math.max(o.v.length() + 6, 20) * 60; if (late > 3) sc -= Math.min(90, 25 + late * 3); }
+  pl0.reset = resets && touch2;
+  return sc;
+}
+// flip reset réaliste : poussée nécessaire au départ et à l'arrivée pour rejoindre la balle à sa vitesse
+const _s0 = new V3(), _sv = new V3(), _sd = new V3(), _sf = new V3();
+function softCost(c, air, i, tw, el, az, vc, goalP) {
+  const j = i - tw; if (j < 12 || i > 150) return 1e9;
+  const wait = air ? 0 : 0.25, t = j / 60 - wait; if (t < 0.15) return 1e9;
+  _s0.copy(c.p).addScaledVector(c.v, wait); _sv.copy(c.v);
+  if (!air) { sdfN(c.p, _sd); const wall = _sd.y < 0.7; _sv.addScaledVector(_sd, 14); if (wall) _sv.y += 4; _s0.addScaledVector(_sd, 2.6); }
+  const P = PRED[i]; _sd.subVectors(goalP, P).setY(0).normalize(); const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el);
+  _sd.set((_sd.x * ca - _sd.z * sa) * ce, Math.sin(el), (_sd.x * sa + _sd.z * ca) * ce);
+  _sf.subVectors(PRED[j], PRED[j - 1]).multiplyScalar(60).addScaledVector(_sd, vc);
+  const D = _sh.copy(PRED[j]).addScaledVector(_sd, -(BR + HY - 0.1) - vc * tw / 60).sub(_s0);
+  let m = 0;
+  for (const u of [0, 0.5, 1]) { // accélération le long de la cubique : a(u) = (6D/t² - (4v0+2v1)/t) + u·(-12D/t² + 6(v0+v1)/t)
+    _aa.copy(D).multiplyScalar((6 - 12 * u) / (t * t)).addScaledVector(_sv, (-4 + 6 * u) / t).addScaledVector(_sf, (-2 + 6 * u) / t); _aa.y += G; m = Math.max(m, _aa.length()); }
+  return m;
+}
+let P_WH = 0.6, WRN = 0.25;
+function planAir(c, team, prev, bp, bv, goalP, opps, n, wR) {
+  let best = null, bs = -1e8; const air = !c.surf;
+  const test = pl => { const sc = simAir(c, team, pl, bp, bv, opps, wR); if (sc > bs) { bs = sc; best = pl; } };
+  if (prev) test({ ...prev, goal: goalP });
+  if (prev && prev.ct) { for (let i = 0; i < n; i++) test({ ...prev, goal: goalP, af: Math.max(prev.ct + 1, Math.floor(prev.ct + Math.random() * 24)), mix: Math.random() * 0.7 }); if (best) best.sc = bs; return best; }
+  // instants où la balle est en l'air et à portée du turbo
+  const F = []; if (!air) sdfN(c.p, _sd);
+  for (let i = air ? 6 : 22; i < 130; i += 3) {
+    const P = PRED[i], t = i / 60; if (P.y < 4.5 || Math.abs(P.z) > FL) continue;
+    _aa.subVectors(P, c.p).addScaledVector(c.v, -t); if (!air) _aa.addScaledVector(_sd, -11 * t); const L = Math.max(0, _aa.length() - BR - HZ); _aa.setLength(L * 2 / (t * t)); _aa.y += G;
+    if (_aa.length() < BOOST_ACC * 1.05) F.push(i);
+  }
+  if (!F.length && !best && bv.y < 4 && bp.y < 6) return null;
+  const t0 = performance.now();
+  for (let i = 0; i < n; i++) {
+    if (i > 5 && performance.now() - t0 > 7) break;
+    if (best && (i > n * 0.5 || !F.length)) { const m = { ...best }; m.i = Math.max(4, m.i + Math.floor(Math.random() * 7) - 3); m.az += (Math.random() - 0.5) * 0.3; m.el += (Math.random() - 0.5) * 0.3; m.tw += Math.floor(Math.random() * 9) - 4; m.af = Math.max(3, m.af + Math.floor(Math.random() * 7) - 3); if (m.vc) m.vc = clamp(m.vc + (Math.random() - 0.5) * 3, 2, 16); m.mix = clamp(m.mix + (Math.random() - 0.5) * 0.3, 0, 0.8); test(m); continue; }
+    if (Math.random() < P_WH && PRED[0]) {   // on tire au sort des resets, on n'en simule que de faisables
+      let bc = BOOST_ACC * 1.02, bp0 = null;
+      for (let q = 0; q < 40; q++) { const i0 = 32 + Math.floor(Math.random() * 118), tw = 20 + Math.floor(Math.random() * 18), el = Math.random() * 0.9 - 0.1, az = (Math.random() - 0.5) * 1.6, vc = 3 + Math.random() * 7; if (PRED[i0].y < 6 || Math.abs(PRED[i0].z) > FL) continue; const k = softCost(c, air, i0, tw, el, az, vc, goalP); if (k < bc) { bc = k; bp0 = { i: i0, tw, el, az, vc }; } }
+      if (bp0) { test({ ...bp0, n: air ? 20 : 0, air, wh: true, dbl: !air, flip: true, af: 2 + Math.floor(Math.random() * 14), mix: Math.random() * 0.7, goal: goalP, jc: 0, k0: 0, ct: 0 }); continue; }
+    }
+    const wh = Math.random() < 0.3, dbl = !air && (wh || Math.random() < 0.7);
+    if (!F.length) continue;
+    test({ i: F[Math.floor(Math.random() * F.length)], n: air ? 20 : 0, air, wh, dbl, flip: Math.random() < 0.6, vc: wh && Math.random() < 0.8 ? 3 + Math.random() * 9 : 0, el: wh ? Math.random() * 1.1 : (Math.random() - 0.35) * 1.1, az: (Math.random() - 0.5) * 1.4, tw: 20 + Math.floor(Math.random() * 24), af: 3 + Math.floor(Math.random() * 20), mix: Math.random() * 0.7, goal: goalP, jc: 0, k0: 0, ct: 0 });
+  }
+  if (best) best.sc = bs;
+  return best;
+}
+
 /* dribble : on essaie 20 façons de conduire pendant 0,6 s avec la vraie physique ; le défenseur est supposé foncer sur la balle */
 const DRIB_S = [-0.6, -0.3, 0, 0.3, 0.6], DRIB_T = [0, 0.3, 0.6, 1], _dq = new V3();
 function dribblePlan(c, team, bp, bv, o, goalP) {
@@ -1077,9 +1311,19 @@ function sideInput(c, team, bp, bv, dt, lvl = 1) {
   if (behind && dist < BR + HZ + 6 + h * 0.4 && h < 6 + 10 * lvl && (h > 4 || dist < BR + HZ + 2.5)) { A.jc++; inp.jc = A.jc; inp.jh = 1; A.st = 1; return inp; }
   return inp;
 }
+// temps pour rejoindre un point au sol : demi-tour, accélération, turbo restant
+const _rv = new V3();
+function reachT(c, P) {
+  const dx = P.x - c.p.x, dz = P.z - c.p.z, L = Math.hypot(dx, dz) || 1e-3, d = Math.max(0, L - BR - 1.5);
+  _rv.set(0, 0, 1).applyQuaternion(c.q);
+  const ang = Math.acos(clamp((_rv.x * dx + _rv.z * dz) / L, -1, 1)) * Math.min(1, L / 8);
+  let v = Math.max(4, (c.v.x * dx + c.v.z * dz) / L), t = Math.max(0, ang - 0.15) * 0.38 + (c.surf ? 0 : 0.25), x = 0, b = c.boost / 33.3;
+  for (let k = 0; k < 40 && x < d; k++) { const on = b > 0, vm = on ? MAXV : THR_MAX; v += clamp((on ? 15 : 0) + 40 * Math.max(0, 1 - v / THR_MAX), 0, 45) * 0.1; if (v > vm) v = vm; x += v * 0.1; t += 0.1; b -= 0.1; }
+  return t - (x > d ? (x - d) / v : 0);
+}
 function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   ballVelRef = bv;
-  const P = c.bot && c.team !== LEARN.vs && LEARN.cur && STYLES[LEARN.cur] ? { ...(c.aiP || AIP), ...STYLES[LEARN.cur] } : (c.aiP || AIP);
+  const P = c.bot && !(c.aiP && c.aiP.daring) && c.team !== LEARN.vs && LEARN.cur && STYLES[LEARN.cur] ? { ...(c.aiP || AIP), ...STYLES[LEARN.cur] } : (c.aiP || AIP);
   const GODL = (P.daring || 0) > 0;   // niveau Dieu (xlockx)
   const A = c.ai;
   if (!A.style || (A.styleT -= dt) <= 0) rollStyle(A, P.daring || 0);
@@ -1096,25 +1340,45 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     else if (pl.jf >= 0 && pl.k > pl.jf) { A.mode = 'air'; return inp; }
     else A.plan = null;   // pas encore sauté : on replanifie à chaque image
   }
-  predictBall(bp, bv);
+  predictBall(bp, bv); CTL = P.ctl || 0; WSET = P.wset || 0;
+  if (A.kind === 'hit') {   // frappe planifiée en cours
+    A.hitAir = (A.hitAir || 0) + 1;
+    if (c.dead > 0 || !A.hit || (c.surf && A.hitAir > 4) || A.hitAir > 75 || (A.hit.ff < 0 && A.hit.fd && A.hit.ff < -12) || A.hit.hit < -8) { A.hit = null; A.kind = ''; A.mode = c.surf ? 'ground' : 'air'; A.hitT = 0; }
+    else {
+      if (!c.surf && !c.flipped && A.hit.ff > 1 && A.hitAir % 3 === 0) { const b = planHit(c, team, A, A.hit.goal, opps, P.mpc >> 1); if (b) A.hit = b; }   // correction en vol
+      hitStep(c, A, inp); return inp;
+    }
+  }
+  if (A.kind === 'fly') {   // aérien planifié en cours
+    let pl = A.fly;
+    if (c.dead > 0 || !pl || (c.surf && pl.n > 3) || pl.i < -60 || (!pl.ct && pl.i < -4) || (pl.ct > (pl.wh ? pl.af + 16 : 10))) { A.fly = null; A.kind = ''; A.mode = c.surf ? 'ground' : 'air'; A.hitT = 0; A.reCd = 0; }
+    else {
+      A.flyN = (A.flyN || 0) + 1;
+      if (pl.n > 13 && pl.fp === undefined && A.flyN % 4 === 0) { pl.air = true; const b = planAir(c, team, pl, bp, bv, pl.goal, opps, P.fly >> 1, P.flyR); if (b) pl = A.fly = b; }
+      pl.jc = A.jc; pl.k0 = 0;
+      if (!pl.ct && pl.pv && bv.distanceTo(pl.pv) > 0.8 && c.p.distanceTo(bp) < 7) pl.ct = 1;   // la balle vient de changer de vitesse près de nous : contact
+      (pl.pv || (pl.pv = new V3())).copy(bv);
+      airInput(c, pl, bp, inp); A.jc = pl.jc; inp.jc = A.jc; A.mode = 'air'; return inp;
+    }
+  }
   // tir : vers le coin que le gardien adverse ne couvre pas
   let gx = 0, gk = null, gkd = 1e9;
   for (const o of opps) { const d = Math.hypot(o.p.x, o.p.z + own * FL); if (d < gkd) { gkd = d; gk = o; } }
   if (gk && gkd < 40) gx = (gk.p.x > 0 ? -1 : 1) * GW * P.corner;
   const goal = _s1.set(gx, GH * 0.45, -own * (FL + 4));
   // point d'interception au sol : premier moment où on peut arriver avant la balle
-  const sp = Math.max(c.v.length(), 15);
+  const sp = Math.max(c.v.length(), 15), CP = P;   // P est masqué par le point de trajectoire dans la boucle
   let ti = PRED.length - 1;
   for (let i = 2; i < PRED.length; i += 2) {
     const t = i / 60, P = PRED[i];
-    if (P.y > 5) continue;
-    if (c.p.distanceTo(P) - BR - 1.5 < (sp + (c.boost > 10 ? 25 : 12) * t) * t) { ti = i; break; }
+    if (P.y > (CP.reach ? 7 : 5)) continue;
+    if (CP.reach ? reachT(c, P) < t : c.p.distanceTo(P) - BR - 1.5 < (sp + (c.boost > 10 ? 25 : 12) * t) * t) { ti = i; break; }
   }
   const T = PRED[ti], tT = ti / 60;
   // ---- jeu d'équipe : rang = qui arrive le premier sur la balle (pénalité si on est du mauvais côté)
-  const ttb = (p, v) => Math.hypot(T.x - p.x, T.z - p.z) / Math.max(v.length(), 18) + ((p.z - T.z) * -own > 4 ? 0.9 : 0);
-  const myTT = ttb(c.p, c.v); let rank = 1;
-  for (const m of mates) if (ttb(m.p, m.v) < myTT - (A.rank === 1 ? 0.35 : 0.1)) rank++;
+  const ttb = m => (P.reach ? reachT(m, T) : Math.hypot(T.x - m.p.x, T.z - m.p.z) / Math.max(m.v.length(), 18)) + ((m.p.z - T.z) * -own > 4 ? 0.9 : 0);
+  const myTT = ttb(c); let rank = 1;
+  for (const m of mates) if (ttb(m) < myTT - (A.rank === 1 ? 0.35 : 0.1)) rank++;
   A.rank = rank;
   // passe : un coéquipier est bien placé devant le but adverse -> on centre vers lui au lieu de tirer de loin
   A.passing = false;
@@ -1151,7 +1415,7 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     sdfN(c.p, _gn);
     const gDist = Math.hypot(goal.x - c.p.x, goal.z - c.p.z);
     // 1) balle sur le toit : dribble au sol vers le but, puis « pop » en air dribble
-    if (_gn.y > 0.9 && onRoof(c, bp) && !danger) {
+    if (_gn.y > 0.9 && !(P.off & 128) && onRoof(c, bp) && !danger) {
       const l = localBall(c, bp);
       _s4.subVectors(goal, c.p).applyQuaternion(_qi.copy(c.q).invert());
       const ang = Math.atan2(_s4.x, _s4.z);
@@ -1183,9 +1447,26 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
       else if (gDist < 40 || (c.boost <= 25 && gDist < 70)) { A.mode = 'jump'; A.t = 0; A.kind = 'shot'; A.fdir = S.flick; A.jc++; inp.jh = 1; }   // flick vers le but
       inp.jc = A.jc; return inp;
     }
+    // 0) aérien planifié : la balle passe en hauteur, c'est à nous
+    A.flyCd = (A.flyCd || 0) - 1;
+    if (P.fly && c.boost > (_gn.y < 0.7 ? 8 : P.flyBoost) && A.flyCd <= 0 && !onRoof(c, bp) && !mates.some(m => m.p.distanceTo(bp) < c.p.distanceTo(bp) - 8)) {
+      A.flyCd = 5; const g = A.flyGoal || (A.flyGoal = new V3()); g.copy(goal); g.y = GH * 0.5;
+      const b = planAir(c, team, null, bp, bv, g, opps, _gn.y < 0.7 ? P.fly * 2 : P.fly, P.flyR);
+      if (b && b.sc > ballValue(bp, bv, team, opps, g, PB.last) + (_gn.y < 0.7 ? P.flyWall : P.flyMin) && (!A.hit || b.sc > A.hit.sc)) { A.fly = b; A.kind = 'fly'; A.hit = null; b.jc = A.jc; b.k0 = 0; airInput(c, b, bp, inp); A.jc = b.jc; inp.jc = A.jc; A.mode = 'air'; return inp; }
+    }
+    // 1) frappe planifiée : balle atteignable bientôt et c'est à nous d'y aller
+    if (P.mpc && _gn.y > 0.9 && bv.lengthSq() > 0.01 && tT < (danger ? P.mpcD : P.mpcT) && T.distanceTo(c.p) < 46 && (rank === 1 || (danger && c.p.distanceTo(bp) < 25))) {
+      A.hitCd = (A.hitCd || 0) - 1;
+      if (A.hitCd <= 0) {
+        A.hitCd = 3; const g = (A.hitGoal || (A.hitGoal = new V3())).copy(goal);
+        A.hit = planHit(c, team, A, g, opps, P.mpc);
+        A.hit0 = ballValue(bp, bv, team, opps, g, PB.last);
+      }
+      if (A.hit && A.hit.sc > A.hit0 + P.mpcMin) { hitStep(c, A, inp); if (A.kind === 'hit') A.hitAir = 0; return inp; }
+    } else { A.hit = null; A.hitCd = 0; }
     // 1a) xlockx simule les tirs possibles avec la vraie physique quand la balle est à portée
     A.planCd = (A.planCd || 0) - dt;
-    if (GODL && _gn.y > 0.9 && rank === 1 && bv.lengthSq() > 0.01 && A.planCd <= 0 && c.p.distanceTo(bp) < 22 && bp.y < 9 && !opps.some(o => o.p.distanceTo(bp) < 16)) {   // seulement balle libre : la simulation ignore les adversaires
+    if (GODL && !(P.off & 1) && _gn.y > 0.9 && rank === 1 && bv.lengthSq() > 0.01 && A.planCd <= 0 && c.p.distanceTo(bp) < 22 && bp.y < 9 && !opps.some(o => o.p.distanceTo(bp) < 16)) {   // seulement balle libre : la simulation ignore les adversaires
       A.planT = (A.planT || 0) - 1;
       if (A.planT <= 0) { A.planT = 4; A.best = planShot(c, team, bp, bv, danger ? _o3.copy(shotTo) : _o3.copy(goal)); A.bestGoal = (A.bestGoal || new V3()).copy(_o3); }
       if (A.best && A.best.sc > 60) {   // seulement si la simulation voit la balle filer dans le cadre
@@ -1196,7 +1477,7 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
       }
     } else A.best = null;
     // 1b) tir sauté planifié (niveau Dieu) : on arrive pile sous la balle au bon moment, saut (ou double saut) + salto dedans
-    if (GODL && _gn.y > 0.9 && c.v.length() > 0.5 && !mates.some(m => m.p.distanceTo(bp) < c.p.distanceTo(bp) - 6)) {
+    if (GODL && !(P.off & 2) && _gn.y > 0.9 && c.v.length() > 0.5 && !mates.some(m => m.p.distanceTo(bp) < c.p.distanceTo(bp) - 6)) {
       const jp = jumpPlan(c, shotTo);
       if (jp) {
         _s4.subVectors(jp.cp, c.p).applyQuaternion(_qi.copy(c.q).invert());
@@ -1209,7 +1490,7 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
       }
     }
     // 2) balle qui retombe : se placer dessous pour qu'elle atterrisse sur le toit
-    if (S.carry && !danger && gDist > 50 && _gn.y > 0.9 && (bp.y > 5 || Math.abs(bv.y) > 3)) {
+    if (S.carry && !(P.off & 4) && !danger && gDist > 50 && _gn.y > 0.9 && (bp.y > 5 || Math.abs(bv.y) > 3)) {
       for (let i = 6; i < PRED.length; i += 2) {
         const P = PRED[i], Pn = PRED[Math.min(i + 1, PRED.length - 1)];
         if (P.y > HY * 2 + BR + 0.6 || Pn.y >= P.y) continue;
@@ -1228,7 +1509,7 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     // aérien possible (depuis le sol OU depuis un mur) ?
     const airL = LEARN.games > 0 && opps.some(o => !o.bot) ? learnAir() : 0.35;   // le joueur conteste souvent les balles hautes -> on y va plus tôt
     const ai = aerialPick(c, _gn, shotTo, BOOST_ACC * (GODL ? 0.92 : Math.min(0.95, P.aerialA * S.aerial + Math.max(0, airL - 0.35) * 0.3)));
-    if (ai >= 0 && (ai / 60 < tT || T.y > 4) && c.boost > P.aerialBoost * (airL > 0.5 ? 0.6 : 1) && !mates.some(m => m.p.distanceTo(PRED[ai]) < c.p.distanceTo(PRED[ai]) - 8)) { A.hitT = ai / 60;
+    if (ai >= 0 && !(P.off & 8) && (ai / 60 < tT || T.y > 4) && c.boost > P.aerialBoost * (airL > 0.5 ? 0.6 : 1) && !mates.some(m => m.p.distanceTo(PRED[ai]) < c.p.distanceTo(PRED[ai]) - 8)) { A.hitT = ai / 60;
       _s4.subVectors(PRED[ai], c.p).applyQuaternion(_qi.copy(c.q).invert());
       if (Math.abs(Math.atan2(_s4.x, _s4.z)) < 1.3 || _gn.y < 0.7) { A.mode = 'jump'; A.t = 0; A.kind = 'aerial'; A.jc++; inp.jc = A.jc; inp.jh = 1; return inp; }
     }
@@ -1237,7 +1518,8 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     const kickoff = bv.lengthSq() < 0.01 && Math.abs(bp.x) < 0.5 && Math.abs(bp.z) < 0.5;
     if (align < -0.1) A.setup = true; else if (align > 0.5) A.setup = false;
     const aim = _s3.copy(T).addScaledVector(shot, A.setup && !danger ? -P.setupDist : -clamp(distH * P.offK, BR + 0.6, P.offMax));
-    if (danger) { _o1.set(0, 0, own * (FL + 10)); _o2.subVectors(T, _o1).setY(0).normalize(); aim.copy(T).addScaledVector(_o2, -(BR + 0.5)); }
+    if (danger && P.save && ti >= dangerI) { const E = PRED[dangerI]; aim.set(clamp(E.x, -GW + 2, GW - 2), HY, own * (FL - 3)); }
+    else if (danger) { _o1.set(0, 0, own * (FL + 10)); _o2.subVectors(T, _o1).setY(0).normalize(); aim.copy(T).addScaledVector(_o2, -(BR + 0.5)); }
     // Dieu : trop tard pour intercepter devant -> sprint vers le point d'entrée dans le but (arrêt sur la ligne)
     if (GODL && danger && ti >= dangerI - 6 && !mates.length) {   // seulement en 1v1 (en équipe, les rôles gèrent mieux)
       const E = PRED[dangerI]; aim.set(clamp(E.x, -GW + 2, GW - 2), HY, own * (FL - 3)); A.lineSave = true;
@@ -1269,8 +1551,8 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     } else if (!danger && opps.length) {
       // défense de l'ombre : un adversaire touchera la balle avant nous -> on se place entre la balle et notre but, sans plonger
       const mySpeed = Math.max(c.v.length(), 20), myT = distH / mySpeed;
-      let oppT = 1e9; for (const o of opps) oppT = Math.min(oppT, Math.hypot(T.x - o.p.x, T.z - o.p.z) / Math.max(o.v.length(), 20));
-      if (oppT < myT - P.shadowMargin) {
+      let oppT = 1e9; for (const o of opps) oppT = Math.min(oppT, P.reach ? reachT(o, T) : Math.hypot(T.x - o.p.x, T.z - o.p.z) / Math.max(o.v.length(), 20));
+      if (oppT < (P.reach ? myTT : myT) - P.shadowMargin) {
         support = true;
         _o1.set(0, 0, own * FL).sub(T).setY(0).normalize();
         aim.copy(T).addScaledVector(_o1, P.shadowDist).setY(HY);
@@ -1283,18 +1565,19 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
       if (best >= 0 && bd < P.padRange) aim.set(PADS[best].x, HY, PADS[best].z);
     }
     // niveau Dieu : ramasse les petits pads sur le chemin (petit détour seulement)
-    if (GODL && c.boost < 70 && !danger && !kickoff && _gn.y > 0.9) {
-      const dA = Math.hypot(aim.x - c.p.x, aim.z - c.p.z); let best = -1, bc = 5 + (support ? 6 : 0);
+    if ((GODL || P.padDet) && c.boost < 80 && !danger && !kickoff && _gn.y > 0.9 && tT > 0.5) {
+      const dA = Math.hypot(aim.x - c.p.x, aim.z - c.p.z); let best = -1, bc = (P.padDet || 5) + (support ? 6 : 0);
       for (let i = 0; i < PADS.length; i++) if (padOn[i]) {
         const d1 = Math.hypot(PADS[i].x - c.p.x, PADS[i].z - c.p.z); if (d1 < 3 || d1 > dA) continue;
-        const cost = d1 + Math.hypot(PADS[i].x - aim.x, PADS[i].z - aim.z) - dA; if (cost < bc) { bc = cost; best = i; }
+        const cost = d1 + Math.hypot(PADS[i].x - aim.x, PADS[i].z - aim.z) - dA - (PADS[i].big && P.padDet ? 12 : 0); if (cost < bc) { bc = cost; best = i; }
       }
       if (best >= 0) aim.set(PADS[best].x, HY, PADS[best].z);
     }
     // jeu mural : balle haute près d'un mur -> on monte sur le mur sous elle (le saut depuis le mur se déclenche plus haut)
-    if (S.wall && !kickoff && !support && (T.y > 4 || tT > 1.2 || (bp.y > 9 && sdf(bp.x, bp.y, bp.z) < 16))) {
+    const climb = P.climb && !danger && c.boost > 24 && !opps.some(o => o.p.distanceTo(bp) < c.p.distanceTo(bp) + 6);   // voie libre : on suit la balle sur le mur pour décoller de là
+    if (S.wall && !(P.off & 16) && !kickoff && !support && (climb || T.y > 4 || tT > 1.2 || (bp.y > 9 && sdf(bp.x, bp.y, bp.z) < 16))) {
       for (let i = 10; i < PRED.length; i += 4) {
-        const Pw = PRED[i]; if (Pw.y < 8 || Math.abs(Pw.z) > FL - 4) continue;
+        const Pw = PRED[i]; if (Pw.y < 8 || (climb && Pw.y > 36) || Math.abs(Pw.z) > FL - 4) continue;
         const dw = sdf(Pw.x, Pw.y, Pw.z); if (dw > 16) continue;
         const wp = _o1.copy(Pw).addScaledVector(sdfN(Pw, _o2), -(dw - HY));
         const t = i / 60; if (c.p.distanceTo(wp) > (Math.max(c.v.length(), 10) + 22 * t) * t + 4) continue;
@@ -1309,6 +1592,10 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     inp.t = Math.abs(ang) > 2.6 && dist < 12 && _gn.y > 0.7 ? -1 : 1;
     if (Math.abs(ang) > 1.1 && c.v.length() > 15 && _gn.y > 0.9 && dist > 6) inp.d = 1;   // drift pour virer serré (toutes les IA pro)
     inp.b = Math.abs(ang) < 0.3 && c.boost > 0 && (dist > 8 || tT < 0.8 || kickoff) && !(support && dist < 15) && c.v.length() < MAXV - 1.5 ? 1 : 0;   // pas de turbo gaspillé à vitesse max
+    if (P.eco && inp.b && !danger && !kickoff) {
+      let ot = 1e9; for (const o of opps) ot = Math.min(ot, Math.hypot(T.x - o.p.x, T.z - o.p.z) / Math.max(o.v.length(), 18));
+      if (c.boost < 75 && c.v.length() > 24 && (support || ot > distH / Math.max(c.v.length(), 18) + 0.8)) inp.b = 0;
+    }
     const hd = Math.hypot(bp.x - c.p.x, bp.z - c.p.z);
     // demi-tour rapide : half-flip (salto arrière annulé + vrille) quand la cible est loin derrière
     A.halfCd = (A.halfCd || 0) - dt;
@@ -1325,7 +1612,7 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     }
     // speed-flip en roulade pendant le jeu : cible loin devant, vitesse pas encore max -> salto diagonal annulé (+ turbo) pour foncer
     A.sfCd = (A.sfCd || 0) - dt;
-    if (GODL && !kickoff && A.sfCd <= 0 && dist > 38 && Math.abs(ang) < 0.18 && _gn.y > 0.9 && c.v.length() > 17 && c.v.length() < MAXV - 7 && c.p.y < HY + 0.6 && !opps.some(o => o.p.distanceTo(c.p) < 9)) {
+    if (GODL && !(P.off & 32) && !kickoff && A.sfCd <= 0 && dist > 38 && Math.abs(ang) < 0.18 && _gn.y > 0.9 && c.v.length() > 17 && c.v.length() < MAXV - 7 && c.p.y < HY + 0.6 && !opps.some(o => o.p.distanceTo(c.p) < 9)) {
       A.sfCd = 1.1; A.mode = 'jump'; A.t = 0; A.kind = 'sflip'; A.sfSide = S.side || 1; A.jc++; inp.jc = A.jc; inp.jh = 1; inp.b = c.boost > 0 ? 1 : 0; return inp;
     }
     if (Math.abs(ang) > P.halfAng && dist > P.halfDist && c.v.length() < 22 && _gn.y > 0.9 && !kickoff && !support && A.halfCd <= 0) { A.halfCd = P.halfCd; A.mode = 'jump'; A.t = 0; A.kind = 'half'; A.jc++; inp.jc = A.jc; inp.jh = 1; return inp; }
@@ -1336,7 +1623,7 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
     }
     // saut mural : balle à portée depuis le mur -> on se décolle et on plonge dessus en salto
     if (_gn.y < 0.7 && !support && c.p.distanceTo(bp) < 10 && sdf(bp.x, bp.y, bp.z) < 9) { A.mode = 'jump'; A.t = 0; A.kind = 'wallpop'; A.jc++; inp.jc = A.jc; inp.jh = 1; return inp; }
-    if (Math.abs(ang) < 0.4 && _gn.y > 0.7 && !support) {
+    if (Math.abs(ang) < 0.4 && !(P.off & 64) && _gn.y > 0.7 && !support) {
       if (bp.y > 3.5 && bp.y < 9 && hd < 7) { A.mode = 'jump'; A.t = 0; A.kind = 'pop'; A.jc++; }
       else if (bp.y < 4.5 && hd < BR + 3.5 && c.v.length() > 15 && align > 0.6) { A.mode = 'jump'; A.t = 0; A.kind = 'shot'; A.jc++; }
     }
@@ -1345,6 +1632,12 @@ function superInput(c, team, bp, bv, dt, mates = [], opps = []) {
   }
 
   // ---- en l'air ----
+  A.reCd = (A.reCd || 0) - 1;
+  if (P.fly && GODL && A.mode === 'air' && A.reCd <= 0 && c.boost > 8 && c.p.y > 4 && bp.y > 5 && c.p.distanceTo(bp) < 40 && (A.kind === '' || A.kind === 'aerial') && !mates.some(m => m.p.distanceTo(bp) < c.p.distanceTo(bp) - 6)) {
+    A.reCd = 6; const g = A.flyGoal || (A.flyGoal = new V3()); g.copy(danger ? shotTo : goal); if (!danger) g.y = GH * 0.5;
+    const b = planAir(c, team, null, bp, bv, g, opps, P.fly, P.flyR);
+    if (b && b.sc > ballValue(bp, bv, team, opps, g, PB.last)) { A.fly = b; A.kind = 'fly'; b.jc = A.jc; b.k0 = 0; airInput(c, b, bp, inp); A.jc = b.jc; inp.jc = A.jc; return inp; }
+  }
   const dBall = c.p.distanceTo(bp);
   // on garde l'instant d'impact choisi tant qu'il reste faisable (sinon on en cherche un autre)
   let ai = -1;
