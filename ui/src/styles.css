@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+/* tout est en rem : l'interface garde ses proportions de 1280x720 à la 4K */
+html { font-size: clamp(9.5px, min(1.25vw, 2.2222vh), 40px); }
+#ui { position: fixed; inset: 0; z-index: 15; pointer-events: none; font-family: Barlow, system-ui, sans-serif; font-size: 1rem; line-height: 1.4; color: #fff; -webkit-font-smoothing: antialiased; user-select: none; }
+#ui *, #ui *::before, #ui *::after { border-width: 0; border-style: solid; border-color: #3d3d40; box-sizing: border-box; }
+#ui button, #ui input, #ui select { font: inherit; color: inherit; background: none; margin: 0; padding: 0; border-radius: 0; letter-spacing: inherit; }
+#ui button { cursor: pointer; text-align: left; }
+#ui button:disabled { cursor: not-allowed; }
+#ui h1, #ui h2, #ui h3, #ui p, #ui ul, #ui ol, #ui dl, #ui dd { margin: 0; padding: 0; font-weight: inherit; font-size: inherit; list-style: none; }
+#ui [data-nav], #ui .hit { pointer-events: auto; }
+#ui :focus-visible, #ui .gpfocus { outline: .1875rem solid #fff !important; outline-offset: .125rem; }
+#ui .scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3d3d40 transparent; }
+#ui .pg { width: 1.6rem; height: 1.6rem; vertical-align: middle; }
+#ui input[type=range] { -webkit-appearance: none; appearance: none; height: 1.5rem; width: 100%; cursor: pointer; }
+#ui input[type=range]::-webkit-slider-runnable-track { height: .25rem; background: linear-gradient(90deg, #FFD400 var(--v), #3d3d40 var(--v)); }
+#ui input[type=range]::-moz-range-track { height: .25rem; background: #3d3d40; }
+#ui input[type=range]::-moz-range-progress { height: .25rem; background: #FFD400; }
+#ui input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: .625rem; height: 1.25rem; margin-top: -.5rem; background: #fff; }
+#ui input[type=range]::-moz-range-thumb { width: .625rem; height: 1.25rem; border: 0; border-radius: 0; background: #fff; }
+/* transitions d'écran : le contenu glisse de 12 px, une seule fois, à l'ouverture */
+@keyframes scr { from { opacity: 0; transform: translateY(.75rem); } }
+@keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes count { from { opacity: 0; transform: scale(1.5); } 30% { opacity: 1; transform: none; } }
+@keyframes blink { 50% { opacity: .35; } }
+#ui .scr { animation: scr .28s cubic-bezier(.2,.8,.2,1) backwards; }
+#ui .wipe { animation: wipe .38s cubic-bezier(.2,.8,.2,1) backwards; }
+#ui .fade { animation: fade .25s backwards; }
+#ui .count { animation: count .9s cubic-bezier(.2,.8,.2,1) backwards; }
+#ui .blink { animation: blink 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { #ui .scr, #ui .wipe, #ui .count, #ui .blink { animation: none; } }
+#rot { display: none; }
+@media (orientation: portrait) and (pointer: coarse) { #ui #rot { display: grid; } }
