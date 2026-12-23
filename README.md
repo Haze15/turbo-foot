@@ -63,6 +63,12 @@ Les boutons GitHub sont en anglais, la traduction est entre parenthèses.
 
 Pour essayer une carte précise contre des bots : ajouter `?hc=` à l'adresse avec `tri`, `bli`, `deaf`, `mute`, `arm`, `alc`, `aut`, `schi`, `obe`, `adhd`, `psy`, `dal`, `myo`, `tun`, `nar`, `park`, `tou`, `aco`, `asth`, `beg`, `alz` ou `anx`. Les jumpscares se coupent dans Réglages, Image.
 
+## Explosions de but et caisses
+
+16 explosions de cinéma (6 secondes, caméra dédiée, fauteuils emportés) : horizon des événements, bombe atomique, géode d'améthyste, éruption, dragon, main de Midas, supernova, tornade, tsunami, enlèvement, épée céleste, requin des pelouses, laser orbital, canard géant, erreur système, cerisier géant.
+
+Une caisse coûte 2 000 crédits, gagnés en jouant, jamais en argent. Chances : rare 55 %, épique 30 %, légendaire 13 %, mythique 2 %, et une mythique garantie au plus tard à la 40e caisse. Les doublons sont remboursés en partie. Les deux mythiques (horizon des événements et bombe atomique) ne se trouvent que dans les caisses.
+
 ## Classé
 
 Un contre un, sans compte. Le jeu cherche 25 secondes un vrai joueur, sinon un bot du même niveau. Points Elo, sept rangs de trois divisions. Quitter compte comme une défaite. Le rang est gardé dans le navigateur.
