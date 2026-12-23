@@ -9,7 +9,7 @@ export interface MatchEnd { won: boolean; sc: [number, number]; team: number; mo
 export interface PlayOpts { kind: 'online' | 'bots' | 'private' | 'solo' | 'spec'; mode: string; size: number; map: string; lvl: string; opps?: string[]; mates?: string[] }
 export interface Bind { a: string; keys: string[]; pad: number; glyph: string }
 interface Engine {
-  boot(f: (p: number) => void): Promise<void>; start(): void; started(): boolean; art(k: string): string; cats: Cat[]; options(c: Cat): Item[]; paint(v: string): string;
+  toggleAI(): void; boot(f: (p: number) => void): Promise<void>; start(): void; started(): boolean; art(k: string): string; cats: Cat[]; options(c: Cat): Item[]; paint(v: string): string;
   look(): Look; setLook(c: Cat, v: string): void; setAll(l: Look): void; tryOn(c: Cat | null, v?: string): void; thumb(c: Cat, v: string): Promise<string>; customTurbo(): string | null; importTurbo(): void; team(t?: number): number;
   view(v: string, flame?: boolean): void; drag(d: number): void; testGoal(k?: string): void; wallet(): { cr: number; stats: { m: number; w: number; g: number; earned: number } }; credit(n: number): void; buy(c: Cat, v: string, p: number): boolean; name(n?: string): string;
   cfg(): Cfg; setCfg(k: string, v: number | string | boolean): void; resetCfg(): void; actions(): Bind[]; key(a: string): string; glyph(i: number): string; admin(): boolean; bind(a: string, d: 'k' | 'g'): void; resetBinds(): void;
