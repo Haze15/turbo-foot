@@ -36,6 +36,7 @@ export function TopBar({ go }: { go: Go }) {
 }
 interface NewsItem { d: string; fr: [string, string]; en: [string, string]; go: string }
 const NEWS: NewsItem[] = [
+  { d: '2026-12-24', fr: ['Joyeux Noël', 'Stade sous la neige, bonnet, bois de renne et tournée du Père Noël : tout est offert.'], en: ['Merry Christmas', "A snowy stadium, Santa hat, antlers and Santa's run: all free."], go: 'play' },
   { d: '2026-12-23', fr: ['Caisses et 16 explosions', 'Trou noir, volcan, dragon, améthyste : la map entière y passe.'], en: ['Crates and 16 explosions', 'Black hole, volcano, dragon, amethyst: the whole map goes with it.'], go: 'box' },
   { d: '2026-12-22', fr: ['Stade reconstruit', 'Tribunes sur deux étages, public animé, écrans géants avec le score du match.'], en: ['Stadium rebuilt', 'Two-tier stands, a live crowd and giant screens showing the match score.'], go: 'play' },
   { d: '2026-12-22', fr: ['Tournois', 'Huit équipes, trois tours, 500 crédits pour le titre.'], en: ['Tournaments', 'Eight teams, three rounds, 500 credits for the title.'], go: 'cup' },
