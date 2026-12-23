@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, Eye, Mic, MicOff, Play as PlayIcon, Settings as Cog, LogOut } from 'lucide-react';
 import { clock, db, useSnap, type Player, type Snap } from './engine';
-import { t, act, num, type Key } from './i18n';
-import { CH, cup, onSonic, PLACE, progress, useProgress, XP_LVL } from './progress';
-import { Bar, Btn, H, Rank, rankName } from './common';
+import { t, act, type Key } from './i18n';
+import { CH, cup, onSonic, progress, rankLive, useProgress, XP_LVL } from './progress';
+import { Bar, Btn, H } from './common';
+import { RankGone, RankLine } from './ranked';
 import { Settings } from './settings';
 import { Curse } from './hc';
 const SIDE = [{ bg: 'bg-yl', tx: 'text-ink', n: 'yellow' as Key }, { bg: 'bg-ink', tx: 'text-white', n: 'black' as Key }];
@@ -30,18 +31,18 @@ function End({ s }: { s: Snap }) {
   return <div data-nav className="fade absolute inset-0 flex flex-col justify-center bg-[#000000b0]"><div className={`wipe flex items-center justify-between px-[8vw] py-5 ${col.bg} ${col.tx}`}><div><p className="text-lg font-semibold leading-none">{t(s.spec ? 'final' : won ? 'victory' : 'defeat')}</p><h1 className="mt-1 font-cond text-[7rem] font-extrabold uppercase leading-[.85]">{t(col.n)}</h1></div><p className="font-cond text-[8rem] font-extrabold leading-[.85] tabular-nums">{s.sc[0]}<span className="px-4 opacity-40">:</span>{s.sc[1]}</p></div>
     <div className="scr grid grid-cols-[1.35fr_1fr] gap-10 bg-ink px-[8vw] py-7"><Table s={s} win={w} />
       <div>{l && !s.spec ? <><div className="flex items-baseline justify-between"><H>{t('level')} {lvl}</H><span className="font-cond text-2xl font-extrabold text-yl">+{l.xp} XP{l.dbl && <small className="ml-2 font-text text-sm font-semibold text-white">{t('doubleXp')}</small>}</span></div><Bar className="mt-3 !h-2" v={show ? (p.xp % XP_LVL) / XP_LVL : l.from % XP_LVL / XP_LVL * (Math.floor(l.from / XP_LVL) + 1 === lvl ? 1 : 0)} />
-        {l.ranked && <div className="mt-5 flex items-center gap-3"><Rank mmr={p.ranked >= PLACE ? p.mmr : null} size={4} /><b className="font-cond text-xl font-extrabold">{p.ranked >= PLACE ? rankName(p.mmr) : `${PLACE - p.ranked} ${t('placement')}`}</b><span className={`ml-auto font-semibold tabular-nums ${l.mmr >= 0 ? 'text-yl' : 'text-mute'}`}>{l.mmr >= 0 ? '+' : ''}{num(l.mmr)}</span></div>}
+        <RankLine />
         {l.ch.length > 0 && <ul className="mt-4 grid gap-1 text-sm">{l.ch.map(i => <li key={i} className="flex justify-between"><span>{CH[i][fr ? 'fr' : 'en']}</span><span className="font-semibold text-yl">+{CH[i].cr}</span></li>)}</ul>}</> : null}</div>
-      <div className="col-span-2 flex gap-3">{inCup ? <Btn main onClick={() => db().quit()}>{t('toBracket')}</Btn> : <>{s.host && <Btn main onClick={() => db().again()}>{t('again')}</Btn>}<Btn main={!s.host} onClick={() => db().quit()}>{t('toMenu')}</Btn></>}</div></div></div>;
+      <div className="col-span-2 flex gap-3">{inCup ? <Btn main onClick={() => db().quit()}>{t('toBracket')}</Btn> : <>{s.host && !s.rk && <Btn main onClick={() => db().again()}>{t('again')}</Btn>}<Btn main={!s.host || !!s.rk} onClick={() => db().quit()}>{t('toMenu')}</Btn></>}</div></div></div>;
 }
 function Pause({ s }: { s: Snap }) { const [set, setSet] = useState(false); if (set) return <div className="absolute inset-0"><Settings back={() => setSet(false)} /></div>;
-  const items: [Key, () => void, React.ReactNode][] = [['resume', () => db().resume(), <PlayIcon key="a" />], ['settings', () => setSet(true), <Cog key="b" />], ...(!s.spec && (db().admin() || s.players.filter(p => !p.bot).length < 2) ? [[s.ai ? 'aiStop' : 'aiTake', () => { db().toggleAI(); db().resume(); }, <Eye key="e" />] as [Key, () => void, React.ReactNode]] : []), [s.voice ? 'voiceOn' : 'voiceOff', () => db().voice(), s.voice ? <MicOff key="c" /> : <Mic key="c" />], ['leave', () => db().quit(), <LogOut key="d" />]];
+  const items: [Key, () => void, React.ReactNode][] = [['resume', () => db().resume(), <PlayIcon key="a" />], ['settings', () => setSet(true), <Cog key="b" />], ...(!s.spec && !s.rk && (db().admin() || s.players.filter(p => !p.bot).length < 2) ? [[s.ai ? 'aiStop' : 'aiTake', () => { db().toggleAI(); db().resume(); }, <Eye key="e" />] as [Key, () => void, React.ReactNode]] : []), [s.voice ? 'voiceOn' : 'voiceOff', () => db().voice(), s.voice ? <MicOff key="c" /> : <Mic key="c" />], [s.rk ? 'giveUp' : 'leave', () => db().quit(), <LogOut key="d" />]];
   return <div data-nav className="fade absolute inset-0 flex bg-[#00000099]"><div className="scr flex h-full w-[27rem] flex-col justify-center bg-ink"><h1 className="px-12 pb-5 font-cond text-[4.6rem] font-extrabold uppercase leading-none">{t('paused')}</h1>{items.map(([k, f, ic]) => <button key={k} onClick={f} className="flex items-center gap-4 px-12 py-3 font-cond text-[1.9rem] font-extrabold leading-none transition-colors hover:bg-yl hover:text-ink focus-visible:bg-yl focus-visible:text-ink [&_svg]:h-6 [&_svg]:w-6">{ic}{t(k)}</button>)}<p className="px-12 pt-6 text-sm text-mute">{sessionStorage.getItem('ui-cup') === '1' ? t('leaveTour') : t('onlineRuns')}</p></div><div className="flex flex-1 items-center justify-center p-12"><div className="w-full max-w-[36rem]"><Table s={s} /></div></div></div>; }
 export function Hud({ covered }: { covered: boolean }) {
-  const s = useSnap(), n = /^[1-3]$/.test(s.msg) ? s.msg : s.msg === 'Go !' ? 'Go' : ''; if (!s.on) return null;
+  const s = useSnap(), n = /^[1-3]$/.test(s.msg) ? s.msg : s.msg === 'Go !' ? 'Go' : ''; useEffect(() => { if (s.rk === 'on' && !s.over) rankLive(s.opp); }, [s.rk, s.opp]); if (!s.on) return null;
   return <div className="absolute inset-0" aria-hidden={covered}>{!(s.hc?.on && s.hc.k === 'alz') && <Score s={s} />}<Room s={s} />{n && <span key={n} className="count absolute left-1/2 top-[20%] -translate-x-1/2 font-cond text-[12rem] font-extrabold leading-none text-white [text-shadow:0_0_2rem_#000a]">{n}</span>}
     {!s.over && <Curse s={s} />}{!s.over && <Goal s={s} />}{s.replay && !s.over && <span className="absolute left-8 top-[5.5rem] bg-white px-4 py-2 font-cond text-2xl font-extrabold uppercase leading-none text-ink">{t('replay')}</span>}
     {s.ai && <span className="absolute left-8 top-[9rem] flex items-center gap-2 text-sm font-semibold text-yl"><Eye size="1rem" />{t('aiOn')}</span>}{!s.over && !(s.hc?.on && s.hc.k === 'alz') && <Boost spec={s.spec} />}{!s.over && !s.paused && <Hints spec={s.spec} />}
-    {s.board && !s.over && !s.paused && <div className="fade absolute left-1/2 top-[24%] w-[40rem] -translate-x-1/2"><Table s={s} /></div>}{s.over ? <End s={s} /> : s.paused && <Pause s={s} />}</div>;
+    {s.board && !s.over && !s.paused && <div className="fade absolute left-1/2 top-[24%] w-[40rem] -translate-x-1/2"><Table s={s} /></div>}{s.rk === 'gone' ? <RankGone /> : s.over ? <End s={s} /> : s.paused && <Pause s={s} />}</div>;
 }
 export { progress };

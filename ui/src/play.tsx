@@ -20,7 +20,7 @@ export function Play({ go, launch }: { go: Go; launch: (o: PlayOpts) => void }) 
     <span className="absolute inset-x-0 bottom-0 block h-1.5 origin-left scale-x-0 bg-yl transition-transform duration-200 ease-ui group-hover:scale-x-100 group-focus-visible:scale-x-100" /></button>;
   return <div data-nav className="flex h-full flex-col bg-[#0a0a0b]"><Head title={t('chooseMode')} back={() => go('home')}><span className="flex-1" /><Join /></Head>
     <div className="scr grid min-h-0 flex-1 grid-cols-[1fr_1fr_1fr_1.15fr] gap-3 px-16 pb-12 pt-3">{BIG.map(([f, a, l, n, d]) => <Art key={f} big art={a} fmt={l} name={t(n)} d={t(d)} on={() => setFmt(f)} />)}
-      <div className="flex min-h-0 flex-col gap-3"><Art art="private" name={t('mPriv')} d={t('dPriv')} on={() => setFmt('priv')} /><Art art="training" name={t('mTrain')} d={t('dTrain')} on={() => setFmt('train')} /><Art art="tournament" name={t('mTour')} d={t('dTour')} on={() => go('cup')} /></div></div></div>;
+      <div className="flex min-h-0 flex-col gap-3"><Art art="classic" name={t('ranked')} d={t('dRanked')} on={() => go('ranked')} /><Art art="private" name={t('mPriv')} d={t('dPriv')} on={() => setFmt('priv')} /><Art art="training" name={t('mTrain')} d={t('dTrain')} on={() => setFmt('train')} /><Art art="tournament" name={t('mTour')} d={t('dTour')} on={() => go('cup')} /></div></div></div>;
 }
 function Join() {
   const [c, set] = useState(db().urlCode), [st, setSt] = useState(''); useEv<string>('status', setSt);

@@ -11,7 +11,7 @@ export const CH: Record<ChId, { n: number; cr: number; fr: string; en: string }>
 export interface Note { k: 'ch' | 'lvl' | 'tier' | 'rank' | 'cup'; v: string; at: number; read: boolean }
 export interface Season { xp: number; m: number; w: number; g: number; paid: number }
 export interface Last { xp: number; dbl: boolean; from: number; mmr: number; ranked: boolean; ch: ChId[] }
-interface State { xp: number; mmr: number; ranked: number; seasons: Record<string, Season>; day: string; ch: { id: ChId; n: number; ok: boolean }[]; notes: Note[]; last: Last | null }
+interface State { xp: number; mmr: number; ranked: number; seasons: Record<string, Season>; day: string; ch: { id: ChId; n: number; ok: boolean }[]; notes: Note[]; last: Last | null; live: number | null }
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 export const seasonId = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const seed = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return () => ((h = (h * 48271 + 11) % 2147483647) / 2147483647); };
@@ -20,7 +20,7 @@ export const eventMode = () => VAR[Math.floor(seed('ev' + today())() * VAR.lengt
 export const untilMidnight = () => { const d = new Date(), e = new Date(d); e.setHours(24, 0, 0, 0); return Math.max(0, Math.floor((+e - +d) / 1000)); };
 export const seasonDays = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate(); };
 const pick = () => { const r = seed('ch' + today()), a = Object.keys(CH) as ChId[], o: ChId[] = []; while (o.length < 3) { const c = a.splice(Math.floor(r() * a.length), 1)[0]; o.push(c); } return o.map(id => ({ id, n: 0, ok: false })); };
-const fresh = (): State => ({ xp: 0, mmr: 500, ranked: 0, seasons: {}, day: today(), ch: pick(), notes: [], last: null });
+const fresh = (): State => ({ xp: 0, mmr: 500, ranked: 0, seasons: {}, day: today(), ch: pick(), notes: [], last: null, live: null });
 let S: State = (() => { try { const o = JSON.parse(localStorage.getItem('tf-progress') || ''); if (o && typeof o.xp === 'number' && Array.isArray(o.ch)) return { ...fresh(), ...o }; } catch { /* première visite */ } return fresh(); })();
 const subs = new Set<() => void>();
 function save(n: State) { S = n; try { localStorage.setItem('tf-progress', JSON.stringify(S)); } catch { /* stockage plein */ } subs.forEach(f => f()); }
@@ -44,18 +44,24 @@ export function onEvent(e: string) {
 export const onSonic = (sec: number) => save(bump(S, ['sonic45'], sec));
 export const TIERS = [['Bronze', 'Bronze'], ['Argent', 'Silver'], ['Or', 'Gold'], ['Platine', 'Platinum'], ['Diamant', 'Diamond'], ['Champion', 'Champion'], ['Légende', 'Legend']] as const;
 export const rankOf = (mmr: number) => { const i = Math.max(0, Math.min(20, Math.floor((mmr - 260) / 50))); return { tier: Math.floor(i / 3), div: (i % 3) + 1, i }; };
-const BOT: Record<string, number> = { normal: 380, pro: 650, legend: 950, god: 1200 };
+/** Elo : opp = niveau de l'adversaire. Le rang ne bouge qu'en classé. */
+function elo(s: State, opp: number, won: boolean): State {
+  const before = rankOf(s.mmr).i, d = Math.round((s.ranked < 10 ? 48 : 28) * ((won ? 1 : 0) - 1 / (1 + 10 ** ((opp - s.mmr) / 400)))), o = { ...s, live: null, mmr: Math.max(200, s.mmr + d), ranked: s.ranked + 1 };
+  return o.ranked >= PLACE && (rankOf(o.mmr).i !== before || o.ranked === PLACE) ? note(o, 'rank', String(rankOf(o.mmr).i)) : o;
+}
+/** le match classé est noté dès le début : s'il n'est pas fini, il est perdu au prochain chargement */
+export const rankLive = (opp: number | null) => { if (S.live !== opp) save({ ...S, live: opp }); };
 export function onMatch(m: MatchEnd) {
-  if (m.auto) return; roll();
-  const dbl = m.mode === eventMode(), xp = (100 + (m.won ? 100 : 0) + cur.goal * 25 + cur.save * 25 + Math.min(10, cur.air) * 5) * (dbl ? 2 : 1), ranked = m.mode === 'classic';
-  let s = S, d = 0; const lv = Math.floor(s.xp / XP_LVL), before = rankOf(s.mmr).i;
-  if (ranked) { const opp = m.online ? s.mmr : BOT[m.lvl] ?? 650, exp = 1 / (1 + 10 ** ((opp - s.mmr) / 400)); d = Math.round((s.ranked < 10 ? 48 : 28) * ((m.won ? 1 : 0) - exp)); s = { ...s, mmr: Math.max(200, s.mmr + d), ranked: s.ranked + 1 }; if (s.ranked >= PLACE && (rankOf(s.mmr).i !== before || s.ranked === PLACE)) s = note(s, 'rank', String(rankOf(s.mmr).i)); }
+  if (m.void) { save({ ...S, live: null, last: null }); return; } if (m.auto) return; roll();
+  const dbl = m.mode === eventMode(), xp = (100 + (m.won ? 100 : 0) + cur.goal * 25 + cur.save * 25 + Math.min(10, cur.air) * 5) * (dbl ? 2 : 1), ranked = m.opp !== null;
+  let s = m.opp === null ? S : elo(S, m.opp, m.won); const d = s.mmr - S.mmr, lv = Math.floor(s.xp / XP_LVL);
   const se = season(s), nx = se.xp + xp, tiers = Math.floor(nx / XP_TIER); if (tiers > se.paid) { db().credit((tiers - se.paid) * TIER_CR); s = note(s, 'tier', String(tiers)); }
   s = { ...s, xp: s.xp + xp, seasons: { ...s.seasons, [seasonId()]: { xp: nx, m: se.m + 1, w: se.w + (m.won ? 1 : 0), g: se.g + cur.goal, paid: Math.max(se.paid, tiers) } } };
   if (Math.floor(s.xp / XP_LVL) > lv) s = note(s, 'lvl', String(Math.floor(s.xp / XP_LVL) + 1));
   s = bump(s, ['play3', ...(m.won ? (['win2'] as ChId[]) : []), ...(m.won && dbl ? (['event1'] as ChId[]) : [])]);
   save({ ...s, last: { xp, dbl, from: s.xp - xp, mmr: d, ranked, ch: cur.ch } });
 }
+if (S.live !== null) save(elo(S, S.live, false));   // match classé quitté la dernière fois
 /* ----- tournoi : huit équipes, élimination directe ----- */
 export interface Game { a: string; b: string; sa: number | null; sb: number | null }
 export interface Cup { size: number; round: number; games: Game[][]; live: boolean; end: '' | 'won' | 'lost' }
