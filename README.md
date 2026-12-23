@@ -39,20 +39,29 @@ Les boutons GitHub sont en anglais, la traduction est entre parenthèses.
 | Carte | Effet |
 |---|---|
 | Trisomie 21 | commandes inversées |
-| Aveugle | écran noir, bip de la balle et voix d'un guide |
+| Aveugle | écran noir, bip de la balle |
 | Sourd | plus de son |
 | Muet | pas de turbo |
 | Un seul bras | ne tourne que d'un côté |
 | Alcoolisme | le fauteuil zigzague |
 | Autisme | avancer et reculer inversés, ça change en plein match |
-| Schizophrénie | fausses balles, faux joueurs, voix |
+| Schizophrénie | monte peu à peu : balles et joueurs qui se dédoublent, silhouette, faux but |
 | Obésité | ne décolle pas du sol |
 | Hyperactivité (TDAH) | deux fois plus vite, turbo sans fin |
 | Psychopathie | terrain ensanglanté, rires, jumpscares |
+| Daltonisme | une équipe rouge, une verte, vues de la même couleur |
+| Myopie | flou, sauf tout près |
+| Rétinite pigmentaire | seulement le centre de l'écran |
+| Narcolepsie | s'endort deux secondes |
+| Maladie de Parkinson | direction qui tremble |
+| Syndrome de La Tourette | gestes involontaires |
+| Acouphènes | sifflement permanent |
+| Asthme | à bout de souffle après trop de turbo |
+| Bégaiement | commandes qui se bloquent |
+| Maladie d'Alzheimer | plus de score, de temps ni de jauge |
+| Crise d'angoisse | cœur et vue qui se ferment près des adversaires |
 
-Pour essayer une carte précise contre des bots : ajouter `?hc=` à l'adresse avec `tri`, `bli`, `deaf`, `mute`, `arm`, `alc`, `aut`, `schi`, `obe`, `adhd` ou `psy`. Les jumpscares se coupent dans Réglages, Image.
-
-Voix de synthèse Piper, modifiées : SIWIS (CC BY 4.0) et UPMC (CC BY-SA 4.0). `sfx/voix.mp3` est donc partagé sous CC BY-SA 4.0.
+Pour essayer une carte précise contre des bots : ajouter `?hc=` à l'adresse avec `tri`, `bli`, `deaf`, `mute`, `arm`, `alc`, `aut`, `schi`, `obe`, `adhd`, `psy`, `dal`, `myo`, `tun`, `nar`, `park`, `tou`, `aco`, `asth`, `beg`, `alz` ou `anx`. Les jumpscares se coupent dans Réglages, Image.
 
 ## Mécaniques
 
