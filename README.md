@@ -27,10 +27,32 @@ Les boutons GitHub sont en anglais, la traduction est entre parenthèses.
 - **Recherche de partie** : te met avec d'autres joueurs du même mode et format (1v1, 2v2, 3v3). S'il n'y a personne, tu deviens l'hôte et des bots jouent en attendant ; chaque joueur qui arrive remplace un bot.
 - **Partie privée** : un code à 5 lettres à donner à tes potes (les places vides sont prises par des bots).
 - **Contre des bots** / **Entraînement libre** : hors ligne.
-- Modes : Classique, Heatseeker (la balle fonce vers le but adverse après chaque touche), Gravité lunaire, Ballon géant, Turbo fou (boost infini).
+- Modes : Classique, Heatseeker (la balle fonce vers le but adverse après chaque touche), Gravité lunaire, Ballon géant, Turbo fou (boost infini), Randomizer.
 - Maps : Stade de nuit, Coucher de soleil, Néon City, Station de ski, Canyon.
 - Boost personnalisé : Feu, Plasma, Toxique, Galaxie, Arc-en-ciel, Or (les autres joueurs le voient).
 - Replay automatique après chaque but.
+
+## Randomizer
+
+À chaque engagement, chaque joueur (bots compris) tire un handicap ou un trouble au sort. Une carte donne l'effet dans le jeu et une vraie information. But : en parler et apprendre, pas se moquer. Les effets sont exagérés.
+
+| Carte | Effet |
+|---|---|
+| Trisomie 21 | commandes inversées |
+| Aveugle | écran noir, bip de la balle et voix d'un guide |
+| Sourd | plus de son |
+| Muet | pas de turbo |
+| Un seul bras | ne tourne que d'un côté |
+| Alcoolisme | le fauteuil zigzague |
+| Autisme | avancer et reculer inversés, ça change en plein match |
+| Schizophrénie | fausses balles, faux joueurs, voix |
+| Obésité | ne décolle pas du sol |
+| Hyperactivité (TDAH) | deux fois plus vite, turbo sans fin |
+| Psychopathie | terrain ensanglanté, rires, jumpscares |
+
+Pour essayer une carte précise contre des bots : ajouter `?hc=` à l'adresse avec `tri`, `bli`, `deaf`, `mute`, `arm`, `alc`, `aut`, `schi`, `obe`, `adhd` ou `psy`. Les jumpscares se coupent dans Réglages, Image.
+
+Voix de synthèse Piper, modifiées : SIWIS (CC BY 4.0) et UPMC (CC BY-SA 4.0). `sfx/voix.mp3` est donc partagé sous CC BY-SA 4.0.
 
 ## Mécaniques
 
