@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 export type Cat = 'paint' | 'body' | 'frame' | 'pattern' | 'wheel' | 'head' | 'boost' | 'goal';
 export type Look = Record<Cat, string>;
 export interface Item { v: string; name: string; price: number; own: boolean }
-export interface Player { id: string; name: string; team: number; me: boolean; bot: boolean; goals: number; out: boolean }
-export interface Snap { on: boolean; host: boolean; sc: [number, number]; tm: number; ot: boolean; msg: string; over: boolean; scorer: string; team: number; spec: boolean; size: number; mode: string; map: string; paused: boolean; replay: boolean; board: boolean; ai: boolean; voice: boolean; code: string; solo: boolean; pub: boolean; waiting: boolean; players: Player[] }
-export interface Cfg { sfx: number; crowd: number; music: number; dist: number; height: number; fov: number; shake: boolean; quality: string }
+export interface Player { id: string; name: string; team: number; me: boolean; bot: boolean; goals: number; out: boolean; hc: string }
+export interface Snap { on: boolean; host: boolean; sc: [number, number]; tm: number; ot: boolean; msg: string; over: boolean; scorer: string; team: number; spec: boolean; size: number; mode: string; map: string; paused: boolean; replay: boolean; board: boolean; ai: boolean; voice: boolean; code: string; solo: boolean; pub: boolean; waiting: boolean; players: Player[]; hc: { k: string; right: boolean; pre: boolean; on: boolean; inv: boolean } | null; sub: { who: string; team: number; text: string } | null }
+export interface Cfg { sfx: number; crowd: number; music: number; dist: number; height: number; fov: number; shake: boolean; scare: boolean; quality: string }
 export interface MatchEnd { won: boolean; sc: [number, number]; team: number; mode: string; size: number; lvl: string; online: boolean; auto: boolean; ot: boolean }
 export interface PlayOpts { kind: 'online' | 'bots' | 'private' | 'solo' | 'spec'; mode: string; size: number; map: string; lvl: string; opps?: string[]; mates?: string[] }
 export interface Bind { a: string; keys: string[]; pad: number; glyph: string }

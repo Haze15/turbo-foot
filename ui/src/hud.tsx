@@ -5,6 +5,7 @@ import { t, act, num, type Key } from './i18n';
 import { CH, cup, onSonic, PLACE, progress, useProgress, XP_LVL } from './progress';
 import { Bar, Btn, H, Rank, rankName } from './common';
 import { Settings } from './settings';
+import { Curse, Subtitle } from './hc';
 const SIDE = [{ bg: 'bg-yl', tx: 'text-ink', n: 'yellow' as Key }, { bg: 'bg-ink', tx: 'text-white', n: 'black' as Key }];
 function Boost({ spec }: { spec: boolean }) {
   const arc = useRef<SVGPathElement>(null), n = useRef<HTMLSpanElement>(null), wrap = useRef<HTMLDivElement>(null);
@@ -39,7 +40,7 @@ function Pause({ s }: { s: Snap }) { const [set, setSet] = useState(false); if (
 export function Hud({ covered }: { covered: boolean }) {
   const s = useSnap(), n = /^[1-3]$/.test(s.msg) ? s.msg : s.msg === 'Go !' ? 'Go' : ''; if (!s.on) return null;
   return <div className="absolute inset-0" aria-hidden={covered}><Score s={s} /><Room s={s} />{n && <span key={n} className="count absolute left-1/2 top-[20%] -translate-x-1/2 font-cond text-[12rem] font-extrabold leading-none text-white [text-shadow:0_0_2rem_#000a]">{n}</span>}
-    {!s.over && <Goal s={s} />}{s.replay && !s.over && <span className="absolute left-8 top-[5.5rem] bg-white px-4 py-2 font-cond text-2xl font-extrabold uppercase leading-none text-ink">{t('replay')}</span>}
+    {!s.over && <Curse s={s} />}{!s.over && !s.paused && <Subtitle s={s} />}{!s.over && <Goal s={s} />}{s.replay && !s.over && <span className="absolute left-8 top-[5.5rem] bg-white px-4 py-2 font-cond text-2xl font-extrabold uppercase leading-none text-ink">{t('replay')}</span>}
     {s.ai && <span className="absolute left-8 top-[9rem] flex items-center gap-2 text-sm font-semibold text-yl"><Eye size="1rem" />{t('aiOn')}</span>}{!s.over && <Boost spec={s.spec} />}{!s.over && !s.paused && <Hints spec={s.spec} />}
     {s.board && !s.over && !s.paused && <div className="fade absolute left-1/2 top-[24%] w-[40rem] -translate-x-1/2"><Table s={s} /></div>}{s.over ? <End s={s} /> : s.paused && <Pause s={s} />}</div>;
 }
