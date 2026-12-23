@@ -42,7 +42,7 @@ export function onEvent(e: string) {
   roll(); if (e === 'goal') { cur.goal++; save(bump(S, ['goals3'])); } else if (e === 'save') { cur.save++; save(bump(S, ['save3'])); } else if (e === 'air') { cur.air++; save(bump(S, ['air8', 'touch40'])); } else if (e === 'touch') save(bump(S, ['touch40'])); else if (e === 'reset') save(bump(S, ['reset1']));
 }
 export const onSonic = (sec: number) => save(bump(S, ['sonic45'], sec));
-export const TIERS = [['Bronze', 'Bronze', '#b87a4a'], ['Argent', 'Silver', '#c4c8ce'], ['Or', 'Gold', '#FFD400'], ['Platine', 'Platinum', '#7fd6d0'], ['Diamant', 'Diamond', '#6aa9ff'], ['Champion', 'Champion', '#b46cff'], ['Légende', 'Legend', '#ffffff']] as const;
+export const TIERS = [['Bronze', 'Bronze'], ['Argent', 'Silver'], ['Or', 'Gold'], ['Platine', 'Platinum'], ['Diamant', 'Diamond'], ['Champion', 'Champion'], ['Légende', 'Legend']] as const;
 export const rankOf = (mmr: number) => { const i = Math.max(0, Math.min(20, Math.floor((mmr - 260) / 50))); return { tier: Math.floor(i / 3), div: (i % 3) + 1, i }; };
 const BOT: Record<string, number> = { normal: 380, pro: 650, legend: 950, god: 1200 };
 export function onMatch(m: MatchEnd) {
