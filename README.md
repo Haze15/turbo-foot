@@ -63,6 +63,10 @@ Les boutons GitHub sont en anglais, la traduction est entre parenthèses.
 
 Pour essayer une carte précise contre des bots : ajouter `?hc=` à l'adresse avec `tri`, `bli`, `deaf`, `mute`, `arm`, `alc`, `aut`, `schi`, `obe`, `adhd`, `psy`, `dal`, `myo`, `tun`, `nar`, `park`, `tou`, `aco`, `asth`, `beg`, `alz` ou `anx`. Les jumpscares se coupent dans Réglages, Image.
 
+## Classé
+
+Un contre un, sans compte. Le jeu cherche 25 secondes un vrai joueur, sinon un bot du même niveau. Points Elo, sept rangs de trois divisions. Quitter compte comme une défaite. Le rang est gardé dans le navigateur.
+
 ## Mécaniques
 
 Rouler sur les murs et le plafond, double saut, saltos, vrilles, aériens, air dribble, flip reset (toucher la balle avec les roues en l'air redonne le salto), **half-flip** (pendant un salto, tirer dans l'autre sens l'annule), **wavedash** (retomber pendant un salto donne un petit coup de vitesse), **démolitions** (percuter un adversaire à pleine vitesse l'élimine 3 secondes).
