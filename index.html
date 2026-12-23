@@ -3501,7 +3501,9 @@ const fxThumb = v => fxSheet.decode().then(() => { const c = document.createElem
 /** prépare les programmes graphiques au menu, pour qu'un but ne fasse pas de saccade */
 function cineWarm() {
   const g = new THREE.Group(), b = new THREE.BoxGeometry(1, 1, 1), im = new THREE.InstancedMesh(b, gemMat(0, 0, 0), 1), P = new Puffs(1, 0, 0); g.add(im, new THREE.Mesh(b, gemMat(0, 0, 0)), P.m, ...[0.5, 1.1, 1.2, 1.3, 1.4, 1.5].map(p => new THREE.Mesh(b, rayMat(0, p))), new THREE.Mesh(b, starMat()), new THREE.Mesh(b, starMat(1)), bhPass.q._mesh, fxPass.q._mesh); cineWarm.keep = g;
-  const t = renderer.getRenderTarget(); renderer.setRenderTarget(composer.renderTarget1); renderer.compile(g, camera, scene); renderer.setRenderTarget(t); g.remove(bhPass.q._mesh, fxPass.q._mesh);
+  g.add(new THREE.Mesh(b.clone().setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(72), 3)), toonMat({ vertexColors: true })), new THREE.InstancedMesh(b, mark(new THREE.Mesh(b, toonMat({ color: 0 }))).material, 1)); g.traverse(o => { o.frustumCulled = false; });
+  // dessiner une fois pour de vrai : compiler ne suffit pas sous Windows, la préparation attend le premier dessin
+  const S = new THREE.Scene(), t = renderer.getRenderTarget(), rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }); S.add(g, new THREE.HemisphereLight(), new THREE.DirectionalLight()); renderer.setRenderTarget(rt); renderer.render(S, camera); renderer.setRenderTarget(t); rt.dispose();
 }
 /* ===== Fin des explosions de cinéma ===== */
 function goalFx(team, kind = 'classic') {
