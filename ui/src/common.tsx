@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { db, RAR_COL, rarity, useEv, type Cat } from './engine';
+import { db, RAR_COL, useEv, type Cat, type Rarity } from './engine';
 import { t, num, type Key } from './i18n';
 import { rankOf, TIERS } from './progress';
 import { emblem } from './emblem';
@@ -31,8 +31,8 @@ export function Rank({ mmr, size = 2.75 }: { mmr: number | null; size?: number }
 }
 export const rankName = (mmr: number) => { const r = rankOf(mmr); return TIERS[r.tier][document.documentElement.lang === 'fr' ? 0 : 1] + ' ' + 'I'.repeat(r.div); };
 /** rareté : couleur + nombre de traits, lisible sans distinguer les couleurs */
-export function Rare({ price, label }: { price: number; label?: boolean }) {
-  const r = rarity(price); return <span className="inline-flex items-center gap-1.5" title={t(('r' + r) as Key)}><span className="inline-flex gap-0.5">{[0, 1, 2, 3].map(i => <i key={i} className="block h-1 w-2.5" style={{ background: i <= r ? RAR_COL[r] : '#3d3d40' }} />)}</span>{label && <span className="text-[.8rem] font-semibold" style={{ color: RAR_COL[r] }}>{t(('r' + r) as Key)}</span>}</span>;
+export function Rare({ r, label }: { r: Rarity; label?: boolean }) {
+  return <span className="inline-flex items-center gap-1.5" title={t(('r' + r) as Key)}><span className="inline-flex gap-0.5">{[0, 1, 2, 3].map(i => <i key={i} className="block h-1 w-2.5" style={{ background: i <= r ? RAR_COL[r] : '#3d3d40' }} />)}</span>{label && <span className="text-[.8rem] font-semibold" style={{ color: RAR_COL[r] }}>{t(('r' + r) as Key)}</span>}</span>;
 }
 export function Thumb({ cat, v, className = '' }: { cat: Cat; v: string; className?: string }) {
   const [src, set] = useState('');
@@ -53,4 +53,4 @@ export function useCr() { const [w, set] = useState(() => db().wallet()); useEff
 export const Cr = ({ n, className = '' }: { n: number; className?: string }) => <span className={'inline-flex items-center gap-1.5 ' + className}><i className="block h-[.62em] w-[.62em] rounded-full border-[.16em] border-current" style={{ borderStyle: 'solid', borderColor: 'currentColor' }} />{num(n)}</span>;
 export function useTick(ms = 1000) { const [, s] = useState(0); useEffect(() => { const id = setInterval(() => s(n => n + 1), ms); return () => clearInterval(id); }, [ms]); }
 export const hms = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':');
-export function useBack(fn: () => void) { const r = useRef(fn); r.current = fn; useEv('back', () => r.current()); useEffect(() => { const h = (e: KeyboardEvent) => { if (e.code === 'Escape' && !e.defaultPrevented) r.current(); }; addEventListener('keydown', h); return () => removeEventListener('keydown', h); }, []); }
+export function useBack(fn: () => void) { const r = useRef(fn); r.current = fn; useEv('back', () => { if (!db().cineStop()) r.current(); }); useEffect(() => { const h = (e: KeyboardEvent) => { if (e.code === 'Escape' && !e.defaultPrevented && !db().cineStop()) r.current(); }; addEventListener('keydown', h); return () => removeEventListener('keydown', h); }, []); }

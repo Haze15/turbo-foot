@@ -33,3 +33,6 @@ html { font-size: clamp(9.5px, min(1.25vw, 2.2222vh), 40px); }
 @media (prefers-reduced-motion: reduce) { #ui .scr, #ui .wipe, #ui .count, #ui .blink { animation: none; } }
 #rot { display: none; }
 @media (orientation: portrait) and (pointer: coarse) { #ui #rot { display: grid; } }
+/* pendant une explosion de cinéma, le menu s'efface */
+#ui main[data-cine] { visibility: hidden; }
+#ui main[data-cine] .keep { visibility: visible; }
