@@ -28,7 +28,7 @@ Les boutons GitHub sont en anglais, la traduction est entre parenthèses.
 - **Partie privée** : un code à 5 lettres à donner à tes potes (les places vides sont prises par des bots).
 - **Contre des bots** / **Entraînement libre** : hors ligne.
 - Modes : Classique, Heatseeker (la balle fonce vers le but adverse après chaque touche), Gravité lunaire, Ballon géant, Turbo fou (boost infini), Randomizer.
-- Maps : Stade de nuit, Coucher de soleil, Néon City, Station de ski, Canyon.
+- Maps : Stade de Noël (neige qui tombe, sapins géants, guirlandes, aurore boréale, traîneau du Père Noël), Stade de nuit, Coucher de soleil, Néon City, Station de ski, Canyon.
 - Boost personnalisé : Feu, Plasma, Toxique, Galaxie, Arc-en-ciel, Or (les autres joueurs le voient).
 - Replay automatique après chaque but.
 
