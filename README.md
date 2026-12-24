@@ -66,7 +66,7 @@ Pour essayer une carte précise contre des bots : ajouter `?hc=` à l'adresse av
 
 ## Explosions de but et caisses
 
-28 explosions de cinéma (6 secondes, caméra dédiée, fauteuils emportés), dont 20 dans les caisses. Boutique : onde de choc, feu d'artifice, confettis, électrique, blizzard, pluie de météores, disco, tournée du Père Noël. Caisses : kraken, minuit, train fou, pop-corn géant, horizon des événements, bombe atomique, géode d'améthyste, éruption, dragon, main de Midas, supernova, tornade, tsunami, enlèvement, épée céleste, requin des pelouses, laser orbital, canard géant, erreur système, cerisier géant.
+28 explosions (fauteuils adverses emportés). En match, chacun les voit depuis sa propre caméra et garde ses commandes. Vient ensuite un ralenti de 5 secondes : nom du buteur et du passeur, vitesse en km/h, distance et hauteur du tir. La touche de saut le passe quand tous les joueurs l'ont demandé. Les 28, dont 20 dans les caisses. Boutique : onde de choc, feu d'artifice, confettis, électrique, blizzard, pluie de météores, disco, tournée du Père Noël. Caisses : kraken, minuit, train fou, pop-corn géant, horizon des événements, bombe atomique, géode d'améthyste, éruption, dragon, main de Midas, supernova, tornade, tsunami, enlèvement, épée céleste, requin des pelouses, laser orbital, canard géant, erreur système, cerisier géant.
 
 Une caisse coûte 2 000 crédits, gagnés en jouant, jamais en argent. Chances : rare 55 %, épique 30 %, légendaire 13 %, mythique 2 %, et une mythique garantie au plus tard à la 40e caisse. Les doublons sont remboursés en partie. Les deux mythiques (horizon des événements et bombe atomique) ne se trouvent que dans les caisses.
 
