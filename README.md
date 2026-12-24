@@ -28,7 +28,8 @@ Les boutons GitHub sont en anglais, la traduction est entre parenthèses.
 - **Partie privée** : un code à 5 lettres à donner à tes potes (les places vides sont prises par des bots).
 - **Contre des bots** / **Entraînement libre** : hors ligne.
 - Modes : Classique, Heatseeker (la balle fonce vers le but adverse après chaque touche), Gravité lunaire, Ballon géant, Turbo fou (boost infini), Randomizer.
-- Maps : Stade de Noël (neige qui tombe, sapins géants, guirlandes, aurore boréale, traîneau du Père Noël), Stade de nuit, Coucher de soleil, Néon City, Station de ski, Canyon.
+- Maps : Stade de Noël (neige qui tombe, sapins géants, guirlandes, aurore boréale, traîneau du Père Noël), Stade de nuit (dirigeable, bâches géantes), Coucher de soleil (palmiers, montgolfières), Néon City (gratte-ciel, voitures volantes), Station de ski (télécabines, montagnes), Canyon (mesas, cactus, virevoltants).
+- Thème de Noël : neige, guirlandes, cadeaux et bonnets sur toutes les maps, menus décorés. Automatique du 1er décembre au 6 janvier, réglable dans Réglages, Vidéo.
 - Boost personnalisé : Feu, Plasma, Toxique, Galaxie, Arc-en-ciel, Or (les autres joueurs le voient).
 - Replay automatique après chaque but.
 
@@ -65,7 +66,7 @@ Pour essayer une carte précise contre des bots : ajouter `?hc=` à l'adresse av
 
 ## Explosions de but et caisses
 
-16 explosions de cinéma (6 secondes, caméra dédiée, fauteuils emportés) : horizon des événements, bombe atomique, géode d'améthyste, éruption, dragon, main de Midas, supernova, tornade, tsunami, enlèvement, épée céleste, requin des pelouses, laser orbital, canard géant, erreur système, cerisier géant.
+28 explosions de cinéma (6 secondes, caméra dédiée, fauteuils emportés), dont 20 dans les caisses. Boutique : onde de choc, feu d'artifice, confettis, électrique, blizzard, pluie de météores, disco, tournée du Père Noël. Caisses : kraken, minuit, train fou, pop-corn géant, horizon des événements, bombe atomique, géode d'améthyste, éruption, dragon, main de Midas, supernova, tornade, tsunami, enlèvement, épée céleste, requin des pelouses, laser orbital, canard géant, erreur système, cerisier géant.
 
 Une caisse coûte 2 000 crédits, gagnés en jouant, jamais en argent. Chances : rare 55 %, épique 30 %, légendaire 13 %, mythique 2 %, et une mythique garantie au plus tard à la 40e caisse. Les doublons sont remboursés en partie. Les deux mythiques (horizon des événements et bombe atomique) ne se trouvent que dans les caisses.
 
@@ -86,7 +87,7 @@ Rouler sur les murs et le plafond, double saut, saltos, vrilles, aériens, air d
 
 ## Garage
 
-Bouton « Garage » dans le menu, une catégorie par onglet avec un aperçu 3D de chaque objet : **peinture du kart** (14 couleurs, gratuites), kart (rugby, course, bélier, hover, trône, buggy, jet), châssis, maillot, roues, tête, turbo et explosion de but (onde de choc, feu d'artifice, confettis, électrique, **Horizon des événements**, blizzard, pluie de météores, disco). Le maillot reste aux couleurs de l'équipe pour qu'on reconnaisse les camps. Tout est sauvegardé et visible par les autres joueurs. Les objets payants s'achètent dans la boutique avec les crédits gagnés en match.
+Bouton « Garage » dans le menu, une catégorie par onglet avec un aperçu 3D de chaque objet : **peinture du kart** (14 couleurs, gratuites), 15 véhicules (rugby, course, bélier, hover, trône, buggy, jet, traîneau, baignoire, monoplace, locomotive, requin, fusée, soucoupe, dragon), 21 têtes, 12 jantes en relief, châssis, maillot, roues, tête, turbo et explosion de but. Le maillot reste aux couleurs de l'équipe pour qu'on reconnaisse les camps. Tout est sauvegardé et visible par les autres joueurs. Les objets payants s'achètent dans la boutique avec les crédits gagnés en match.
 
 Les menus se pilotent aussi à la manette : croix ou stick pour se déplacer, A pour choisir, B pour revenir, LB / RB pour changer d'onglet.
 
