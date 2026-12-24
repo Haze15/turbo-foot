@@ -36,6 +36,7 @@ export function TopBar({ go }: { go: Go }) {
 }
 interface NewsItem { d: string; fr: [string, string]; en: [string, string]; go: string }
 const NEWS: NewsItem[] = [
+  { d: '2026-12-24', fr: ['Buts et ralentis', "L'explosion se vit depuis ton fauteuil. Le ralenti montre le buteur, la passe et la vitesse du tir."], en: ['Goals and replays', 'Watch the explosion from your own seat. The replay shows scorer, assist and shot speed.'], go: 'play' },
   { d: '2026-12-24', fr: ['Joyeux Noël', 'Neige sur toutes les maps. Traîneau, bonnet, pull et tournée du Père Noël offerts.'], en: ['Merry Christmas', "Snow on every map. Free sleigh, Santa hat, jumper and Santa's run."], go: 'custom' },
   { d: '2026-12-24', fr: ['Garage refait', '8 nouveaux véhicules, 12 nouvelles têtes, 6 jantes, et tous les anciens modèles redessinés.'], en: ['Garage rebuilt', '8 new vehicles, 12 new heads, 6 rims, and every older model redrawn.'], go: 'shop' },
   { d: '2026-12-24', fr: ['28 explosions de but', 'Kraken, train fou, minuit, pop-corn, et les 7 anciennes entièrement refaites.'], en: ['28 goal explosions', 'Kraken, runaway train, midnight, popcorn, and the 7 classics fully remade.'], go: 'box' },
