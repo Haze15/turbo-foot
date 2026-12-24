@@ -2400,7 +2400,14 @@ class OutlinePass extends Pass {
 // rendu en multi-échantillonnage (bords lisses même avec le halo lumineux)
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * Math.min(devicePixelRatio, 2), innerHeight * Math.min(devicePixelRatio, 2), { samples: 4, type: THREE.HalfFloatType }));
 composer.addPass(new OutlinePass());
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.4, 0.4, 0.92);
+/** halo en demi-résolution, posé sur une copie simple : l'image lissée 4x n'est résolue qu'une fois par image */
+class HaloPass extends UnrealBloomPass {
+  constructor(...a) { super(...a); this.needsSwap = true; this.cp = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { t: { value: null } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D t; varying vec2 u; void main(){ gl_FragColor = texture2D(t, u); }' })); }
+  setSize(w, h) { super.setSize(w >> 1, h >> 1); }
+  render(r, w, rd, ...a) { this.cp.material.uniforms.t.value = rd.texture; r.setRenderTarget(w); this.cp.render(r); super.render(r, null, w, ...a); }
+}
+const bloom = new HaloPass(new THREE.Vector2(innerWidth, innerHeight), 0.4, 0.4, 0.92);
+composer.renderTarget1.samples = 0;   // seule la cible où la scène est dessinée a besoin du lissage
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 let hiQ = true;
@@ -2959,7 +2966,7 @@ function animCar(m, c, dt, vel, spd, now) {
 }
 
 /* ----- effets de but : onde de choc, secousse, flash, replay ----- */
-let shakeT = 0, replay = null, lastRec = 0;
+let shadowOdd = false, shakeT = 0, replay = null, lastRec = 0;
 const rec = [];
 function resetFx(c) {   // flip reset : anneau d'étincelles autour des roues, et un message si c'est toi
   if (!mode) return;
@@ -4199,6 +4206,8 @@ function render(dt) {
   }
   cineCam(); if (window.__tf?.camHook) __tf.camHook();
   if (mode) hcFrame(dt, cars, hidden);
+  composer.writeBuffer = composer.renderTarget1; composer.readBuffer = composer.renderTarget2;
+  renderer.shadowMap.autoUpdate = dt > 1 / 95 || !(shadowOdd = !shadowOdd);   // au-delà de 95 images/s, une ombre sur deux suffit
   if (hiQ || cine) composer.render(); else outline.render(scene, camera);
   if (mode) hud(cars);
 }
