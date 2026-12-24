@@ -14,7 +14,7 @@ export function Play({ go, launch }: { go: Go; launch: (o: PlayOpts) => void }) 
   const [fmt, setFmt] = useState<Fmt | null>(null);
   useEffect(() => { db().view('play'); }, []); useBack(() => (fmt ? setFmt(null) : go('home')));
   if (fmt) return <Setup fmt={fmt} back={() => setFmt(null)} launch={launch} />;
-  const Art = ({ art, on, big, name, d, fmt: f }: { art: string; on: () => void; big?: boolean; name: string; d: string; fmt?: string }) => <button onClick={on} className={`group relative overflow-hidden bg-coal ${big ? 'h-full' : 'min-h-0 flex-1'}`}>
+  const Art = ({ art, on, big, name, d, fmt: f }: { art: string; on: () => void; big?: boolean; name: string; d: string; fmt?: string }) => <button onClick={on} className={`cap group relative overflow-hidden bg-coal ${big ? 'h-full' : 'min-h-0 flex-1'}`}>
     <img src={db().art(art)} alt="" className={`absolute inset-0 h-full w-full object-cover ${big ? 'object-[50%_12%]' : ''} transition-transform duration-500 ease-ui group-hover:scale-[1.04]`} />
     <span className={`absolute inset-x-0 bottom-0 block ${big ? 'bg-[linear-gradient(0deg,#000_0,#000c_62%,#0000)] px-5 pb-5 pt-20' : 'bg-[linear-gradient(0deg,#000e_0,#000a_55%,#0000)] px-5 pb-4 pt-10'}`}>{f && <span className="block font-cond text-[4.6rem] font-extrabold leading-[.8]">{f}</span>}<span className={`block font-cond font-extrabold uppercase leading-none ${big ? 'mt-3 text-[2rem]' : 'text-[1.75rem]'}`}>{name}</span><span className="mt-1.5 block text-[.95rem] leading-snug text-[#d6d6d9]">{d}</span></span>
     <span className="absolute inset-x-0 bottom-0 block h-1.5 origin-left scale-x-0 bg-yl transition-transform duration-200 ease-ui group-hover:scale-x-100 group-focus-visible:scale-x-100" /></button>;

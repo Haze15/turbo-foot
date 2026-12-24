@@ -36,7 +36,9 @@ export function TopBar({ go }: { go: Go }) {
 }
 interface NewsItem { d: string; fr: [string, string]; en: [string, string]; go: string }
 const NEWS: NewsItem[] = [
-  { d: '2026-12-24', fr: ['Joyeux Noël', 'Stade sous la neige, bonnet, bois de renne et tournée du Père Noël : tout est offert.'], en: ['Merry Christmas', "A snowy stadium, Santa hat, antlers and Santa's run: all free."], go: 'play' },
+  { d: '2026-12-24', fr: ['Joyeux Noël', 'Neige sur toutes les maps. Traîneau, bonnet, pull et tournée du Père Noël offerts.'], en: ['Merry Christmas', "Snow on every map. Free sleigh, Santa hat, jumper and Santa's run."], go: 'custom' },
+  { d: '2026-12-24', fr: ['Garage refait', '8 nouveaux véhicules, 12 nouvelles têtes, 6 jantes, et tous les anciens modèles redessinés.'], en: ['Garage rebuilt', '8 new vehicles, 12 new heads, 6 rims, and every older model redrawn.'], go: 'shop' },
+  { d: '2026-12-24', fr: ['28 explosions de but', 'Kraken, train fou, minuit, pop-corn, et les 7 anciennes entièrement refaites.'], en: ['28 goal explosions', 'Kraken, runaway train, midnight, popcorn, and the 7 classics fully remade.'], go: 'box' },
   { d: '2026-12-23', fr: ['Caisses et 16 explosions', 'Trou noir, volcan, dragon, améthyste : la map entière y passe.'], en: ['Crates and 16 explosions', 'Black hole, volcano, dragon, amethyst: the whole map goes with it.'], go: 'box' },
   { d: '2026-12-22', fr: ['Stade reconstruit', 'Tribunes sur deux étages, public animé, écrans géants avec le score du match.'], en: ['Stadium rebuilt', 'Two-tier stands, a live crowd and giant screens showing the match score.'], go: 'play' },
   { d: '2026-12-22', fr: ['Tournois', 'Huit équipes, trois tours, 500 crédits pour le titre.'], en: ['Tournaments', 'Eight teams, three rounds, 500 credits for the title.'], go: 'cup' },
@@ -67,7 +69,7 @@ export function Home({ go, first }: { go: Go; first: string }) {
       <div className="pointer-events-none absolute inset-y-0 left-0 w-[34rem] bg-[linear-gradient(90deg,#000d_0,#000a_45%,#0000)]" />
       <nav aria-label="Menu" className="scr absolute left-0 top-1/2 -translate-y-1/2 py-4"><ul>{NAV.map(([k, n], i) => { const on = sel === k; return <li key={k}><button onMouseEnter={() => { if (sel !== k) { setSel(k); db().ui('uiOver'); } }} onFocus={() => setSel(k)} onClick={() => go(k)} className={`hit block w-[23rem] py-2 pl-12 font-cond font-extrabold uppercase leading-none transition-[padding,background-color,color] duration-150 ease-ui ${i === 0 ? 'text-[4.6rem]' : 'text-[2.7rem]'} ${on ? 'bg-yl pl-14 text-ink' : 'text-white'}`}>{t(n)}</button></li>; })}</ul></nav>
     </div>
-    <footer className="hit scr flex h-[11.5rem] shrink-0 items-stretch bg-ink px-12 py-5">
+    <footer className="hit scr cap relative flex h-[11.5rem] shrink-0 items-stretch bg-ink px-12 py-5">
       <section className="flex w-[19rem] shrink-0 flex-col pr-8"><div className="flex items-baseline justify-between"><H>{t('season')} {new Date().toLocaleDateString(document.documentElement.lang, { month: 'long' })}</H><span className="text-sm text-mute">{left > 0 ? `${left} ${t('daysLeft')}` : t('lastDay')}</span></div>
         <div className="mt-3 flex items-end justify-between"><b className="font-cond text-[2.6rem] font-extrabold leading-none">{t('tier')} {tier}</b><span className="text-sm text-mute">{s.xp % XP_TIER} / {XP_TIER} XP</span></div><Bar v={(s.xp % XP_TIER) / XP_TIER} className="mt-2" />
         <p className="mt-2.5 flex justify-between text-sm text-mute"><span>{t('nextTier')}</span><span className="font-semibold text-yl"><Cr n={TIER_CR} /></span></p></section>
