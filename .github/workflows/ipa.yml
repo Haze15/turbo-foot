@@ -1,0 +1,103 @@
+name: IPA iPhone
+
+# Construit l'appli iPhone (Capacitor) à chaque mise à jour du jeu
+# et la publie dans la release « ipa » (fichier Disballed.ipa, non signé).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ipa
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Projet Capacitor
+        run: |
+          mkdir app && cd app
+          npm init -y > /dev/null
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
+          mkdir www
+          cp ../index.html ../favicon.svg ../logo.svg www/
+          cp -r ../sfx ../music www/
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.haze15.disballed",
+            "appName": "Disballed",
+            "webDir": "www",
+            "ios": { "backgroundColor": "#FFD400", "scrollEnabled": false }
+          }
+          EOF
+          npx cap add ios
+
+      - name: Icône et écran de lancement
+        run: |
+          cd app/ios/App/App/Assets.xcassets
+          cp "$GITHUB_WORKSPACE/icon.png" AppIcon.appiconset/AppIcon-512@2x.png
+          for f in Splash.imageset/*.png; do sips -p 2732 2732 --padColor FFD400 "$GITHUB_WORKSPACE/icon.png" --out "$f"; done
+
+      - name: Paysage, plein écran, micro (chat vocal), écran allumé
+        run: |
+          cd app/ios/App/App
+          for k in UISupportedInterfaceOrientations 'UISupportedInterfaceOrientations~ipad'; do
+            plutil -replace "$k" -json '["UIInterfaceOrientationLandscapeLeft","UIInterfaceOrientationLandscapeRight"]' Info.plist
+          done
+          plutil -replace UIRequiredDeviceCapabilities -json '["arm64"]' Info.plist
+          plutil -replace UIRequiresFullScreen -bool true Info.plist
+          plutil -replace UIStatusBarHidden -bool true Info.plist
+          plutil -replace NSMicrophoneUsageDescription -string "Le micro sert au chat vocal pendant les matchs en ligne." Info.plist
+          sed -i '' 's|// Override point for customization after application launch.|application.isIdleTimerDisabled = true|' AppDelegate.swift
+          grep -q isIdleTimerDisabled AppDelegate.swift
+
+      - name: Compiler l'IPA
+        run: |
+          cd app/ios/App
+          # iOS 16.4 au minimum : avant, Safari ne sait pas lire l'importmap du jeu
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            IPHONEOS_DEPLOYMENT_TARGET=16.4 CODE_SIGNING_ALLOWED=NO -quiet build
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry "$GITHUB_WORKSPACE/Disballed.ipa" Payload
+
+      # Lancé à la main seulement : ouvre l'appli dans un simulateur et joint une capture à la release
+      - name: Essai dans le simulateur
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          cd app/ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath buildsim \
+            IPHONEOS_DEPLOYMENT_TARGET=16.4 CODE_SIGNING_ALLOWED=NO -quiet build
+          id=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id"
+          xcrun simctl install "$id" buildsim/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$id" com.haze15.disballed
+          sleep 60
+          xcrun simctl io "$id" screenshot "$GITHUB_WORKSPACE/apercu-iphone.png"
+
+      - name: Publier dans la release « ipa »
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ipa
+          name: Disballed pour iPhone
+          body: |
+            **Disballed.ipa** n'est pas signé : iOS refuse de l'ouvrir directement. Installe-le depuis un ordinateur avec [Sideloadly](https://sideloadly.io) ou [AltStore](https://altstore.io) et ton identifiant Apple.
+            Avec un compte Apple gratuit, l'appli est à réinstaller tous les 7 jours. iOS 16.4 ou plus récent.
+            Version construite automatiquement à partir du commit ${{ github.sha }}.
+          files: |
+            Disballed.ipa
+            apercu-iphone.png
+          make_latest: false
