@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="dark">
+<title>Disballed – Fréquentation</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://abacus.jasoncameron.dev" crossorigin><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #000; --pan: #141416; --line: #2c2c2f; --mute: #a9a9ad; --yl: #FFD400; --old: #BF9900; --new: #3987e5; --bad: #ff6a5a; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: #fff; font: 400 1rem/1.45 Barlow, system-ui, sans-serif; }
+main, header { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
+header { display: flex; align-items: center; gap: 1.25rem; padding-block: 1.25rem; }
+header img { height: 2.2rem; display: block; }
+header p { margin-left: auto; color: var(--mute); font-size: .9rem; }
+header p.err { color: var(--bad); }
+h1, h2, .n, button, th { font-family: 'Barlow Condensed', Impact, sans-serif; }
+h1 { font-size: 1.7rem; font-weight: 800; line-height: 1; }
+h2 { font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
+section { margin-bottom: 3rem; }
+.n { font-weight: 800; line-height: .9; }
+.sub { color: var(--mute); }
+/* tableau d'affichage du jour */
+.day { display: grid; grid-template-columns: minmax(17rem, 1.15fr) 2fr; background: var(--pan); }
+.day > :first-child { background: var(--yl); color: #000; padding: 1.4rem 1.75rem 1.5rem; }
+.day > :first-child .n { font-size: 7.5rem; margin: .3rem 0 .6rem; }
+.day b { font-weight: 600; }
+.day dl { display: grid; grid-template-columns: repeat(3, 1fr); align-content: end; padding: 1.5rem 1.75rem; gap: 1.5rem; }
+dl .n { font-size: 3.4rem; margin-bottom: .45rem; } dl > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; } dl small { color: var(--mute); display: block; font-size: .9rem; min-height: 1.3em; }
+.top { display: flex; align-items: end; gap: 1rem; margin-bottom: 1.1rem; }
+.seg { margin-left: auto; display: flex; background: var(--pan); }
+button { font-size: 1.15rem; font-weight: 600; color: #fff; background: none; border: 0; padding: .5rem 1rem; cursor: pointer; min-height: 2.5rem; }
+button[aria-pressed=true] { background: var(--yl); color: #000; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* retour des joueurs */
+.back { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
+.back .n { font-size: 4.2rem; margin: .5rem 0 .7rem; } .back .n.wait { font-size: 2rem; line-height: 1.1; color: var(--mute); min-height: 3.78rem; display: flex; align-items: end; margin-bottom: .7rem; }
+.meter { height: .5rem; border-radius: 9px; background: #3a3000; overflow: hidden; margin-bottom: .6rem; } .meter i { display: block; height: 100%; border-radius: 9px; background: var(--yl); transition: width .4s cubic-bezier(.2,.8,.2,1); }
+.leg { display: flex; gap: 1.25rem; color: var(--mute); font-size: .95rem; margin-bottom: .5rem; } .leg i { display: inline-block; width: .75rem; height: .75rem; margin-right: .45rem; border-radius: 2px; vertical-align: -1px; }
+#plot { position: relative; height: 17rem; } #plot svg { display: block; width: 100%; height: 100%; } #plot text { fill: var(--mute); font: 400 13px Barlow, system-ui, sans-serif; font-variant-numeric: tabular-nums; } #plot .cap { fill: #fff; font-weight: 600; }
+#plot g:hover .bar, #plot g:focus .bar { filter: brightness(1.25); } #plot g { outline: none; } #plot g:focus-visible .hit { stroke: #fff; stroke-width: 2; }
+#tip { position: absolute; pointer-events: none; background: #000; border: 1px solid #56565a; padding: .55rem .75rem; font-size: .9rem; white-space: nowrap; transform: translate(-50%, -100%); z-index: 2; } #tip p { color: var(--mute); margin-bottom: .2rem; } #tip div { display: flex; align-items: center; gap: .5rem; } #tip b { min-width: 1.6rem; text-align: right; } #tip span { color: var(--mute); } #tip i { width: .8rem; height: 3px; }
+.scroll { overflow-x: auto; } table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } th { font-size: 1.05rem; font-weight: 600; color: var(--mute); } th, td { text-align: right; padding: .55rem .75rem; border-bottom: 1px solid var(--line); white-space: nowrap; } th:first-child, td:first-child { text-align: left; padding-left: 0; } td.z { color: #6f6f74; }
+footer { border-top: 1px solid var(--line); padding: 1.25rem 0 3rem; color: var(--mute); font-size: .95rem; display: grid; gap: .8rem; } footer label { color: #fff; display: flex; align-items: center; gap: .6rem; cursor: pointer; } input { width: 1.15rem; height: 1.15rem; accent-color: var(--yl); }
+@media (max-width: 760px) { .day, .back { grid-template-columns: 1fr; } .back { gap: 1.75rem; } .day > :first-child .n { font-size: 6rem; } dl .n { font-size: 2.6rem; } .day dl { gap: 1rem; padding: 1.25rem; } header { flex-wrap: wrap; } header p { margin-left: 0; width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }
+</style>
+</head>
+<body>
+<header><a href="./" aria-label="Ouvrir le jeu"><img src="logo.svg" alt="Disballed"></a><h1>Fréquentation</h1><p id="st" role="status">Lecture des compteurs…</p></header>
+<main>
+<section class="day" aria-label="Aujourd'hui"><div><b>Visiteurs aujourd'hui</b><div class="n" id="dv">–</div><span id="dvs">&nbsp;</span></div>
+<dl><div><dt>Nouveaux<small id="dns"></small></dt><dd class="n" id="dn">–</dd></div><div><dt>Ont joué<small id="dps"></small></dt><dd class="n" id="dp">–</dd></div><div><dt>Parties finies<small id="dms"></small></dt><dd class="n" id="dm">–</dd></div></dl></section>
+<section><div class="top"><div><h2>Est-ce qu'ils reviennent ?</h2><p class="sub">Part des nouveaux joueurs revenus au moins une fois après leur premier jour.</p></div></div><div class="back" id="back"></div></section>
+<section><div class="top"><div><h2>Visites par jour</h2><p class="sub" id="sum">&nbsp;</p></div><div class="seg" role="group" aria-label="Période"><button data-r="7" aria-pressed="false">7 jours</button><button data-r="30" aria-pressed="true">30 jours</button></div></div>
+<div class="leg"><span><i style="background:var(--old)"></i>Habitués</span><span><i style="background:var(--new)"></i>Nouveaux</span></div><div id="plot"></div></section>
+<section><div class="top"><h2>Jour par jour</h2></div><div class="scroll"><table><thead><tr><th scope="col">Jour</th><th scope="col">Visites</th><th scope="col">Nouveaux</th><th scope="col">Ont joué</th><th scope="col">Parties</th><th scope="col">Temps par joueur</th><th scope="col">Revenus le lendemain</th><th scope="col">Dans la semaine</th></tr></thead><tbody id="tb"></tbody></table></div></section>
+<footer><label><input type="checkbox" id="me"> Ne pas compter mes propres visites sur ce navigateur</label><p>Une visite compte une fois par navigateur et par jour. Un joueur qui change d'appareil ou vide son navigateur compte comme nouveau. Seuls des totaux sont envoyés, sans pseudo ni identifiant. Les compteurs sont publics : ces chiffres donnent la tendance, pas une preuve.</p></footer>
+</main>
+<script type="module">
+const API = 'https://abacus.jasoncameron.dev/get/disballed-tf/', START = '2026-12-25', $ = i => document.getElementById(i);
+const day = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }), add = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10), gap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const nf = n => n.toLocaleString('fr-FR'), short = d => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }), long = d => new Date(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, svg = (t, a) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+/* lecture : 27 appels par 10 s au plus (limite du service : 30) ; un jour terminé ne bouge plus, il reste en mémoire du navigateur */
+let mem = {}; try { mem = JSON.parse(localStorage.getItem('tf-dash')) || {}; } catch {}
+const live = { ...mem }, sent = [], wait = ms => new Promise(r => setTimeout(r, ms));
+async function read(k, final) {
+  if (k in mem) return;
+  for (let i = 0; i < 4; i++) {
+    for (;;) { const n = Date.now(); while (sent[0] < n - 10200) sent.shift(); if (sent.length < 27) { sent.push(n); break; } await wait(sent[0] + 10250 - n); }
+    const r = await fetch(API + k, { cache: 'no-store' });
+    if (r.status === 429) { await wait(10500); continue; }
+    if (!r.ok && r.status !== 404) throw new Error(r.status);
+    const v = r.ok ? (await r.json()).value : 0; live[k] = v; if (final) { mem[k] = v; try { localStorage.setItem('tf-dash', JSON.stringify(mem)); } catch {} } draw(); return;
+  }
+  throw new Error('429');
+}
+let today = day(Date.now()), range = 30, busy = false; try { range = +localStorage.getItem('tf-dash-r') || 30; } catch {}
+const V = (k, d) => live[k + '-' + d], done = (d, n) => gap(d, today) > n;   // done : la fenêtre de retour de n jours est close
+async function load() {
+  if (busy) return; busy = true; today = day(Date.now()); const J = []; for (const k of 'vnpmt') J.push([k + '-' + today, false]);
+  for (let i = 1; i <= 61 && add(today, -i) >= START; i++) { const d = add(today, -i); for (const k of i < 31 ? 'vnpmt' : 'n') J.push([k + '-' + d, true]); J.push(['b1-' + d, done(d, 1)]); J.push(['b7-' + d, done(d, 7)]); if (done(d, 30)) J.push(['b30-' + d, true]); }
+  const R = await Promise.allSettled(J.map(j => read(...j))), bad = R.filter(r => r.status === 'rejected').length;
+  $('st').className = bad ? 'err' : ''; $('st').textContent = bad ? 'Compteurs injoignables. Nouvel essai dans 30 s.' : 'À jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); busy = false; draw();
+}
+let raf = 0; const draw = () => { raf ||= requestAnimationFrame(() => { raf = 0; paint(); }); };
+const put = (i, v) => { $(i).textContent = v === undefined ? '–' : nf(v); }, time = d => { const t = V('t', d), p = V('p', d); return t === undefined || !p ? '–' : Math.round(t * 2 / p) + ' min'; };
+function paint() {
+  const y = add(today, -1), hier = k => (y < START || V(k, y) === undefined ? '' : 'hier : ' + nf(V(k, y))), v = V('v', today), p = V('p', today);
+  put('dv', v); put('dn', V('n', today)); put('dp', p); put('dm', V('m', today)); $('dvs').textContent = hier('v') || (y < START ? 'Premier jour de mesure' : '\u00a0'); $('dns').textContent = hier('n'); $('dms').textContent = hier('m'); $('dps').textContent = v ? Math.round(Math.min(1, p / v) * 100 || 0) + ' % des visiteurs' : '';
+  $('back').replaceChildren(...[['Le lendemain', 'b1', 1], ['Dans la semaine', 'b7', 7], ['Dans le mois', 'b30', 30]].map(([t, k, n]) => {
+    let a = 0, b = 0, ok = false; for (let i = n + 1; i <= 61 && add(today, -i) >= START; i++) { const d = add(today, -i); if (V('n', d) === undefined || V(k, d) === undefined) continue; ok = true; a += Math.min(V(k, d), V('n', d)); b += V('n', d); }
+    const c = el('div'), first = add(START, n + 1); c.append(el('b', '', t)); if (!b) { c.append(el('div', 'n wait', today < first ? 'le ' + short(first) : ok ? 'Pas encore de nouveau joueur' : '…')); }
+    else c.append(el('div', 'n', Math.round(a / b * 100) + ' %')); const m = el('div', 'meter'), f = el('i'); f.style.width = (b ? a / b * 100 : 0) + '%'; m.append(f); c.append(m, el('span', 'sub', b ? nf(a) + ' sur ' + nf(b) + (b > 1 ? ' nouveaux' : ' nouveau') : today < first ? 'Premier chiffre à cette date' : '\u00a0')); return c; }));
+  document.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.r === range)); const len = Math.min(range, Math.max(7, gap(START, today) + 1)), D = Array.from({ length: len }, (_, i) => add(today, i - len + 1)), S = D.filter(d => d >= START), T = k => S.reduce((a, d) => a + (V(k, d) || 0), 0);
+  $('sum').textContent = nf(T('v')) + ' visites, ' + nf(T('n')) + ' nouveaux joueurs, ' + nf(T('m')) + ' parties finies' + (gap(START, today) < range ? '. Mesure lancée le ' + new Date(START).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' }) + '.' : '.'); chart(D);
+  $('tb').replaceChildren(...S.reverse().map(d => { const r = el('tr'); const w = (k, n) => { const x = V(k, d), a = V('n', d); return x === undefined || !a ? '–' : Math.round(Math.min(1, x / a) * 100) + ' %' + (done(d, n) ? '' : ' (en cours)'); }, c = k => (V(k, d) === undefined ? '–' : nf(V(k, d))); [d === today ? "Aujourd'hui" : long(d), c('v'), c('n'), c('p'), c('m'), time(d), d === today ? '–' : w('b1', 1), d === today ? '–' : w('b7', 7)].forEach(x => r.append(el('td', x === '–' || x === '0' ? 'z' : '', x))); return r; }));
+}
+function chart(D) {
+  const P = $('plot'), W = P.clientWidth, H = P.clientHeight, L = 40, B = 26, top = 24, h = H - B - top, sl = (W - L) / D.length, bw = Math.min(24, sl * .68), mx = Math.max(4, ...D.map(d => V('v', d) || 0)), e = 10 ** Math.floor(Math.log10(mx / 3)), st = Math.max(1, [1, 2, 5, 10].map(k => k * e).find(k => k * 3 >= mx) || e * 10), hi = Math.max(st, Math.ceil(mx / st) * st), Y = v => top + h * (1 - v / hi), s = svg('svg', { role: 'group', 'aria-label': 'Visites par jour, habitués et nouveaux' }), foc = document.activeElement?.dataset?.d;
+  for (let v = 0; v <= hi; v += st) { s.append(svg('line', { x1: L, x2: W, y1: Y(v), y2: Y(v), stroke: v ? '#242427' : '#56565a' })); const t = svg('text', { x: L - 10, y: Y(v) + 4, 'text-anchor': 'end' }); t.textContent = nf(v); s.append(t); }
+  const best = D.reduce((a, d) => ((V('v', d) || 0) > (V('v', a) || 0) ? d : a), D.at(-1)), each = Math.ceil(64 / sl), col = (x, y, w, H2, c, r) => svg('path', { class: 'bar', fill: c, d: r ? `M${x} ${y + H2}V${y + r}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}V${y + H2}z` : `M${x} ${y}h${w}v${H2}h${-w}z` });
+  D.forEach((d, i) => { const v = V('v', d) || 0, n = Math.min(v, V('n', d) || 0), o = v - n, x = L + sl * i + (sl - bw) / 2, g = svg('g', { tabindex: v ? 0 : -1, role: 'img', 'aria-label': `${long(d)} : ${v} visites, ${o} habitués, ${n} nouveaux`, 'data-d': d }); g.append(svg('rect', { class: 'hit', x: L + sl * i, y: top, width: sl, height: h, fill: 'transparent' }));
+    if (o) { const y = Y(o), q = h * o / hi; g.append(col(x, y, bw, q, 'var(--old)', n ? 0 : Math.min(4, q))); } if (n) { const g0 = o ? 2 : 0, q = Math.max(1.5, h * n / hi - g0); g.append(col(x, Y(v), bw, q, 'var(--new)', Math.min(4, q))); }
+    if (v && (d === best || d === D.at(-1))) { const t = svg('text', { class: 'cap', x: x + bw / 2, y: Y(v) - 7, 'text-anchor': 'middle' }); t.textContent = nf(v); g.append(t); } if ((D.length - 1 - i) % each === 0 && (i === D.length - 1 || (D.length - 1 - i) * sl > 95)) { const t = svg('text', { x: x + bw / 2, y: H - 6, 'text-anchor': i === D.length - 1 && sl < 70 ? 'end' : 'middle' }); if (i === D.length - 1 && sl < 70) t.setAttribute('x', W); t.textContent = i === D.length - 1 ? "aujourd'hui" : short(d); g.append(t); }
+    const show = () => { if (d < START) return; $('tip')?.remove(); const t = el('div'); t.id = 'tip'; t.append(el('p', '', long(d))); for (const [c, a, b] of [['', v, 'visites'], ['var(--old)', o, 'habitués'], ['var(--new)', n, 'nouveaux']]) { const r = el('div'), k = el('i'); k.style.background = c || 'none'; r.append(k, el('b', '', nf(a)), el('span', '', b)); t.append(r); } P.append(t); t.style.left = Math.min(W - t.offsetWidth / 2, Math.max(t.offsetWidth / 2, x + bw / 2)) + 'px'; t.style.top = Math.max(t.offsetHeight - 20, Y(v) - 26) + 'px'; }, hide = () => $('tip')?.remove(); g.addEventListener('pointerenter', show); g.addEventListener('pointerleave', hide); g.addEventListener('focus', show); g.addEventListener('blur', hide); s.append(g); });
+  const tip = $('tip'); P.replaceChildren(s, ...(tip ? [tip] : [])); if (foc) s.querySelector(`[data-d="${foc}"]`)?.focus();
+}
+document.querySelectorAll('[data-r]').forEach(b => { b.onclick = () => { range = +b.dataset.r; try { localStorage.setItem('tf-dash-r', range); } catch {} $('tip')?.remove(); paint(); }; });
+const me = $('me'); try { me.checked = localStorage.getItem('tf-nostat') === '1'; } catch {} me.onchange = () => { try { me.checked ? localStorage.setItem('tf-nostat', '1') : localStorage.removeItem('tf-nostat'); } catch {} };
+new ResizeObserver(draw).observe($('plot')); paint(); load(); setInterval(() => { if (!document.hidden) load(); }, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>

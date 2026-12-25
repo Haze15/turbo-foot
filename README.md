@@ -141,3 +141,7 @@ Sources React/TypeScript/Tailwind dans `ui/`. Après une modification :
     cd ui && npm install && npm run build
 
 La construction réinjecte le résultat dans `index.html`.
+
+## Fréquentation
+
+`stats.html` affiche les visites, les nouveaux joueurs, les retours (lendemain, semaine, mois), les parties et le temps de jeu. Les chiffres viennent de compteurs publics [Abacus](https://abacus.jasoncameron.dev), espace `disballed-tf` : le jeu y ajoute 1, sans pseudo ni identifiant. Chaque joueur peut couper la mesure dans Réglages, Langue. Un compteur non lu pendant 6 mois est effacé par le service.
