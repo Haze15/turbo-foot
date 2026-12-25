@@ -115,6 +115,12 @@ Les menus se pilotent aussi à la manette : croix ou stick pour se déplacer, A 
 ⚠️ L'hôte (celui qui crée la partie) doit **garder l'onglet du jeu au premier plan**, sinon la partie se fige pour tout le monde.
 Si un pote n'arrive pas à se connecter, c'est souvent le réseau (wifi d'école/boulot) : essayez en partage de connexion 4G.
 
+## Jouer sur iPhone (.ipa)
+
+GitHub construit l'appli à chaque mise à jour du jeu : https://github.com/Haze15/turbo-foot/releases/tag/ipa
+
+Le fichier `Disballed.ipa` n'est pas signé, donc iOS refuse de l'ouvrir directement. Installe-le depuis un ordinateur avec Sideloadly ou AltStore et ton identifiant Apple. Avec un compte Apple gratuit, l'appli est à réinstaller tous les 7 jours. Il faut iOS 16.4 ou plus récent.
+
 ## Touches (AZERTY)
 
 | Action | Clavier | Manette |
