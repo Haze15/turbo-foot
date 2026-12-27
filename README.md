@@ -101,7 +101,7 @@ Bouton « Garage » dans le menu, une catégorie par onglet avec un aperçu 3D d
 
 Les menus se pilotent aussi à la manette : croix ou stick pour se déplacer, A pour choisir, B pour revenir, LB / RB pour changer d'onglet.
 
-Les athlètes et les karts sont sculptés par les scripts Python du dossier `modeles` (`python3 go.py` refait `sfx/models.bin` ; avec `FT=.42` devant, la version allégée des téléphones).
+Les karts sont sculptés par les scripts Python du dossier `modeles` (`python3 go.py` refait `sfx/models.bin` ; avec `FT=.42` devant, la version allégée des téléphones).
 
 ## Manette
 
