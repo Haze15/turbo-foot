@@ -29,7 +29,7 @@ Les boutons GitHub sont en anglais, la traduction est entre parenthèses.
 - **Contre des bots** / **Entraînement libre** : hors ligne.
 - Modes : Classique, Heatseeker (la balle fonce vers le but adverse après chaque touche), Gravité lunaire, Ballon géant, Turbo fou (boost infini), Randomizer.
 - Maps : Stade de Noël (neige qui tombe, sapins géants, guirlandes, aurore boréale, traîneau du Père Noël), Stade de nuit (dirigeable, bâches géantes), Coucher de soleil (palmiers, montgolfières), Néon City (gratte-ciel, voitures volantes), Station de ski (télécabines, montagnes), Canyon (mesas, cactus, virevoltants).
-- Thème de Noël : neige, guirlandes, cadeaux et bonnets sur toutes les maps, menus décorés. Automatique du 1er décembre au 6 janvier, réglable dans Réglages, Vidéo.
+- Thèmes : Halloween, Plage, Cerisiers, Espace, Nouvel an ou Noël, au choix dans Réglages, Image. Ils s'ajoutent à toutes les maps et aux menus, et ne changent jamais tout seuls.
 - Boost personnalisé : Feu, Plasma, Toxique, Galaxie, Arc-en-ciel, Or (les autres joueurs le voient).
 - Replay automatique après chaque but.
 
@@ -61,8 +61,18 @@ Les boutons GitHub sont en anglais, la traduction est entre parenthèses.
 | Bégaiement | commandes qui se bloquent |
 | Maladie d'Alzheimer | plus de score, de temps ni de jauge |
 | Crise d'angoisse | cœur et vue qui se ferment près des adversaires |
+| Épilepsie (absences) | une ou deux secondes d'absence, le fauteuil continue |
+| Sclérose en plaques | fatigue qui monte à l'effort, descend au repos |
+| AVC | un côté de l'écran disparaît, un bras répond mal |
+| TOC | trois sauts d'affilée pour avoir droit au turbo |
+| Dyspraxie | gestes en retard d'un quart de seconde |
+| DMLA | le centre de l'écran disparaît |
+| Dépression | tout est gris, sourd et plus lent |
+| Migraine avec aura | trop de lumière, tache qui se déplace |
+| Diabète de type 1 | le sucre baisse, un plot de turbo le remonte |
+| Vertiges (maladie de Menière) | le stade tangue |
 
-Pour essayer une carte précise contre des bots : ajouter `?hc=` à l'adresse avec `tri`, `bli`, `deaf`, `mute`, `arm`, `alc`, `aut`, `schi`, `obe`, `adhd`, `psy`, `dal`, `myo`, `tun`, `nar`, `park`, `tou`, `aco`, `asth`, `beg`, `alz` ou `anx`. Les jumpscares se coupent dans Réglages, Image.
+Pour essayer une carte précise contre des bots : ajouter `?hc=` à l'adresse avec `tri`, `bli`, `deaf`, `mute`, `arm`, `alc`, `aut`, `schi`, `obe`, `adhd`, `psy`, `dal`, `myo`, `tun`, `nar`, `park`, `tou`, `aco`, `asth`, `beg`, `alz`, `anx`, `epi`, `sep`, `avc`, `toc`, `dyp`, `dml`, `dep`, `mig`, `dia` ou `ver`. Les jumpscares se coupent dans Réglages, Image.
 
 ## Explosions de but et caisses
 
@@ -90,6 +100,8 @@ Rouler sur les murs et le plafond, double saut, saltos, vrilles, aériens, air d
 Bouton « Garage » dans le menu, une catégorie par onglet avec un aperçu 3D de chaque objet : **peinture du kart** (14 couleurs, gratuites), 15 véhicules (rugby, course, bélier, hover, trône, buggy, jet, traîneau, baignoire, monoplace, locomotive, requin, fusée, soucoupe, dragon), 21 têtes, 12 jantes en relief, châssis, maillot, roues, tête, turbo et explosion de but. Le maillot reste aux couleurs de l'équipe pour qu'on reconnaisse les camps. Tout est sauvegardé et visible par les autres joueurs. Les objets payants s'achètent dans la boutique avec les crédits gagnés en match.
 
 Les menus se pilotent aussi à la manette : croix ou stick pour se déplacer, A pour choisir, B pour revenir, LB / RB pour changer d'onglet.
+
+Les athlètes et les karts sont sculptés par les scripts Python du dossier `modeles` (`python3 go.py` refait `sfx/models.bin` ; avec `FT=.42` devant, la version allégée des téléphones).
 
 ## Manette
 
