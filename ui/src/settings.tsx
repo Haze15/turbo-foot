@@ -4,6 +4,7 @@ import { t, act, useLang, setLang, type Key } from './i18n';
 import { Btn, Head, Seg, useBack } from './common';
 import { PadHints } from './menu';
 const TABS = ['audio', 'camera', 'video', 'controls', 'language'] as const;
+const THEMES = ['none', 'halloween', 'ete', 'sakura', 'espace', 'fete', 'noel'];
 const pct = (v: number) => Math.round(v * 100) + ' %';
 const SL: Record<string, [keyof Cfg, number, number, number, (v: number) => string][]> = { audio: [['sfx', 0, 1.6, .05, pct], ['crowd', 0, 1.6, .05, pct], ['music', 0, 1.6, .05, pct]], camera: [['dist', 6, 14, .5, v => v + ' m'], ['height', 2, 6, .2, v => v.toFixed(1) + ' m'], ['fov', 60, 100, 1, v => v + '°']] };
 export function SettingsBody({ tab }: { tab: string }) {
@@ -15,7 +16,7 @@ export function SettingsBody({ tab }: { tab: string }) {
     {(SL[tab] ?? []).map(([k, a, z, st, f]) => { const v = c[k] as number; return <div key={k} className="grid grid-cols-[15rem_1fr_4.5rem] items-center gap-6 border-b border-steel py-3.5" style={{ borderBottomWidth: 1 }}><label htmlFor={'s' + k} className="font-semibold">{t(k as Key)}</label><input id={'s' + k} type="range" min={a} max={z} step={st} value={v} style={{ '--v': ((v - a) / (z - a)) * 100 + '%' } as React.CSSProperties} onChange={e => up(k, +e.target.value)} /><output className="text-right font-cond text-xl font-extrabold tabular-nums text-yl">{f(v)}</output></div>; })}
     {tab === 'camera' && <Row n={t('shake')}><Seg label={t('shake')} v={c.shake ? 1 : 0} on={v => up('shake', !!v)} opts={[[1, t('on')], [0, t('off')]]} /></Row>}
     {tab === 'video' && <Row n={t('scare')} d={t('scareTxt')}><Seg label={t('scare')} v={c.scare ? 1 : 0} on={v => up('scare', !!v)} opts={[[1, t('on')], [0, t('off')]]} /></Row>}
-    {tab === 'video' && <Row n={t('xmasT')} d={t('xmasD')}><Seg label={t('xmasT')} v={c.xmas} on={v => up('xmas', v)} opts={[['auto', t('xmasA')], ['on', t('on')], ['off', t('off')]]} /></Row>}
+    {tab === 'video' && <Row n={t('themeT')} d={t('themeD')}><div role="radiogroup" aria-label={t('themeT')} className="grid grid-cols-3 gap-1.5">{THEMES.map(k => <button key={k} role="radio" aria-checked={c.theme === k} onClick={() => up('theme', k)} className={`h-11 px-3 font-cond text-xl font-extrabold leading-none transition-colors ${c.theme === k ? 'bg-yl text-ink' : 'bg-steel hover:bg-iron'}`}>{t(('th_' + k) as Key)}</button>)}</div></Row>}
     {tab === 'video' && <Row n={t('quality')} d={t('qTxt')}><Seg label={t('quality')} v={c.quality} on={v => up('quality', v)} opts={[['auto', t('qAuto')], ['high', t('qHigh')], ['low', t('qLow')]]} /></Row>}
     {tab === 'language' && <Row n={t('language')}><Seg label={t('language')} v={lang} on={setLang} opts={[['fr', 'Français'], ['en', 'English']]} /></Row>}
     {tab === 'language' && <Row n={t('stat')} d={t('statD')}><Seg label={t('stat')} v={noStat ? 0 : 1} on={v => { v ? localStorage.removeItem('tf-nostat') : localStorage.setItem('tf-nostat', '1'); setNoStat(!v); }} opts={[[1, t('on')], [0, t('off')]]} /></Row>}

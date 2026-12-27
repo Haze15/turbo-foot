@@ -7,7 +7,7 @@ import { Btn, Cr, H, Head, Seg, useBack } from './common';
 import type { Go } from './menu';
 type Fmt = 'm1' | 'm2' | 'm3' | 'priv' | 'train';
 const BIG: [Fmt, string, string, Key, Key][] = [['m1', 'duel', '1v1', 'm1', 'd1'], ['m2', 'doubles', '2v2', 'm2', 'd2'], ['m3', 'standard', '3v3', 'm3', 'd3']];
-const VARS = ['classic', 'heat', 'moon', 'giant', 'crazy', 'side', 'rand'], MAPS = ['xmas', 'night', 'sunset', 'neon', 'snow', 'desert'], LV = ['normal', 'pro', 'legend', 'god'];
+const VARS = ['classic', 'heat', 'moon', 'giant', 'crazy', 'side', 'rand'], MAPS = ['night', 'sunset', 'neon', 'snow', 'desert', 'xmas'], LV = ['normal', 'pro', 'legend', 'god'];
 const MAPC: Record<string, string> = { xmas: '#02061a 0,#1f8a5a 40%,#c8202c 58%,#e8f1fb 61%', night: '#000 0 40%,#3a3216 60%,#2f8f3e 61%', sunset: '#1b2a5a 0,#ff8a3d 60%,#4f8f3a 61%', neon: '#05000f 0,#7a1fd0 60%,#0b0b1c 61%', snow: '#6f95c4 0,#fff 60%,#e3ebf1 61%', desert: '#3a76c4 0,#f2c48a 60%,#c99a5b 61%' };
 const mem = <V,>(k: string, d: V): V => { try { return { ...d, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return d; } };
 export function Play({ go, launch }: { go: Go; launch: (o: PlayOpts) => void }) {

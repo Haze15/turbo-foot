@@ -39,8 +39,13 @@ html { font-size: clamp(9.5px, min(1.25vw, 2.2222vh), 40px); }
 #ui main[data-cine] { visibility: hidden; }
 #ui main[data-cine] .keep { visibility: visible; }
 
-#ui { --ink: #000; --coal: #0f0f10; --steel: #1d1d1f; --iron: #2c2c2f; --line: #3d3d40; --mute: #a9a9ad; }
+#ui { --yl: #FFD400; --ink: #000; --coal: #0f0f10; --steel: #1d1d1f; --iron: #2c2c2f; --line: #3d3d40; --mute: #a9a9ad; }
 /* thème de Noël : panneaux vert sapin, sélection rouge, guirlande, neige sur les bords ; en match les couleurs des équipes ne bougent pas */
+#ui[data-theme=halloween]:not([data-screen=match]) { --ink: #0d0614; --coal: #180b26; --steel: #26123c; --iron: #42206a; --line: #7a48b0; --mute: #cbb4e4; --yl: #ff7a14; }
+#ui[data-theme=ete]:not([data-screen=match]) { --ink: #04161f; --coal: #07222f; --steel: #0d3446; --iron: #145672; --line: #3a9abf; --mute: #b4dcea; --yl: #ffcf2e; }
+#ui[data-theme=sakura]:not([data-screen=match]) { --ink: #1a0a13; --coal: #28101d; --steel: #3e1a2e; --iron: #6a2f50; --line: #b4628c; --mute: #f0c4d8; --yl: #ff9cc6; }
+#ui[data-theme=espace]:not([data-screen=match]) { --ink: #05060f; --coal: #0b0d20; --steel: #151a3a; --iron: #28306a; --line: #5a68c0; --mute: #bcc4ee; --yl: #6ad8ff; }
+#ui[data-theme=fete]:not([data-screen=match]) { --ink: #0c0a04; --coal: #1a1608; --steel: #2c260e; --iron: #524616; --line: #a08a34; --mute: #e4d8b0; --yl: #ffd400; }
 #ui[data-xmas]:not([data-screen=match]) { --ink: #04140c; --coal: #08200f; --steel: #0f2e1c; --iron: #1b4a30; --line: #3f7a58; --mute: #b4cdbf; }
 #ui[data-xmas]:not([data-screen=match]) .bg-yl { background-color: #c8102e; }
 #ui[data-xmas]:not([data-screen=match]) .bg-yl.text-ink, #ui[data-xmas]:not([data-screen=match]) .bg-yl .text-ink { color: #fff; }

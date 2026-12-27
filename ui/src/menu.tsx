@@ -37,7 +37,8 @@ export function TopBar({ go }: { go: Go }) {
 interface NewsItem { d: string; fr: [string, string]; en: [string, string]; go: string }
 const NEWS: NewsItem[] = [
   { d: '2026-12-24', fr: ['Buts et ralentis', "L'explosion se vit depuis ton fauteuil. Le ralenti montre le buteur, la passe et la vitesse du tir."], en: ['Goals and replays', 'Watch the explosion from your own seat. The replay shows scorer, assist and shot speed.'], go: 'play' },
-  { d: '2026-12-24', fr: ['Joyeux Noël', 'Neige sur toutes les maps. Traîneau, bonnet, pull et tournée du Père Noël offerts.'], en: ['Merry Christmas', "Snow on every map. Free sleigh, Santa hat, jumper and Santa's run."], go: 'custom' },
+  { d: '2026-12-27', fr: ['Nouveaux persos, nouveaux karts', 'Les 15 karts et tous les athlètes sont refaits. Balle, sauts, saltos et caméra revus.'], en: ['New athletes, new karts', 'All 15 karts and every athlete rebuilt. Ball, jumps, flips and camera reworked.'], go: 'custom' },
+  { d: '2026-12-27', fr: ['Six thèmes au choix', 'Halloween, plage, cerisiers, espace, nouvel an, Noël : dans Réglages, Image.'], en: ['Six themes to pick from', 'Halloween, beach, cherry blossom, space, New Year, Christmas: in Settings, Video.'], go: 'settings' },
   { d: '2026-12-24', fr: ['Garage refait', '8 nouveaux véhicules, 12 nouvelles têtes, 6 jantes, et tous les anciens modèles redessinés.'], en: ['Garage rebuilt', '8 new vehicles, 12 new heads, 6 rims, and every older model redrawn.'], go: 'shop' },
   { d: '2026-12-24', fr: ['28 explosions de but', 'Kraken, train fou, minuit, pop-corn, et les 7 anciennes entièrement refaites.'], en: ['28 goal explosions', 'Kraken, runaway train, midnight, popcorn, and the 7 classics fully remade.'], go: 'box' },
   { d: '2026-12-23', fr: ['Caisses et 16 explosions', 'Trou noir, volcan, dragon, améthyste : la map entière y passe.'], en: ['Crates and 16 explosions', 'Black hole, volcano, dragon, amethyst: the whole map goes with it.'], go: 'box' },
